@@ -161,5 +161,5 @@ Budget: 4–8 hours a week, about 40 hours in total. Each week ends with somethi
    **Recommended: Industrial AI & robotics.** If the startup check leaves fewer than ~100 real startups, add semiconductors, quantum & photonics.
 2. **[OPEN] Anthropic API account and spending cap.** Needs Jun's approval: a paid, pay-as-you-go service.
 3. **[OPEN] Model mix.** Opus 5.5 by default. Jun decides after comparing output quality.
-4. **[OPEN] Python 3.12 install.** uv's Python build was blocked by Windows Smart App Control because it isn't digitally signed. Next step: install the official, signed python.org 3.12 via winget (needs Jun's OK to accept the PSF licence). uv stays installed for fast package installs.
+4. ~~Python 3.12 install~~ **Resolved 2026-11-14:** python.org 3.12.10 installed, `.venv` created, versions pinned (see DECISIONS D13, D15).
 5. **[OPEN] Bachelor thesis link.** Not linked for now. Revisit in January.

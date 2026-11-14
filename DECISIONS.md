@@ -6,6 +6,11 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ## 2026-11-14: Week 1 findings
 
+### D15. Pinned library versions; pyarrow held at 25.0.1; launch tools via `python -m`
+- **Finding:** Smart App Control also blocked part of pyarrow 26.0.1 (a brand-new release with no reputation yet), plus the small `streamlit.exe` launcher that pip creates. pyarrow 25.0.1 and `python -m streamlit` both run.
+- **Decision:** Pin exact versions in `requirements.txt`, hold pyarrow at 25.0.1, and always start tools as `python -m streamlit` / `python -m pytest`.
+- **Why:** Pinning makes the setup reproducible, on this laptop and on Streamlit Cloud. Working with the security control is better than switching it off.
+
 ### D13. Python 3.12 from python.org, not uv's build
 - **Finding:** Windows Smart App Control is on and blocked uv's Python 3.12, because that build isn't digitally signed. The python.org builds are signed and run fine.
 - **Decision:** Install the official python.org 3.12 (via winget). Keep uv for fast package installs. We won't touch the security setting.

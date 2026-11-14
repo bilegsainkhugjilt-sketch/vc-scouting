@@ -1,7 +1,10 @@
-# Versions get pinned in week 2, once installed on Python 3.12.
-anthropic
-streamlit
-pandas
-httpx
-python-dotenv
-pytest
+# Python 3.12. Pinned 2026-11-14 so every machine (and Streamlit Cloud) gets the same versions.
+anthropic==2.8.0
+streamlit==1.67.0
+pandas==3.1.1
+# pyarrow 26 is blocked by Windows Smart App Control on Jun's laptop (new release, no
+# reputation yet); 25.0.1 works. Revisit when upgrading. See DECISIONS D15.
+pyarrow==25.0.1
+httpx==0.28.1
+python-dotenv==1.2.4
+pytest==9.2.0
