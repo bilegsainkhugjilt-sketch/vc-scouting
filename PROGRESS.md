@@ -42,4 +42,4 @@
 - Before going public, re-read DECISIONS/PROGRESS for anything too personal (e.g. job-search details).
 - Commits use Jun's GitHub noreply email (set only for this repo).
 - `CLAUDE.md` is git-ignored on purpose (CV details).
-- Plain-English log of day 1: see the "Spin-out Scout: Day 1 explained" doc.
+- Plain-English log of day 1: "Spin-out Scout: Day 1 explained" (private Claude Doc): https://claude.ai/artifact/FPLTZgYaBWqkJRGvYsdotV
