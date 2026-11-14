@@ -4,6 +4,22 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-11-14: Front-end design
+
+### D21. Font: Geist (free, self-hosted) instead of TWK Everett
+- **Context:** Jun's reference site (a Webflow site for DeepBook) uses TWK Everett, a commercial font from the Weltkern foundry that needs a paid web licence. That site loads it under its own licence.
+- **Decision:** Use Geist and Geist Mono by Vercel (SIL Open Font License 1.1), the closest free match. The files live in `app/static/fonts/`, with the licence next to them, and Streamlit serves them itself.
+- **Why:** Copying licensed font files from someone else's site would be a licence violation. Self-hosting rather than using a font CDN means visitors' IP addresses go to no third party (a Munich court ruled in 2022 that embedding Google Fonts breaches GDPR).
+- **Option:** Switch to TWK Everett later if Jun buys a web licence. It's a one-line change.
+
+### D20. Visual direction: futuristic dark with colour blocking (replaces the "research memo" light style)
+- **Path:** Three mockups were compared (analyst terminal, research memo, modern dashboard). Jun first picked the research memo, then pointed to a futuristic fintech site as the target feel.
+- **What we kept from the memo idea:** the company profile reads as a short memo whose sentences carry numbered footnotes linked to sources. The transparency rule stays visible in the design.
+- **The look:** a black canvas with a faint dot grid, solid colour-block tiles (electric blue, off-white, dark), tight Geist headlines, Geist Mono for numbers and labels, and the selected company card as a solid blue block. Inspired by the reference site's style, but without its logo, wording or artwork.
+- **Engineering notes:** the presentation helpers (`spinout_scout/present.py`: name casing, € formatting, footnote ranges, memo sentences) are tested separately. All text from the data is HTML-escaped before display, because it comes from an outside source.
+
+---
+
 ## 2026-11-14: Week 2, step 1 (database + first page)
 
 ### D19. The app sends no usage statistics

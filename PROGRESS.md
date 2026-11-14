@@ -17,6 +17,10 @@
 - `tests/test_cordis_ingest.py`: 4 tests on a tiny fake dataset, all passing.
 - `app/main.py`: Streamlit page with filters, a company table, and click-through to cited facts. Checked in the browser.
 
+**Front-end redesign (session 2)**
+- New futuristic dark design with colour-block tiles, card list plus memo-style profile, and Geist fonts self-hosted (D20, D21).
+- `spinout_scout/present.py`: name casing, € amounts, footnote ranges, memo sentences. 5 new tests, 9 in total, all passing.
+
 ## Next
 - [x] **Jun:** Anthropic API key in `.env` (90-day key `spinout-scout`) and a $20 monthly spending limit set. Claude Code checked: it uses the Max subscription, not the key, and is blocked from reading `.env` (`.claude/settings.local.json`).
 - [ ] **Week 2, step 2: AI startup check (next session).**

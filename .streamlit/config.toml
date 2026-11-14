@@ -1,3 +1,32 @@
 # Don't send anonymous usage statistics to Streamlit (privacy by default).
 [browser]
 gatherUsageStats = false
+
+# Hide Streamlit's developer menu and "Deploy" button for viewers.
+[client]
+toolbarMode = "minimal"
+
+# Serve files in app/static/ (our self-hosted fonts) at /app/static/...
+[server]
+enableStaticServing = true
+
+# Futuristic dark theme: black canvas, electric-blue accent, Geist type.
+# Fonts are self-hosted (app/static/fonts, SIL Open Font License), so no visitor data goes to a font CDN.
+[theme]
+base = "dark"
+primaryColor = "#2E6BFF"
+backgroundColor = "#000000"
+secondaryBackgroundColor = "#141416"
+textColor = "#F2F2EE"
+font = "Geist"
+codeFont = "Geist Mono"
+
+[[theme.fontFaces]]
+family = "Geist"
+url = "app/static/fonts/Geist-Variable.woff2"
+weight = "100 900"
+
+[[theme.fontFaces]]
+family = "Geist Mono"
+url = "app/static/fonts/GeistMono-Variable.woff2"
+weight = "100 900"

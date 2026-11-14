@@ -1,11 +1,14 @@
-"""Spin-out Scout: Streamlit web app.
+"""Spin-out Scout: Streamlit web app (futuristic dark, colour-block design).
 
 Run from the project folder:
     .venv\\Scripts\\python.exe -m streamlit run app/main.py
 
-Week 2 version: browse the seed list built from CORDIS, filter it, and open any company
-to see its cited facts. Ranking against a thesis and memos come in weeks 4 and 5.
+Layout: a top bar, a big headline with three colour-block stat tiles, a filter row, company
+cards on the left, and the selected company's profile on the right. The profile reads like a
+short memo whose sentences carry numbered footnotes, each pointing to a stored evidence row.
+Fonts: Geist and Geist Mono, self-hosted in app/static/fonts (SIL Open Font License).
 """
+import html
 import sqlite3
 import sys
 from pathlib import Path
@@ -17,58 +20,203 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))  # lets this file import the spinout_scout package
 
 from spinout_scout.db import DEFAULT_DB  # noqa: E402
+from spinout_scout.present import COUNTRY_NAMES, fmt_eur, memo_lede, pretty_name  # noqa: E402
 
-CLAIM_LABELS = {"eic_accelerator": "🏆 EIC Accelerator", "university_partner": "🎓 University partners",
-                "eu_grant": "💶 EU research grants"}
+PAGE_SIZE = 20
+CLAIM_ORDER = {"eic_accelerator": 0, "eu_grant": 1, "university_partner": 2}
+CLAIM_HEADINGS = {"eic_accelerator": "EIC Accelerator", "eu_grant": "EU research grants",
+                  "university_partner": "University partners"}
 
 st.set_page_config(page_title="Spin-out Scout", page_icon="🔭", layout="wide")
 
+# ---------------------------------------------------------------- styling
+BLUE, INK, PANEL, LINE, MUTED = "#2E6BFF", "#F2F2EE", "#0E0E10", "#232327", "#8B8B92"
+SANS = "'Geist', 'Segoe UI', Arial, sans-serif"
+MONO = "'Geist Mono', Consolas, monospace"
+st.markdown(f"""
+<style>
+  @font-face {{ font-family: 'Geist'; src: url('/app/static/fonts/Geist-Variable.woff2') format('woff2');
+               font-weight: 100 900; font-display: swap; }}
+  @font-face {{ font-family: 'Geist Mono'; src: url('/app/static/fonts/GeistMono-Variable.woff2') format('woff2');
+               font-weight: 100 900; font-display: swap; }}
+  html, body, [class*="css"], .stApp, button, input, textarea {{ font-family: {SANS}; }}
+  .stApp {{ background-color: #000;
+            background-image: radial-gradient(#1C1C20 1px, transparent 1px); background-size: 24px 24px; }}
+  header[data-testid="stHeader"] {{ background: transparent; }}
+  .block-container {{ padding-top: 1.4rem; max-width: 1280px; }}
+  .mono {{ font-family: {MONO}; }}
 
+  /* top bar */
+  .topbar {{ display: flex; justify-content: space-between; align-items: center; background: {PANEL};
+             border: 1px solid {LINE}; border-radius: 12px; padding: 0.7rem 0.8rem 0.7rem 1.1rem; }}
+  .brand {{ display: flex; align-items: center; gap: 0.6rem; font-size: 1.25rem; font-weight: 500;
+            letter-spacing: -0.03em; color: {INK}; }}
+  .brand-mark {{ width: 22px; height: 22px; border-radius: 6px; background: {BLUE};
+                 box-shadow: inset -7px -7px 0 0 #000; }}
+  .topbar-tag {{ font-family: {MONO}; font-size: 0.75rem; color: {MUTED}; letter-spacing: 0.04em; }}
+  .topbar-cta {{ background: {BLUE}; color: #fff; border-radius: 8px; padding: 0.45rem 0.9rem;
+                 font-weight: 500; font-size: 0.9rem; margin-left: 0.8rem; }}
+
+  /* hero */
+  .eyebrow {{ font-family: {MONO}; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase;
+              color: {BLUE}; margin: 2.6rem 0 0.8rem 0; }}
+  .hero {{ font-size: clamp(2.6rem, 5.2vw, 4.6rem); line-height: 0.98; font-weight: 500;
+           letter-spacing: -0.045em; color: #fff; margin: 0; max-width: 15ch; }}
+  .sub {{ font-size: 1.2rem; line-height: 1.45; color: #C9C9C4; letter-spacing: -0.02em; max-width: 40rem;
+          margin: 1.1rem 0 1.8rem 0; }}
+  .tiles {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 1.8rem; }}
+  .tile {{ border-radius: 12px; padding: 1.1rem 1.2rem 1rem 1.2rem; min-height: 128px; display: flex;
+           flex-direction: column; justify-content: space-between; }}
+  .tile .num {{ font-family: {MONO}; font-size: clamp(2.2rem, 4vw, 3.3rem); line-height: 1; letter-spacing: -0.04em; }}
+  .tile .lab {{ font-size: 0.95rem; letter-spacing: -0.01em; }}
+  .tile-blue {{ background: {BLUE}; color: #fff; }}
+  .tile-white {{ background: #F2F2EE; color: #000; }}
+  .tile-dark {{ background: {PANEL}; color: {INK}; border: 1px solid {LINE}; }}
+  .tile-dark .lab {{ color: {MUTED}; }}
+
+  /* filters */
+  [data-testid="stTextInput"] input {{ background: {PANEL}; border-radius: 8px; }}
+  [data-testid="stExpander"] details {{ background: {PANEL}; border: 1px solid {LINE}; border-radius: 10px; }}
+  .stats {{ font-family: {MONO}; font-size: 0.8rem; color: {MUTED}; letter-spacing: 0.02em; margin: 0.4rem 0 1rem 0; }}
+  .stats b {{ color: {INK}; font-weight: 500; }}
+
+  /* company cards (left column) */
+  [class*="st-key-card-"] {{ background: {PANEL}; border: 1px solid {LINE}; border-radius: 10px;
+      padding: 0.7rem 0.95rem 0.75rem 0.95rem; gap: 0.2rem;
+      height: auto !important; min-height: 0 !important; flex: 0 0 auto !important; }}
+  [class*="st-key-card-"]:hover {{ border-color: #3A3A40; }}
+  [class*="st-key-card-sel-"] {{ background: {BLUE}; border-color: {BLUE}; }}
+  [class*="st-key-card-"] [data-testid="stElementContainer"],
+  [class*="st-key-card-"] [data-testid="stMarkdown"],
+  [class*="st-key-card-"] [data-testid="stMarkdown"] > div {{ height: auto !important; margin: 0 !important; }}
+  [class*="st-key-card-"] [data-testid="stMarkdownContainer"],
+  [class*="st-key-profile"] [data-testid="stMarkdown"] {{ margin-bottom: 0 !important; }}
+  [class*="st-key-card-"] button {{ border: none; background: transparent; padding: 0; min-height: 0;
+      color: {INK}; justify-content: flex-start; }}
+  [class*="st-key-card-"] button, [class*="st-key-card-"] button div,
+  [class*="st-key-card-"] button p {{ white-space: normal; text-align: left; width: 100%;
+      font-size: 1.08rem; font-weight: 500; letter-spacing: -0.02em; }}
+  [class*="st-key-card-"] button:hover, [class*="st-key-card-"] button:focus {{ background: transparent; color: #fff; }}
+  [class*="st-key-card-sel-"] button, [class*="st-key-card-sel-"] button p {{ color: #fff; }}
+  .card-meta {{ font-family: {MONO}; font-size: 0.74rem; color: {MUTED}; letter-spacing: 0.01em; line-height: 1.7; }}
+  [class*="st-key-card-sel-"] .card-meta {{ color: #DCE6FF; }}
+  .tag {{ display: inline-block; font-family: {MONO}; font-size: 0.66rem; letter-spacing: 0.06em;
+          text-transform: uppercase; padding: 0 0.4rem; border-radius: 4px; margin-left: 0.35rem; line-height: 1.6; }}
+  .tag-eic {{ background: #F2F2EE; color: #000; }}
+  .tag-uni {{ border: 1px solid #3A3A40; color: #C9C9C4; }}
+  .tag-ai {{ background: {BLUE}; color: #fff; }}
+  [class*="st-key-card-sel-"] .tag-uni {{ border-color: #9DB8FF; color: #fff; }}
+
+  /* profile (right column) */
+  [class*="st-key-profile"] {{ background: {PANEL}; border: 1px solid {LINE}; border-radius: 14px;
+      padding: 1.6rem 1.8rem 1.4rem 1.8rem; position: sticky; top: 1rem; }}
+  .p-kicker {{ font-family: {MONO}; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
+               color: {MUTED}; }}
+  .p-name {{ font-size: 2.3rem; line-height: 1.02; font-weight: 500; letter-spacing: -0.045em; color: #fff;
+             margin: 0.5rem 0 0.3rem 0; }}
+  .p-place {{ font-family: {MONO}; font-size: 0.78rem; color: {MUTED}; margin-bottom: 1.1rem; }}
+  .p-place a {{ color: #9DB8FF; text-decoration: none; }}
+  .p-lede {{ font-size: 1.12rem; line-height: 1.6; color: #E4E4DF; letter-spacing: -0.015em; }}
+  .p-lede sup, .notes sup {{ font-family: {MONO}; color: {BLUE}; font-size: 0.62em; margin-left: 2px;
+                             white-space: nowrap; }}
+  .p-status {{ font-size: 0.85rem; color: #C9C9C4; border: 1px dashed #3A3A40; border-radius: 10px;
+               padding: 0.6rem 0.8rem; margin: 1.1rem 0 0.3rem 0; }}
+  .p-status b {{ color: #fff; font-weight: 500; }}
+  .notes-h {{ font-family: {MONO}; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase;
+              color: {BLUE}; margin: 1.3rem 0 0.4rem 0; }}
+  .notes {{ list-style: none; padding: 0; margin: 0; font-size: 0.86rem; color: #C9C9C4; }}
+  .notes li {{ padding: 0.32rem 0; border-bottom: 1px solid #1B1B1F; }}
+  .notes .n {{ display: inline-block; min-width: 2rem; font-family: {MONO}; color: {MUTED}; }}
+  .notes a {{ font-family: {MONO}; font-size: 0.75rem; color: #9DB8FF; text-decoration: none; white-space: nowrap; }}
+  .notes a:hover {{ color: #fff; }}
+  .footer {{ font-family: {MONO}; font-size: 0.72rem; color: #5E5E66; margin-top: 2rem; }}
+</style>
+""", unsafe_allow_html=True)
+
+
+# ---------------------------------------------------------------- data
 @st.cache_data
 def load_companies(db_path: str) -> pd.DataFrame:
     with sqlite3.connect(db_path) as conn:
-        return pd.read_sql_query("""
+        df = pd.read_sql_query("""
             SELECT o.org_id, o.name, o.city, o.country, o.website,
                    c.university_linked, c.recent, c.ai_tagged, c.eic_accelerator,
-                   c.n_projects, c.total_ec_contribution
+                   c.n_projects, c.total_ec_contribution,
+                   (SELECT COUNT(*) FROM evidence e WHERE e.org_id = o.org_id
+                      AND e.claim_type = 'university_partner') AS n_unis
             FROM candidates c JOIN organisations o USING (org_id)
-            ORDER BY c.total_ec_contribution DESC
         """, conn)
+    df["display_name"] = df["name"].map(pretty_name)
+    df["display_city"] = df["city"].map(pretty_name)
+    return df
 
 
 @st.cache_data
-def load_evidence(db_path: str, org_id: str) -> pd.DataFrame:
+def load_evidence(db_path: str, org_id: str) -> list[dict]:
     with sqlite3.connect(db_path) as conn:
-        return pd.read_sql_query(
-            "SELECT claim_type, value, source_name, source_url, retrieved_at, excerpt "
-            "FROM evidence WHERE org_id = ? ORDER BY claim_type, value", conn, params=(org_id,))
+        conn.row_factory = sqlite3.Row
+        rows = [dict(r) for r in conn.execute(
+            "SELECT claim_type, value, source_name, source_url, retrieved_at FROM evidence WHERE org_id = ?",
+            (org_id,))]
+    rows.sort(key=lambda r: (CLAIM_ORDER.get(r["claim_type"], 9), r["value"]))
+    for i, r in enumerate(rows, start=1):
+        r["n"] = i  # footnote number
+    return rows
 
 
-st.title("🔭 Spin-out Scout")
-st.caption("Research-backed AI startups in Germany, Austria and Switzerland, found in EU research-grant data. "
-           "Every fact links to its source.")
+def esc(text) -> str:
+    """Escape text from the data before putting it into HTML (the data comes from outside)."""
+    return html.escape(str(text or ""))
+
 
 if not DEFAULT_DB.exists():
-    st.error("No database yet. Build it first:\n\n"
-             "`.venv\\Scripts\\python.exe -m spinout_scout.ingest.cordis`")
+    st.error("No database yet. Build it first:\n\n`.venv\\Scripts\\python.exe -m spinout_scout.ingest.cordis`")
     st.stop()
 
 companies = load_companies(str(DEFAULT_DB))
 
-# ---- Filters (left sidebar) ----
-with st.sidebar:
-    st.header("Filters")
-    seed_only = st.checkbox("Seed list only", value=True,
-                            help="Worked with a university from its own country AND has an EU project "
-                                 "starting 2021 or later.")
-    ai_only = st.checkbox("AI-tagged only", value=True,
-                          help="At least one EU project whose research topics mention AI / machine learning. "
-                               "A rough tag: the startup check (coming next) will confirm AI is core.")
-    eic_only = st.checkbox("EIC Accelerator winners only", value=False)
-    countries = st.multiselect("Country", ["DE", "AT", "CH"], default=["DE", "AT", "CH"])
-    search = st.text_input("Search name")
+# ---------------------------------------------------------------- top bar + hero
+st.markdown("""
+<div class="topbar">
+  <div class="brand"><div class="brand-mark"></div>Spin-out Scout</div>
+  <div><span class="topbar-tag">DATA · CORDIS · EU OPEN DATA</span><span class="topbar-cta">Thesis search · soon</span></div>
+</div>
+<div class="eyebrow">// DACH · research-backed AI</div>
+<div class="hero">AI startups with real research behind them</div>
+<div class="sub">Companies in Germany, Austria and Switzerland building AI in EU-funded research with
+universities. Every statement cites its source.</div>
+""", unsafe_allow_html=True)
 
-view = companies[companies["country"].isin(countries)]
+seed = companies[(companies["university_linked"] == 1) & (companies["recent"] == 1) & (companies["ai_tagged"] == 1)]
+st.markdown(f"""
+<div class="tiles">
+  <div class="tile tile-blue"><div class="num">{len(seed)}</div><div class="lab">AI candidates in the seed list</div></div>
+  <div class="tile tile-white"><div class="num">{int(seed['eic_accelerator'].sum())}</div>
+       <div class="lab">EIC Accelerator winners</div></div>
+  <div class="tile tile-dark"><div class="num">0</div><div class="lab">Checked by the AI startup check · next</div></div>
+</div>
+""", unsafe_allow_html=True)
+
+# ---------------------------------------------------------------- filters
+f1, f3, f4 = st.columns([2.4, 1.6, 1.4], vertical_alignment="center")
+with f1:
+    search = st.text_input("Search", placeholder="Search company name", label_visibility="collapsed")
+with f3:
+    sort_by = st.selectbox("Sort", ["Most EU funding", "Most EU projects", "Name A–Z"],
+                           label_visibility="collapsed")
+with f4:
+    eic_only = st.toggle("EIC winners only")
+f2, f5 = st.columns([1.6, 2], vertical_alignment="center")
+with f2:
+    countries = st.pills("Country", ["DE", "AT", "CH"], selection_mode="multi", default=["DE", "AT", "CH"],
+                         format_func=lambda c: COUNTRY_NAMES[c], label_visibility="collapsed")
+with f5, st.expander("Seed-list rules"):
+    seed_only = st.toggle("University-linked and active since 2021", value=True)
+    ai_only = st.toggle("AI-tagged research topics", value=True,
+                        help="At least one EU project whose research topics mention AI or machine learning. "
+                             "A rough tag: the startup check (coming next) will confirm AI is core.")
+
+view = companies[companies["country"].isin(countries or [])]
 if seed_only:
     view = view[(view["university_linked"] == 1) & (view["recent"] == 1)]
 if ai_only:
@@ -76,52 +224,83 @@ if ai_only:
 if eic_only:
     view = view[view["eic_accelerator"] == 1]
 if search:
-    view = view[view["name"].str.contains(search, case=False, na=False)]
+    view = view[view["display_name"].str.contains(search, case=False, na=False)]
+view = {"Most EU funding": view.sort_values("total_ec_contribution", ascending=False),
+        "Most EU projects": view.sort_values(["n_projects", "total_ec_contribution"], ascending=False),
+        "Name A–Z": view.sort_values("display_name")}[sort_by]
 
-# ---- Summary numbers ----
-c1, c2, c3 = st.columns(3)
-c1.metric("Companies shown", len(view))
-c2.metric("EIC Accelerator winners", int(view["eic_accelerator"].sum()))
-c3.metric("With a website in CORDIS", int((view["website"].fillna("") != "").sum()))
+st.markdown(
+    f"<div class='stats'>SHOWING <b>{len(view)}</b> · EIC <b>{int(view['eic_accelerator'].sum())}</b> · "
+    f"WEBSITE KNOWN <b>{int((view['website'].fillna('') != '').sum())}</b></div>", unsafe_allow_html=True)
 
-st.info("⚠️ Not yet checked: this list still includes consultancies and subsidiaries. "
-        "The AI startup check (next step) will label each company with cited reasons.")
+if view.empty:
+    st.info("No companies match these filters. Try removing one.")
+    st.stop()
 
-# ---- Company table ----
-table = view.assign(
-    eu_funding_eur=view["total_ec_contribution"].round(0).astype(int),
-    eic=view["eic_accelerator"].map({1: "🏆", 0: ""}),
-)[["name", "city", "country", "n_projects", "eu_funding_eur", "eic", "website"]]
+# keep a valid selection
+if st.session_state.get("selected") not in set(view["org_id"]):
+    st.session_state["selected"] = view.iloc[0]["org_id"]
+st.session_state.setdefault("limit", PAGE_SIZE)
 
-event = st.dataframe(
-    table, hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row",
-    column_config={
-        "name": "Company", "city": "City", "country": "Country", "n_projects": "EU projects",
-        "eu_funding_eur": st.column_config.NumberColumn("EU funding (€)", format="%d"),
-        "eic": "EIC", "website": st.column_config.LinkColumn("Website"),
-    },
-)
-st.caption("Click a row to see the company's cited facts.")
+left, right = st.columns([1, 1.45], gap="large")
 
-# ---- Company detail with evidence ----
-rows = event.selection.rows if event and event.selection else []
-if rows:
-    company = view.iloc[rows[0]]
-    st.divider()
-    st.subheader(company["name"])
-    st.write(f"{company['city']}, {company['country']}"
-             + (f" · [{company['website']}]({company['website']})" if company["website"] else " · no website in CORDIS"))
-    evidence = load_evidence(str(DEFAULT_DB), company["org_id"])
-    for claim_type, label in CLAIM_LABELS.items():
-        facts = evidence[evidence["claim_type"] == claim_type]
-        if facts.empty:
-            continue
-        st.markdown(f"**{label}** ({len(facts)})")
-        for _, f in facts.iterrows():
-            st.markdown(f"- {f['value']} [source: {f['source_name']}]({f['source_url']}) "
-                        f"<span style='color:gray'>(retrieved {f['retrieved_at']})</span>",
+# ---------------------------------------------------------------- company cards
+with left:
+    for _, c in view.head(st.session_state["limit"]).iterrows():
+        selected = c["org_id"] == st.session_state["selected"]
+        with st.container(key=f"card-{'sel-' if selected else ''}{c['org_id']}"):
+            if st.button(c["display_name"], key=f"open-{c['org_id']}"):
+                st.session_state["selected"] = c["org_id"]
+                st.rerun()
+            tags = ""
+            if c["eic_accelerator"]:
+                tags += "<span class='tag tag-eic'>EIC</span>"
+            if c["n_unis"]:
+                tags += f"<span class='tag tag-uni'>{int(c['n_unis'])} univ</span>"
+            st.markdown(
+                f"<div class='card-meta'>{esc(c['display_city'])}, {esc(c['country'])} · "
+                f"{int(c['n_projects'])} projects · {fmt_eur(c['total_ec_contribution'])}{tags}</div>",
+                unsafe_allow_html=True)
+    if len(view) > st.session_state["limit"]:
+        if st.button(f"Show more ({len(view) - st.session_state['limit']} left)"):
+            st.session_state["limit"] += PAGE_SIZE
+            st.rerun()
+
+# ---------------------------------------------------------------- profile memo
+with right:
+    c = view[view["org_id"] == st.session_state["selected"]].iloc[0]
+    facts = load_evidence(str(DEFAULT_DB), c["org_id"])
+    with st.container(key="profile"):
+        place = f"{esc(c['display_city'])}, {COUNTRY_NAMES.get(c['country'], c['country'])}"
+        if c["website"]:
+            place += f" · <a href='{esc(c['website'])}' target='_blank'>{esc(c['website'])} ↗</a>"
+        tags = ("<span class='tag tag-ai'>AI-tagged</span>" if c["ai_tagged"] else "") + \
+               ("<span class='tag tag-eic'>EIC Accelerator</span>" if c["eic_accelerator"] else "")
+        lede = " ".join(f"{esc(s)}<sup>{n}</sup>" for s, n in memo_lede(c["display_name"], facts))
+        st.markdown(
+            f"<div class='p-kicker'>Company profile{tags}</div>"
+            f"<div class='p-name'>{esc(c['display_name'])}</div>"
+            f"<div class='p-place'>{place}</div>"
+            f"<div class='p-lede'>{lede}</div>"
+            f"<div class='p-status'><b>Startup check: not run yet.</b> This profile shows EU-grant facts only. "
+            f"Whether it is a venture-style startup with AI at its core will be judged next.</div>",
+            unsafe_allow_html=True)
+
+        notes = ""
+        for claim_type, heading in CLAIM_HEADINGS.items():
+            group = [f for f in facts if f["claim_type"] == claim_type]
+            if not group:
+                continue
+            items = "".join(
+                f"<li><span class='n'>{f['n']:02d}</span>{esc(f['value'])} "
+                f"<a href='{esc(f['source_url'])}' target='_blank'>{esc(f['source_name'])} ↗</a></li>"
+                for f in group)
+            notes += f"<div class='notes-h'>// {heading}</div><ol class='notes'>{items}</ol>"
+        if facts:
+            st.markdown(notes + f"<div class='footer'>Sources retrieved {esc(facts[0]['retrieved_at'])}</div>",
                         unsafe_allow_html=True)
 
-st.divider()
-st.caption("Source: CORDIS, © European Union, CC BY 4.0 (cordis.europa.eu). "
-           "Filtered, merged and annotated by Spin-out Scout. Company-level data only.")
+st.markdown("<div class='footer'>Source: CORDIS, © European Union, CC BY 4.0 (cordis.europa.eu). "
+            "Filtered, merged and annotated by Spin-out Scout. Company-level data only. "
+            "Type: Geist by Vercel, SIL Open Font License.</div>",
+            unsafe_allow_html=True)

@@ -55,6 +55,8 @@ Run the tests with `.venv\Scripts\python.exe -m pytest`.
 
 Company and grant data: Source: CORDIS, © European Union, CC BY 4.0 (https://cordis.europa.eu). Changes: filtered, merged and annotated by this project.
 
+Typefaces: Geist and Geist Mono by Vercel, SIL Open Font License 1.1 (`app/static/fonts/Geist-LICENSE.txt`), self-hosted.
+
 ## Project docs
 
 - [SPEC.md](SPEC.md): what we're building, scope, plan

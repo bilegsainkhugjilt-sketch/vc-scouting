@@ -1,0 +1,103 @@
+"""Presentation helpers: turn raw database values into readable text for the app.
+
+Kept separate from the Streamlit page so they can be tested on their own.
+"""
+import re
+
+# Legal forms and particles that have a fixed spelling when we fix ALL-CAPS names
+_FIXED = {"GMBH": "GmbH", "MBH": "mbH", "AG": "AG", "SA": "SA", "SARL": "Sàrl", "SE": "SE", "KG": "KG",
+          "UG": "UG", "CO.KG": "Co.KG", "CO.": "Co.", "CO": "Co", "OG": "OG", "EV": "e.V.", "E.V.": "e.V.",
+          "GMBH,": "GmbH,", "AI": "AI", "IT": "IT", "EU": "EU", "IOT": "IoT", "TU": "TU", "ETH": "ETH",
+          "EPFL": "EPFL", "KIT": "KIT", "RWTH": "RWTH", "FUR": "für", "UND": "und", "ZU": "zu", "DER": "der",
+          "DES": "des", "FUER": "für", "AND": "and", "OF": "of", "FOR": "for"}
+_SMALL = {"für", "und", "zu", "der", "des", "and", "of", "for"}
+
+COUNTRY_NAMES = {"DE": "Germany", "AT": "Austria", "CH": "Switzerland"}
+
+
+def pretty_name(raw: str | None) -> str:
+    """'CODASIP GMBH' -> 'Codasip GmbH'. Names that already use mixed case are left alone."""
+    if not raw:
+        return ""
+    raw = " ".join(raw.split())
+    if any(c.islower() for c in raw):
+        return raw  # e.g. 'RealWear Switzerland AG': the company wrote it this way, keep it
+    words = []
+    for i, word in enumerate(raw.split(" ")):
+        fixed = _FIXED.get(word.upper())
+        if fixed and not (i == 0 and fixed in _SMALL):
+            words.append(fixed)
+        else:
+            # Capitalise each part of hyphenated or dotted words: 'FORSCHUNGS-' -> 'Forschungs-'
+            words.append(re.sub(r"[A-Za-zÀ-ÿ]+", lambda m: m.group(0).capitalize(), word.lower()))
+    return " ".join(words)
+
+
+def fmt_eur(amount: float | None) -> str:
+    """25199531 -> '€25.2M', 330681 -> '€331k', 0/None -> '–'."""
+    if not amount:
+        return "–"
+    if amount >= 1_000_000:
+        return f"€{amount / 1_000_000:.1f}M"
+    if amount >= 1_000:
+        return f"€{amount / 1_000:.0f}k"
+    return f"€{amount:.0f}"
+
+
+def cite(numbers: list[int], max_shown: int = 4) -> str:
+    """[3, 4, 5, 9] -> '3–5, 9': compact footnote markers.
+
+    Long runs are shortened so a sentence doesn't end in '1–116': [1..116] -> '1–4 …'
+    (the full list is right below under the same heading).
+    """
+    if not numbers:
+        return ""
+    numbers = sorted(set(numbers))
+    if len(numbers) > max_shown:
+        return cite(numbers[:max_shown], max_shown) + " …"
+    parts, start, prev = [], numbers[0], numbers[0]
+    for n in numbers[1:] + [None]:
+        if n is not None and n == prev + 1:
+            prev = n
+            continue
+        parts.append(str(start) if start == prev else f"{start}–{prev}")
+        if n is not None:
+            start = prev = n
+    return ", ".join(parts)
+
+
+_EIC_RE = re.compile(r"EIC Accelerator funding for (.+) \((\d{4})–(\d{4})\)")
+_UNI_RE = re.compile(r"Worked with (.+) on an EU research project")
+_GRANT_RE = re.compile(r"\((?:HORIZON|H2020), (\d{4})–")
+
+
+def memo_lede(name: str, facts: list[dict]) -> list[tuple[str, str]]:
+    """Build the profile's opening sentences from numbered evidence facts.
+
+    `facts` = evidence rows in display order, each with 'n' (footnote number), 'claim_type'
+    and 'value'. Returns (sentence, footnote markers) pairs. Every sentence only restates
+    stored facts, so every sentence carries footnotes.
+    """
+    grants = [f for f in facts if f["claim_type"] == "eu_grant"]
+    eic = [f for f in facts if f["claim_type"] == "eic_accelerator"]
+    unis = [f for f in facts if f["claim_type"] == "university_partner"]
+    out = []
+    if grants:
+        years = [int(m.group(1)) for f in grants if (m := _GRANT_RE.search(f["value"]))]
+        since = f" since {min(years)}" if years else ""
+        plural = "project" if len(grants) == 1 else "projects"
+        out.append((f"{name} has taken part in {len(grants)} EU-funded research {plural}{since}.",
+                    cite([f["n"] for f in grants])))
+    if eic:
+        m = _EIC_RE.search(eic[0]["value"])
+        what = f" for {m.group(1)} ({m.group(2)}–{m.group(3)})" if m else ""
+        out.append((f"It won EIC Accelerator funding{what}, the EU's main programme for startups.",
+                    cite([f["n"] for f in eic])))
+    if unis:
+        names = [pretty_name(m.group(1)) for f in unis if (m := _UNI_RE.search(f["value"]))]
+        including = f", including {' and '.join(names[:2])}" if len(names) > 1 else (
+            f": {names[0]}" if names else "")
+        plural = "university" if len(unis) == 1 else "universities"
+        out.append((f"It has worked with {len(unis)} {plural} on EU research{including}.",
+                    cite([f["n"] for f in unis])))
+    return out
