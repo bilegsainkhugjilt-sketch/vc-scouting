@@ -1,0 +1,23 @@
+# Secrets: never commit API keys
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Data: raw downloads and the local database are rebuilt by scripts, not committed
+data/raw/*
+!data/raw/.gitkeep
+data/*.db
+data/*.sqlite
+
+# Personal project brief (contains CV details). Kept out of the public repo
+# until Jun decides whether to publish it.
+CLAUDE.md
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

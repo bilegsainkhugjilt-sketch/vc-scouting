@@ -1,0 +1,7 @@
+# Versions get pinned in week 2, once installed on Python 3.12.
+anthropic
+streamlit
+pandas
+httpx
+python-dotenv
+pytest

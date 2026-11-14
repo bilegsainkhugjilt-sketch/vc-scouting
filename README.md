@@ -1,0 +1,45 @@
+# Spin-out Scout
+
+**Thesis in, explained shortlist out.** An AI tool that helps VC analysts find European university spin-outs that fit an investment thesis. It shows *why* each company matched and links every fact to an official source.
+
+> 🚧 **Status:** in development (MVP target: early January 2027). See [PROGRESS.md](PROGRESS.md).
+
+## Why this exists
+
+- Deep-tech seed investors want to meet research spin-outs before they announce a funding round.
+- The earliest public traces of a spin-out are usually EU research grants and patent filings. Those sit in official databases (CORDIS, the European Patent Office) that are hard to search and never tied to a fund's thesis.
+- Commercial platforms cover this partly, cost thousands per seat, and score companies as a black box.
+
+Spin-out Scout does one analyst job end to end: **thesis → shortlist → first-screen memo**. It is transparent at every step: each score is broken down by criterion, and each claim cites its source.
+
+## How it works (planned)
+
+1. Write a thesis in plain language.
+2. The tool turns it into an editable checklist: hard filters (geography, age) and soft criteria (sector fit, technology depth, traction signals).
+3. It ranks spin-outs from open data: EPO Deep Tech Finder, CORDIS, EIC Accelerator results and EPO patents.
+4. For any company, it writes a one-page memo in which every factual sentence cites stored evidence.
+
+## Run it locally
+
+*Coming in week 2.* Planned:
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env   # then add your Anthropic API key
+streamlit run app/main.py
+```
+
+## Data and privacy
+
+- Public and official sources only. Each source's access rules are recorded in [docs/data-sources.md](docs/data-sources.md).
+- Company-level data only. Inventor names from patents are **not** stored, and no people are profiled or scored.
+- No LinkedIn data and no bulk lookups of the commercial register.
+- Removal requests: open an issue on this repository.
+
+## Project docs
+
+- [SPEC.md](SPEC.md): what we're building, scope, plan
+- [DECISIONS.md](DECISIONS.md): dated log of key decisions and why
+- [PROGRESS.md](PROGRESS.md): what's done and what's next
