@@ -1,22 +1,22 @@
 # Data-source register
 
-Each source must be marked **Verified** (terms read on the official page, date noted) before we build on it. "Checked" means only seen in secondary sources so far.
+Each source must be marked **Verified** (terms read on the official page, date noted) before we build on it.
 
-| Source | What we take | Access rules (as known) | Status | Checked on |
+| Source | What we take | Access rules | Status | Checked on |
 |---|---|---|---|---|
-| **EPO Deep Tech Finder** | List of spin-outs and startups with EPO patent applications; university links | Free web tool with CSV export. Built on EPO data plus Dealroom startup data, so **reuse terms may restrict republishing** | ⚠️ To verify (terms page) | 2026-11-14 (secondary) |
-| **CORDIS**: Horizon Europe and Horizon 2020 projects and participants | Grants per organisation: project, role, EU contribution, dates, SME flag | Free bulk downloads (CSV/JSON/XML) via CORDIS and the EU Open Data Portal. Data API needs EU Login | Checked; confirm licence (expected EU reuse policy / CC BY 4.0) | 2026-11-14 |
-| **EIC Accelerator results** | Companies selected in each round | Official lists linked from EIC news pages; older ones as PDFs on the Funding & Tenders Portal | Checked; confirm format per round | 2026-11-14 |
-| **EPO Open Patent Services (OPS)** | Patent filings by applicant (no inventor names stored) | Registration required. Free up to 4 GB a week. About 10 searches a minute per IP; 1 request a second for family lookups. Over the threshold costs €2,800 a year, so we stay far below it | Checked (EPO fair-use charter) | 2026-11-14 |
-| **Company websites** | What the company says it does, product stage | Respect robots.txt, identify the client generically, fetch slowly, store short excerpts plus URL | Rule set; check per site | n/a |
-| **Claude API** | Criteria parsing, judgements, memos | Pay-as-you-go. Web search tool is $10 per 1,000 searches if ever used (not planned for MVP) | Pricing checked | 2026-11-14 |
+| **CORDIS**: Horizon Europe (2021–27) and Horizon 2020 (2014–20) project files | Companies (SME flag, type, city, country, website), their EU projects, EU contribution, dates, research topics (EuroSciVoc), EIC participation | Free bulk CSV zips: `https://cordis.europa.eu/data/cordis-HORIZONprojects-csv.zip` (38 MB) and `https://cordis.europa.eu/data/cordis-h2020projects-csv.zip` (55 MB), both updated 10 Nov 2026. Licence: European Commission reuse notice (Decision 2011/833/EU; CORDIS legal notice: CC BY 4.0, credit required, changes indicated). Attribution we use: "Source: CORDIS, © European Union, CC BY 4.0". Files hold participant contact-form links but no person names; we don't store contact fields | ✅ **Verified** (EU Open Data Portal metadata + CORDIS legal notice) | 2026-11-14 |
+| **EIC Accelerator** | "Selected by the EIC" signal | Accelerator grants **already appear in CORDIS** (topic codes contain `EIC` + `ACCELERATOR`; 151 DACH SMEs found), so no separate source is needed. Per-round PDFs on eic.ec.europa.eu exist as a cross-check (Commission legal notice: CC BY 4.0) | ✅ Verified (via CORDIS) | 2026-11-14 |
+| **EPO Open Patent Services (OPS)** | Patent filings by applicant (no inventor names stored) | Registration required. Free up to 4 GB a week. About 10 searches a minute per IP, 1 request a second for family lookups. Over the threshold costs €2,800 a year, so we stay far below it | Checked (EPO fair-use charter). Jun to register | 2026-11-14 |
+| **Company websites** | What the company says it does, product stage, founding year, spin-out statements | Respect robots.txt, use a generic client name, fetch slowly, store short excerpts plus URL | Rule set; check per site | n/a |
+| **Claude API** | Startup check, criteria parsing, judgements, memos | Pay-as-you-go. Web search tool is $10 per 1,000 searches (not planned for MVP) | Pricing checked | 2026-11-14 |
 
 ## Rejected sources
 
-| Source | Why not |
-|---|---|
-| Handelsregister (handelsregister.de) | No API or bulk download; terms cap automated use at 60 lookups an hour. Manual spot checks only |
-| LinkedIn | Terms forbid scraping; project rule |
-| Dealroom, PitchBook, Crunchbase | Paid; terms forbid redistribution |
-| Arbeitsagentur Jobsuche API | Unofficial, undocumented endpoints; v2 at most |
-| Startupdetector | Commercial product (and evidence that the registration route is already solved) |
+| Source | Why not | Checked on |
+|---|---|---|
+| **EPO Deep Tech Finder** (dtf.epo.org) | No licence or reuse terms stated anywhere on the EPO's FAQ, terms of use or legal notice. The company list comes from Dealroom (a commercial database), and the app blocks automated access (HTTP 403). Republishing it in a public app is not clearly allowed. Fine for manual cross-checks only. v2 option: ask the EPO for written permission | 2026-11-14 |
+| Handelsregister (handelsregister.de) | No API or bulk download; terms cap automated use at 60 lookups an hour. Manual spot checks only | 2026-11-14 |
+| LinkedIn | Terms forbid scraping; project rule | — |
+| Dealroom, PitchBook, Crunchbase | Paid; terms forbid redistribution | — |
+| Arbeitsagentur Jobsuche API | Unofficial, undocumented endpoints; v2 at most | 2026-11-14 |
+| Startupdetector | Commercial product (and evidence that the registration route is already solved) | 2026-11-14 |

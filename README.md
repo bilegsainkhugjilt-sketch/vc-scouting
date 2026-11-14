@@ -16,7 +16,7 @@ Spin-out Scout does one analyst job end to end: **thesis → shortlist → first
 
 1. Write a thesis in plain language.
 2. The tool turns it into an editable checklist: hard filters (geography, age) and soft criteria (sector fit, technology depth, traction signals).
-3. It ranks spin-outs from open data: EPO Deep Tech Finder, CORDIS, EIC Accelerator results and EPO patents.
+3. It ranks spin-outs found in open EU data: CORDIS research grants (including EIC Accelerator wins) and EPO patents, after checking that each one is really a startup.
 4. For any company, it writes a one-page memo in which every factual sentence cites stored evidence.
 
 ## Run it locally
@@ -37,6 +37,10 @@ streamlit run app/main.py
 - Company-level data only. Inventor names from patents are **not** stored, and no people are profiled or scored.
 - No LinkedIn data and no bulk lookups of the commercial register.
 - Removal requests: open an issue on this repository.
+
+## Data attribution
+
+Company and grant data: Source: CORDIS, © European Union, CC BY 4.0 (https://cordis.europa.eu). Changes: filtered, merged and annotated by this project.
 
 ## Project docs
 

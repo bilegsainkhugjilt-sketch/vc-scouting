@@ -4,6 +4,33 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-11-14: Week 1 findings
+
+### D13. Python 3.12 from python.org, not uv's build
+- **Finding:** Windows Smart App Control is on and blocked uv's Python 3.12, because that build isn't digitally signed. The python.org builds are signed and run fine.
+- **Decision:** Install the official python.org 3.12 (via winget). Keep uv for fast package installs. We won't touch the security setting.
+- **Interview angle:** a real "works on my machine" lesson. Pinning versions matters, and so does respecting the security controls on the machine.
+
+### D12. Pipeline adds a "startup check" before ranking
+- **Finding:** CORDIS's SME flag is self-declared. A random sample of 15 DACH "SMEs" included engineering consultancies, a fruit farm and a foreign subsidiary, alongside real spin-outs like EXTOLL.
+- **Decision:** Before ranking, Claude labels each company "venture-style startup / not", with cited reasons from its website and CORDIS. Analysts can override the label.
+- **Why:** Without it, the shortlist would be full of companies no VC would call. This is also a realistic picture of analyst work: most of sourcing is filtering out noise.
+
+### D11. CORDIS is the backbone; EIC Accelerator comes from CORDIS too
+- **Finding:** CORDIS bulk CSVs are free and current (updated 10 Nov 2026) under the European Commission reuse notice (CC BY 4.0). They contain organisation type, SME flag, country, website, EU contribution and topics. EIC Accelerator grants appear in CORDIS too: 151 DACH SMEs.
+- **Decision:** CORDIS provides both the seed list and the grant evidence. The per-round EIC PDFs are only a cross-check.
+- **Seed list:** DACH, SME, private for-profit, worked with a university from its own country, project from 2021 on. That gives 1,211 companies.
+
+### D10. Dropped the EPO Deep Tech Finder as a source
+- **Finding:** No licence or reuse terms are stated on any EPO page about it. Its company list comes from Dealroom (a commercial database), and the app blocks automated access.
+- **Why dropped:** We can't show that republishing it in a public app is allowed. "Respect each source's terms" beats convenience. It's still fine for manual cross-checks, and asking the EPO for permission is a v2 idea.
+
+### D14. Recommended demo sector: Industrial AI & robotics (pending Jun's confirmation)
+- **Data:** DACH candidate pool per sector: Industrial AI & robotics 343 (33 EIC Accelerator), Climate & energy hardware 224 (8), Semiconductors, quantum & photonics 170 (11), Medtech 62 (11). Script: `scripts/explore_sector_counts.py`.
+- **Why:** The largest pool and the strongest EIC signal, so it is most likely to leave 100+ real startups after the startup check. Fallback: add semiconductors, quantum & photonics.
+
+---
+
 ## 2026-11-14: Kickoff decisions
 
 ### D9. Public demo shows pre-computed results; live runs need a password

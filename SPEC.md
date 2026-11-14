@@ -1,6 +1,6 @@
 # SPEC: Spin-out Scout
 
-> Status: **draft v1, 2026-11-14.** Agreed concept, not yet built. Items marked **[OPEN]** still need a decision.
+> Status: **draft v2, 2026-11-14** (updated with week 1 data findings). Agreed concept, not yet built. Items marked **[OPEN]** still need a decision.
 
 ## 1. One-line pitch
 
@@ -23,6 +23,7 @@ Type an investment thesis and get a ranked shortlist of European university spin
 
 ## 4. Core workflow (the MVP)
 
+0. **(Behind the scenes) Startup check.** Each company in the seed list is labelled "venture-style startup" or "not" with cited reasons, so consultancies and subsidiaries never reach the shortlist. Analysts can see and override the label.
 1. **Write the thesis.** Plain-language text, e.g. *"Pre-seed/seed university spin-outs in DACH working on industrial AI or robotics, ideally with EU grant funding and at least one patent filing."*
 2. **Turn it into criteria.** The tool converts the thesis into a visible, editable checklist:
    - **Hard filters:** geography, founding year, entity type. These run as plain database queries, with no AI.
@@ -54,23 +55,25 @@ Full register with access rules and verification status: [`docs/data-sources.md`
 
 | Source | Used for | Access | Cost |
 |---|---|---|---|
-| EPO Deep Tech Finder | Seed list of spin-outs with university links | Free web tool, CSV export. **Reuse terms still to verify** | €0 |
-| CORDIS (EU research projects) | EU grants per organisation: project, amount, dates | Open bulk download (EU Open Data Portal) | €0 |
-| EIC Accelerator results | "Selected by the EIC" signal | Official lists on EIC pages | €0 |
+| CORDIS (EU research projects, Horizon 2020 + Horizon Europe) | **Seed list** of DACH startup-like companies, plus their EU grants, topics and EIC Accelerator wins | Open bulk CSV, CC BY 4.0 ✅ verified | €0 |
 | EPO Open Patent Services (OPS) | Patent filings per applicant | Free after registration, ≤4 GB a week, ~10 searches a minute | €0 |
-| Company websites | What they do, product status | Polite fetching that respects robots.txt | €0 |
-| Claude API | Criteria parsing, per-criterion judgements, memo writing | Pay-as-you-go | see §9 |
+| Company websites | What they do, founding year, spin-out statements, product status | Polite fetching that respects robots.txt | €0 |
+| Claude API | Startup check, criteria parsing, per-criterion judgements, memo writing | Pay-as-you-go | see §9 |
 
-**Fallback if the Deep Tech Finder can't be reused:** build the seed list from CORDIS participants that are SMEs, cross-referenced with EPO applicants. It is smaller but fully open.
+**Seed-list definition (from week 1 data):** an organisation in Germany, Austria or Switzerland that is flagged as an SME, is private for-profit, has worked on an EU project with a university from its own country, and has a project starting in 2021 or later. That gives **1,211 companies** across all sectors.
+
+**Known noise:** a random sample of 15 included consultancies, a fruit farm and foreign subsidiaries next to real spin-outs (e.g. EXTOLL). So the pipeline needs a **startup check** step: Claude classifies each company as "venture-style startup / not" from its website and CORDIS text, with cited reasons, before any ranking.
+
+**Dropped:** the EPO Deep Tech Finder. It states no reuse licence, and its company data comes from Dealroom (see `docs/data-sources.md` and DECISIONS D10).
 
 **Not used, on purpose:** LinkedIn (its terms forbid it), Handelsregister bulk lookups (capped at 60 an hour, no bulk access), paid databases.
 
 ## 7. MVP scope
 
 **In scope:**
-- One demo slice of 200–500 spin-outs from **one region and one or two sectors**.
-  - Region: DACH, proposed.
-  - Sector: **[OPEN]**, see §12.
+- One demo slice from **one region and one or two sectors**.
+  - Region: DACH (Germany, Austria, Switzerland).
+  - Sector: **Industrial AI & robotics** (recommended from week 1 data: 343 candidates before the startup check, the largest pool and the most EIC Accelerator winners, 33). Jun to confirm, see §12.
 - Free-text thesis → editable criteria → ranked, explained shortlist.
 - Company detail page with cited evidence.
 - First-screen memo with citations and validation.
@@ -136,8 +139,8 @@ Budget: 4–8 hours a week, about 40 hours in total. Each week ends with somethi
 
 | Week | Dates | Goal | You can see… | Hours |
 |---|---|---|---|---|
-| 1 | 16–22 Nov | **Verify and set up.** Check the Deep Tech Finder terms, download CORDIS, register for EPO OPS, collect EIC lists. Pick the demo sector. Set up Python 3.12 and an Anthropic account (with Jun's OK) | The data-source register filled in and raw files downloaded | 4–6 |
-| 2 | 23–29 Nov | **Company database.** Load and merge the sources into SQLite, de-duplicate names, build the evidence table | A Streamlit page listing the companies with filters | 5–7 |
+| 1 | 14–22 Nov | **Verify and set up.** ✅ Deep Tech Finder checked (dropped), ✅ CORDIS verified and downloaded, ✅ EIC found inside CORDIS, ✅ sector counts. To do: register for EPO OPS, install Python 3.12, Anthropic account (with Jun's OK) | The data-source register filled in and raw files downloaded | 4–6 |
+| 2 | 23–29 Nov | **Company database.** Load CORDIS into SQLite, build the seed list and the evidence table, run a first startup check on the chosen sector | A Streamlit page listing the companies with filters and startup labels | 5–7 |
 | 3 | 30 Nov–6 Dec | **Enrichment.** Attach CORDIS grants, EPO patents and website summaries to each company as evidence rows | A company page with cited facts | 5–7 |
 | 4 | 7–13 Dec | **Thesis → shortlist.** Turn the thesis into editable criteria, run hard filters in SQL and soft criteria with Claude, produce a weighted score | A ranked shortlist with "why it matched" | 6–8 |
 | 5 | 14–20 Dec | **Memos.** Cited memo generation, a validation check for unsupported claims, export | A one-page memo per company | 5–7 |
@@ -145,12 +148,18 @@ Budget: 4–8 hours a week, about 40 hours in total. Each week ends with somethi
 | 7 | 28 Dec–3 Jan | **Ship.** Deploy to Streamlit Cloud, add demo mode and a password for live runs, take README screenshots | A public link | 4–6 |
 | 8 | 4–10 Jan | **Pitch pack.** Demo video script, CV/LinkedIn text, v2 list, buffer | Demo-ready | 3–5 |
 
-**If we fall behind, cut in this order:** PDF export → website summaries → EIC signal → second sector. Never cut the evidence and citation system.
+**If we fall behind, cut in this order:** PDF export → patents (EPO OPS) → second sector. Never cut the evidence and citation system.
 
 ## 12. Open decisions
 
-1. **[OPEN] Demo sector.** Candidates: industrial AI/robotics, climate/energy hardware, medtech, semiconductors/quantum. Decide in week 1 based on which has the most DACH spin-outs in the data.
+1. **[OPEN] Demo sector.** Week 1 counts (DACH candidates / all DACH SMEs / EIC Accelerator):
+   - Industrial AI & robotics: 343 / 783 / 33
+   - Climate & energy hardware: 224 / 597 / 8
+   - Semiconductors, quantum & photonics: 170 / 285 / 11
+   - Medtech: 62 / 152 / 11
+
+   **Recommended: Industrial AI & robotics.** If the startup check leaves fewer than ~100 real startups, add semiconductors, quantum & photonics.
 2. **[OPEN] Anthropic API account and spending cap.** Needs Jun's approval: a paid, pay-as-you-go service.
 3. **[OPEN] Model mix.** Opus 5.5 by default. Jun decides after comparing output quality.
-4. **[OPEN] Python 3.12 install method.** Either `uv` (recommended: one tool that manages Python versions and packages) or the python.org installer.
+4. **[OPEN] Python 3.12 install.** uv's Python build was blocked by Windows Smart App Control because it isn't digitally signed. Next step: install the official, signed python.org 3.12 via winget (needs Jun's OK to accept the PSF licence). uv stays installed for fast package installs.
 5. **[OPEN] Bachelor thesis link.** Not linked for now. Revisit in January.
