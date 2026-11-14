@@ -4,6 +4,27 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-11-14: Week 2, step 1 (database + first page)
+
+### D19. The app sends no usage statistics
+- **Decision:** Turn off Streamlit's default anonymous usage tracking (`.streamlit/config.toml`).
+- **Why:** Privacy by default. The app has no reason to report usage to a third party.
+
+### D18. Only 98 of 342 AI candidates have a website in CORDIS, so the startup check must find websites first
+- **Finding:** The `organizationURL` field in CORDIS is mostly empty.
+- **Implication:** The startup check needs a reliable way to find each company's official website before it can read it.
+- **Options (to decide at the start of step 2):**
+  - Claude's web search tool: about $10 per 1,000 searches, so ~$2.50 for the ~244 missing websites, plus tokens.
+  - Guessing domains from company names: free but unreliable.
+  - Running the check on the 98 with websites first.
+
+### D17. Database design: one SQLite file with an `evidence` table
+- **Decision:** Tables for organisations, projects, participations, candidates (the seed list with its flags) and evidence. Every fact shown in the app is an evidence row: one plain sentence, the source URL (the CORDIS project page) and the retrieval date.
+- **Why:** This is the transparency rule from SPEC §5 made concrete. Later AI steps may only cite evidence IDs, so "no invented facts" can be checked mechanically.
+- **Also:** We only load projects that involve a DACH startup-like company (6,288 projects, 33 MB) rather than all of CORDIS, so the database stays small enough to deploy.
+
+---
+
 ## 2026-11-14: Week 1 findings
 
 ### D16. Demo focus: research-backed AI startups in DACH, any sector (replaces D14)

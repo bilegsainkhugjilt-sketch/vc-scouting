@@ -21,3 +21,6 @@ CLAUDE.md
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local Claude Code / preview settings (machine-specific paths)
+.claude/

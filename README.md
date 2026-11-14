@@ -21,14 +21,26 @@ Spin-out Scout does one analyst job end to end: **thesis → shortlist → first
 
 ## Run it locally
 
-Requires **Python 3.12** (from python.org). The app itself arrives in week 2; setup works now:
+Requires **Python 3.12** (from python.org).
 
 ```bash
 py -3.12 -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 copy .env.example .env   # then add your API keys
+```
+
+Download the two CORDIS files into `data/raw/cordis/` and unzip each into its own folder (`horizon/`, `h2020/`):
+- https://cordis.europa.eu/data/cordis-HORIZONprojects-csv.zip
+- https://cordis.europa.eu/data/cordis-h2020projects-csv.zip
+
+Then build the database (about 10 seconds) and start the app:
+
+```bash
+.venv\Scripts\python.exe -m spinout_scout.ingest.cordis
 .venv\Scripts\python.exe -m streamlit run app/main.py
 ```
+
+Run the tests with `.venv\Scripts\python.exe -m pytest`.
 
 > **Windows note:** use `python -m streamlit` / `python -m pytest` rather than `streamlit.exe`. If Smart App Control is on, it blocks the small launcher `.exe` files that pip creates, but not Python itself.
 

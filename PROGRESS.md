@@ -1,28 +1,45 @@
 # Progress
 
-## Status (2026-11-14)
-**Phase:** Week 1 (verify and set up) mostly done. **No features built yet.**
+## Status (2026-11-14, end of day 1)
+**Phase:** Week 1 done. **Week 2, step 1 done:** the CORDIS database and the first Streamlit page work. No AI calls yet.
 
 ## Done
-- Discovery, concept choice (Spin-out Scout), SPEC/DECISIONS/README, repo skeleton, first commit.
-- Installed uv (package manager) and python.org **Python 3.12.10**. Created `.venv`, installed and pinned libraries, checked that they import (D13, D15).
-- **EPO Deep Tech Finder checked and dropped:** no reuse licence stated, Dealroom-sourced data (D10).
-- **CORDIS verified (CC BY 4.0) and downloaded:** Horizon Europe and Horizon 2020 CSVs, in `data/raw/cordis/` (git-ignored, re-downloadable).
-- **EIC Accelerator found inside CORDIS:** no PDFs needed (D11).
-- **Sector counts:** 1,211 DACH candidate companies.
-- **Demo focus chosen:** research-backed AI startups, any sector: 337 candidates, 21 EIC Accelerator winners (D16).
-- **Found noise in the SME flag**, so a startup-check step was added to the spec (D12).
+**Week 1: verify and set up**
+- Discovery, concept choice (Spin-out Scout), SPEC/DECISIONS/README, repo skeleton.
+- Python 3.12.10 (python.org) and a `.venv` with pinned libraries. Windows Smart App Control quirks solved (D13, D15).
+- EPO Deep Tech Finder dropped (D10). CORDIS verified (CC BY 4.0) and downloaded (D11). EIC Accelerator found inside CORDIS.
+- Demo focus: research-backed AI startups in DACH, any sector (D16).
+- GitHub repo created (private) and all commits pushed.
+
+**Week 2, step 1: company database + first page**
+- `spinout_scout/db.py`: SQLite schema with an `evidence` table (D17).
+- `spinout_scout/ingest/cordis.py`: loads CORDIS and builds the seed list and cited evidence. Results: 3,825 DACH startup-like companies → 1,215 seed list → **342 AI-tagged**, and 12,619 evidence rows.
+- `tests/test_cordis_ingest.py`: 4 tests on a tiny fake dataset, all passing.
+- `app/main.py`: Streamlit page with filters, a company table, and click-through to cited facts. Checked in the browser.
 
 ## Next
-- [ ] EPO OPS: Jun signed up on 2026-11-14 and is **waiting for EPO admin approval**. Once approved, put the key and secret in `.env`. Not blocking until week 3 (patents).
-- [ ] Jun: decide on the Anthropic API account and spending cap (needed from week 2 for the startup check, about $6 on Opus 5.5 or $3 on Sonnet 5.5 for ~350 companies).
-- [ ] Week 2: load CORDIS into SQLite, build the seed list and evidence table, first Streamlit page.
+- [ ] **Jun:** create `.env` (copy `.env.example`) and paste the Anthropic API key after `ANTHROPIC_API_KEY=`. Never share or commit it.
+- [ ] **Week 2, step 2: AI startup check.** Decide how to find missing websites (D18), then label each AI candidate "real startup? AI core?" with cited reasons. Try 20 companies first, then all 342 (~$6 on Opus 5.5).
+- [ ] Show the startup labels in the app, with an analyst override.
+- [ ] EPO OPS: waiting for EPO approval. Needed in week 3.
+
+## Upcoming weeks (from SPEC §11)
+| Week | Dates | Goal |
+|---|---|---|
+| 2 | 23–29 Nov | Finish the startup check, labels in the app |
+| 3 | 30 Nov–6 Dec | Enrichment: patents (EPO OPS) and website facts as evidence |
+| 4 | 7–13 Dec | Thesis → criteria → ranked, explained shortlist |
+| 5 | 14–20 Dec | Cited first-screen memos plus the unsupported-claim check |
+| 6 | 21–27 Dec | Light week: analyst feedback (1–2 people) |
+| 7 | 28 Dec–3 Jan | Deploy to Streamlit Cloud, demo mode, make repo public |
+| 8 | 4–10 Jan | Demo video script, CV/LinkedIn text, v2 list |
 
 ## Blockers
-- None. (Smart App Control quirks solved: signed Python, pyarrow 25, `python -m` launches.)
+- None. (The API key just needs to go into `.env` before step 2.)
 
 ## Notes
-- GitHub repo: https://github.com/bilegsainkhugjilt-sketch/vc-scouting (**private**; make it public in week 7 for the demo). First push 2026-11-14.
+- GitHub repo: https://github.com/bilegsainkhugjilt-sketch/vc-scouting (**private**; make it public in week 7 for the demo).
 - Before going public, re-read DECISIONS/PROGRESS for anything too personal (e.g. job-search details).
 - Commits use Jun's GitHub noreply email (set only for this repo).
-- `CLAUDE.md` is git-ignored on purpose (CV details). Jun decided to keep it private.
+- `CLAUDE.md` is git-ignored on purpose (CV details).
+- Plain-English log of day 1: see the "Spin-out Scout: Day 1 explained" doc.
