@@ -22,5 +22,7 @@
 - None. (Smart App Control quirks solved: signed Python, pyarrow 25, `python -m` launches.)
 
 ## Notes
+- GitHub repo: https://github.com/bilegsainkhugjilt-sketch/vc-scouting (**private**; make it public in week 7 for the demo). First push 2026-11-14.
+- Before going public, re-read DECISIONS/PROGRESS for anything too personal (e.g. job-search details).
 - Commits use Jun's GitHub noreply email (set only for this repo).
 - `CLAUDE.md` is git-ignored on purpose (CV details). Jun decided to keep it private.
