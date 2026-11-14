@@ -18,7 +18,7 @@
 - `app/main.py`: Streamlit page with filters, a company table, and click-through to cited facts. Checked in the browser.
 
 **Front-end redesign (session 2)**
-- New futuristic design with colour-block tiles, card list plus memo-style profile, and Geist fonts self-hosted (D20, D21). Then a white background and more whitespace, after Jun's feedback (D22).
+- New futuristic design with colour-block tiles, card list plus memo-style profile, and Geist fonts self-hosted (D20, D21). Then a white background and more whitespace, after Jun's feedback (D22), and a light/dark switch that the page address remembers (D23).
 - `spinout_scout/present.py`: name casing, € amounts, footnote ranges, memo sentences. 6 new tests, 10 in total, all passing.
 
 ## Next

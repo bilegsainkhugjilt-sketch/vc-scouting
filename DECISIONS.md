@@ -6,6 +6,11 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ## 2026-11-14: Front-end design
 
+### D23. Light/dark theme switch; white top bar in light mode
+- **Decision:** A sun/moon switch in the top bar lets the viewer pick light or dark. The choice is kept in the page address (`?theme=dark`), so a refresh or a shared link opens in the same theme. In light mode the top bar is white with a hairline border.
+- **How:** Every colour is a named CSS variable, with one palette for light and one for dark (`THEMES` in `app/main.py`). Switching changes only which palette is written to the page. Streamlit's own controls (inputs, menus, switches) are restyled from the same variables.
+- **Why:** Some viewers, and some demo rooms, suit dark better, and others light. Variables also mean any future colour change is made in one place.
+
 ### D22. White canvas and more whitespace (adjusts D20)
 - **Feedback from Jun:** the dark version felt too cluttered, and Jun wanted a white background.
 - **Change:**

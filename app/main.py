@@ -1,4 +1,4 @@
-"""Spin-out Scout: Streamlit web app (futuristic light, colour-block design).
+"""Spin-out Scout: Streamlit web app (futuristic colour-block design, light or dark theme).
 
 Run from the project folder:
     .venv\\Scripts\\python.exe -m streamlit run app/main.py
@@ -31,110 +31,155 @@ CLAIM_HEADINGS = {"eic_accelerator": "EIC Accelerator", "eu_grant": "EU research
 st.set_page_config(page_title="Spin-out Scout", page_icon="🔭", layout="wide")
 
 # ---------------------------------------------------------------- styling
-BLUE, INK, PANEL, LINE, MUTED, SOFT = "#2E6BFF", "#0B0B0C", "#F4F4F2", "#E4E4E0", "#6E6E74", "#3A3A3F"
+BLUE = "#2E6BFF"
 SANS = "'Geist', 'Segoe UI', Arial, sans-serif"
 MONO = "'Geist Mono', Consolas, monospace"
-st.markdown(f"""
-<style>
-  @font-face {{ font-family: 'Geist'; src: url('/app/static/fonts/Geist-Variable.woff2') format('woff2');
-               font-weight: 100 900; font-display: swap; }}
-  @font-face {{ font-family: 'Geist Mono'; src: url('/app/static/fonts/GeistMono-Variable.woff2') format('woff2');
-               font-weight: 100 900; font-display: swap; }}
-  html, body, [class*="css"], .stApp, button, input, textarea {{ font-family: {SANS}; }}
-  .stApp {{ background-color: #fff;
-            background-image: radial-gradient(#ECECE8 1px, transparent 1px); background-size: 28px 28px; }}
-  header[data-testid="stHeader"] {{ background: transparent; }}
-  .block-container {{ padding-top: 1.6rem; padding-bottom: 4rem; max-width: 1200px; }}
 
-  /* top bar: a solid black block */
-  .topbar {{ display: flex; justify-content: space-between; align-items: center; background: {INK};
-             border-radius: 14px; padding: 0.8rem 0.8rem 0.8rem 1.2rem; }}
-  .brand {{ display: flex; align-items: center; gap: 0.65rem; font-size: 1.25rem; font-weight: 500;
-            letter-spacing: -0.03em; color: #fff; }}
-  .brand-mark {{ width: 22px; height: 22px; border-radius: 6px; background: {BLUE};
-                 box-shadow: inset -7px -7px 0 0 {INK}; }}
-  .topbar-tag {{ font-family: {MONO}; font-size: 0.74rem; color: #9A9AA0; letter-spacing: 0.05em; }}
-  .topbar-cta {{ background: {BLUE}; color: #fff; border-radius: 9px; padding: 0.5rem 1rem;
-                 font-weight: 500; font-size: 0.9rem; margin-left: 1rem; }}
+# Two palettes: every colour on the page is a named variable, so switching theme swaps one dictionary.
+THEMES = {
+    "Light": dict(bg="#FFFFFF", dot="#ECECE8", text="#0B0B0C", soft="#3A3A3F", muted="#6E6E74", line="#E4E4E0",
+                  hover="#C9C9C4", card="#FFFFFF", panel="#F4F4F2", panel_line="transparent", inset="#FFFFFF",
+                  bar="#FFFFFF", bar_line="#E4E4E0", t2_bg="#0B0B0C", t2_fg="#FFFFFF", t3_bg="#F4F4F2",
+                  t3_fg="#0B0B0C", t3_line="transparent", eic_bg="#0B0B0C", eic_fg="#FFFFFF", link="#2E6BFF",
+                  footer="#9A9AA0", toggle_off="rgba(11, 11, 12, 0.2)"),
+    "Dark": dict(bg="#000000", dot="#1C1C20", text="#F2F2EE", soft="#C9C9C4", muted="#8B8B92", line="#232327",
+                 hover="#3A3A40", card="#0E0E10", panel="#0E0E10", panel_line="#232327", inset="#16161A",
+                 bar="#0E0E10", bar_line="#232327", t2_bg="#F2F2EE", t2_fg="#000000", t3_bg="#0E0E10",
+                 t3_fg="#F2F2EE", t3_line="#232327", eic_bg="#F2F2EE", eic_fg="#000000", link="#9DB8FF",
+                 footer="#5E5E66", toggle_off="#3A3A40"),
+}
+
+# Theme choice: remembered in the page address (?theme=dark), so a refresh or a shared link keeps it.
+_default = "Dark" if st.query_params.get("theme") == "dark" else "Light"
+theme = st.session_state.get("theme_choice") or st.session_state.get("theme_last") or _default
+st.session_state["theme_choice"] = st.session_state["theme_last"] = theme  # also undoes a "deselect" click
+st.query_params["theme"] = theme.lower()
+pal = THEMES[theme]
+css_vars = ";".join(f"--{k.replace('_', '-')}:{v}" for k, v in pal.items())
+
+st.markdown(f"<style>:root{{{css_vars};--blue:{BLUE};--sans:{SANS};--mono:{MONO}}}</style>",
+            unsafe_allow_html=True)
+st.markdown("""
+<style>
+  @font-face { font-family: 'Geist'; src: url('/app/static/fonts/Geist-Variable.woff2') format('woff2');
+               font-weight: 100 900; font-display: swap; }
+  @font-face { font-family: 'Geist Mono'; src: url('/app/static/fonts/GeistMono-Variable.woff2') format('woff2');
+               font-weight: 100 900; font-display: swap; }
+  html, body, [class*="css"], .stApp, button, input, textarea { font-family: var(--sans); }
+  .stApp { background-color: var(--bg); color: var(--text);
+           background-image: radial-gradient(var(--dot) 1px, transparent 1px); background-size: 28px 28px; }
+  header[data-testid="stHeader"] { background: transparent; }
+  .block-container { padding-top: 1.6rem; padding-bottom: 4rem; max-width: 1200px; }
+
+  /* Streamlit widgets follow the chosen palette */
+  label p, [data-testid="stWidgetLabel"] p, [data-testid="stMarkdownContainer"] p { color: var(--text); }
+  [data-baseweb="input"], [data-baseweb="input"] > div, [data-baseweb="base-input"], .stApp input {
+      background-color: var(--card) !important; color: var(--text) !important; border-color: var(--line) !important; }
+  .stApp input::placeholder { color: var(--muted) !important; }
+  [data-baseweb="select"] > div { background-color: var(--card) !important; color: var(--text) !important;
+      border-color: var(--line) !important; }
+  [data-baseweb="select"] svg { fill: var(--text); }
+  [data-baseweb="popover"] ul, [data-baseweb="popover"] li { background-color: var(--card) !important; color: var(--text) !important; }
+  [data-testid="stExpander"] details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  [data-testid="stExpander"] summary, [data-testid="stExpander"] summary p { color: var(--text); }
+  .stButton > button { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 10px; }
+  [data-testid="stButtonGroup"] button { background: var(--card); color: var(--text); border-color: var(--line); }
+  [data-testid="stCheckbox"] label:has(input:not(:checked)) > div:first-of-type { background: var(--toggle-off); }
+
+  /* top bar: white in light mode, near-black in dark mode */
+  [class*="st-key-topbar"] { background: var(--bar); border: 1px solid var(--bar-line); border-radius: 14px;
+      padding: 0.55rem 0.7rem 0.55rem 1.1rem; }
+  .brand { display: flex; align-items: center; gap: 0.65rem; font-size: 1.25rem; font-weight: 500;
+           letter-spacing: -0.03em; color: var(--text); }
+  .brand-mark { width: 22px; height: 22px; border-radius: 6px; background: var(--blue);
+                box-shadow: inset -7px -7px 0 0 var(--bar); }
+  .topbar-tag { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); letter-spacing: 0.05em;
+                text-align: right; }
+  .topbar-cta { display: inline-block; background: var(--blue); color: #fff; border-radius: 9px;
+                padding: 0.5rem 1rem; font-weight: 500; font-size: 0.9rem; white-space: nowrap; }
+  [class*="st-key-topbar"] [data-testid="stButtonGroup"] { justify-content: flex-end; }
+  @media (max-width: 1000px) {
+    .topbar-tag { display: none; }
+    .topbar-cta { font-size: 0.8rem; padding: 0.45rem 0.7rem; }
+  }
 
   /* hero */
-  .eyebrow {{ font-family: {MONO}; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase;
-              color: {BLUE}; margin: 4rem 0 1rem 0; }}
-  .hero {{ font-size: clamp(2.6rem, 5.2vw, 4.6rem); line-height: 1; font-weight: 500;
-           letter-spacing: -0.045em; color: {INK}; margin: 0; max-width: 15ch; }}
-  .sub {{ font-size: 1.2rem; line-height: 1.55; color: {SOFT}; letter-spacing: -0.015em; max-width: 38rem;
-          margin: 1.4rem 0 2.6rem 0; }}
-  .tiles {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 3.2rem; }}
-  .tile {{ border-radius: 16px; padding: 1.4rem 1.5rem 1.3rem 1.5rem; min-height: 150px; display: flex;
-           flex-direction: column; justify-content: space-between; }}
-  .tile .num {{ font-family: {MONO}; font-size: clamp(2.2rem, 4vw, 3.3rem); line-height: 1; letter-spacing: -0.04em; }}
-  .tile .lab {{ font-size: 0.95rem; letter-spacing: -0.01em; line-height: 1.4; }}
-  .tile-blue {{ background: {BLUE}; color: #fff; }}
-  .tile-black {{ background: {INK}; color: #fff; }}
-  .tile-grey {{ background: {PANEL}; color: {INK}; }}
-  .tile-grey .lab {{ color: {MUTED}; }}
+  .eyebrow { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase;
+             color: var(--blue); margin: 4rem 0 1rem 0; }
+  .hero { font-size: clamp(2.6rem, 5.2vw, 4.6rem); line-height: 1; font-weight: 500;
+          letter-spacing: -0.045em; color: var(--text); margin: 0; max-width: 15ch; }
+  .sub { font-size: 1.2rem; line-height: 1.55; color: var(--soft); letter-spacing: -0.015em; max-width: 38rem;
+         margin: 1.4rem 0 2.6rem 0; }
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 3.2rem; }
+  .tile { border-radius: 16px; padding: 1.4rem 1.5rem 1.3rem 1.5rem; min-height: 150px; display: flex;
+          flex-direction: column; justify-content: space-between; }
+  .tile .num { font-family: var(--mono); font-size: clamp(2.2rem, 4vw, 3.3rem); line-height: 1; letter-spacing: -0.04em; }
+  .tile .lab { font-size: 0.95rem; letter-spacing: -0.01em; line-height: 1.4; }
+  .tile-blue { background: var(--blue); color: #fff; }
+  .tile-black { background: var(--t2-bg); color: var(--t2-fg); }
+  .tile-grey { background: var(--t3-bg); color: var(--t3-fg); border: 1px solid var(--t3-line); }
+  .tile-grey .lab { color: var(--muted); }
 
   /* filters */
-  [data-testid="stTextInput"] input {{ background: #fff; border-radius: 10px; }}
-  [data-testid="stExpander"] details {{ background: #fff; border: 1px solid {LINE}; border-radius: 12px; }}
-  .stats {{ font-family: {MONO}; font-size: 0.78rem; color: {MUTED}; letter-spacing: 0.03em;
-            margin: 1.2rem 0 1.6rem 0; padding-bottom: 1rem; border-bottom: 1px solid {LINE}; }}
-  .stats b {{ color: {INK}; font-weight: 500; }}
+  .stats { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); letter-spacing: 0.03em;
+           margin: 1.2rem 0 1.6rem 0; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+  .stats b { color: var(--text); font-weight: 500; }
 
   /* company cards (left column) */
-  [class*="st-key-cardlist"] {{ gap: 12px; }}
-  [class*="st-key-card-"] {{ background: #fff; border: 1px solid {LINE}; border-radius: 14px;
+  [class*="st-key-cardlist"] { gap: 12px; }
+  [class*="st-key-card-"] { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
       padding: 1rem 1.2rem 1.05rem 1.2rem; gap: 0.35rem;
-      height: auto !important; min-height: 0 !important; flex: 0 0 auto !important; }}
-  [class*="st-key-card-"]:hover {{ border-color: #C9C9C4; }}
-  [class*="st-key-card-sel-"] {{ background: {BLUE}; border-color: {BLUE}; }}
+      height: auto !important; min-height: 0 !important; flex: 0 0 auto !important; }
+  [class*="st-key-card-"]:hover { border-color: var(--hover); }
+  [class*="st-key-card-sel-"] { background: var(--blue); border-color: var(--blue); }
   [class*="st-key-card-"] [data-testid="stElementContainer"],
   [class*="st-key-card-"] [data-testid="stMarkdown"],
-  [class*="st-key-card-"] [data-testid="stMarkdown"] > div {{ height: auto !important; margin: 0 !important; }}
+  [class*="st-key-card-"] [data-testid="stMarkdown"] > div { height: auto !important; margin: 0 !important; }
   [class*="st-key-card-"] [data-testid="stMarkdownContainer"],
-  [class*="st-key-profile"] [data-testid="stMarkdown"] {{ margin-bottom: 0 !important; }}
-  [class*="st-key-card-"] button {{ border: none; background: transparent; padding: 0; min-height: 0;
-      color: {INK}; justify-content: flex-start; }}
+  [class*="st-key-profile"] [data-testid="stMarkdown"] { margin-bottom: 0 !important; }
+  [class*="st-key-card-"] button { border: none; background: transparent; padding: 0; min-height: 0;
+      color: var(--text); justify-content: flex-start; }
   [class*="st-key-card-"] button, [class*="st-key-card-"] button div,
-  [class*="st-key-card-"] button p {{ white-space: normal; text-align: left; width: 100%;
-      font-size: 1.1rem; font-weight: 500; letter-spacing: -0.02em; line-height: 1.3; }}
-  [class*="st-key-card-"] button:hover, [class*="st-key-card-"] button:focus {{ background: transparent; color: {BLUE}; }}
+  [class*="st-key-card-"] button p { white-space: normal; text-align: left; width: 100%; color: var(--text);
+      font-size: 1.1rem; font-weight: 500; letter-spacing: -0.02em; line-height: 1.3; }
+  [class*="st-key-card-"] button:hover, [class*="st-key-card-"] button:focus,
+  [class*="st-key-card-"] button:hover p { background: transparent; color: var(--blue); }
   [class*="st-key-card-sel-"] button, [class*="st-key-card-sel-"] button p,
-  [class*="st-key-card-sel-"] button:hover {{ color: #fff; }}
-  .card-meta {{ font-family: {MONO}; font-size: 0.76rem; color: {MUTED}; letter-spacing: 0.01em; line-height: 1.7; }}
-  [class*="st-key-card-sel-"] .card-meta {{ color: #DCE6FF; }}
-  .tag {{ display: inline-block; font-family: {MONO}; font-size: 0.66rem; letter-spacing: 0.06em;
-          text-transform: uppercase; padding: 0 0.45rem; border-radius: 5px; margin-left: 0.45rem; line-height: 1.7; }}
-  .tag-eic {{ background: {INK}; color: #fff; }}
-  .tag-ai {{ background: {BLUE}; color: #fff; }}
-  [class*="st-key-card-sel-"] .tag-eic {{ background: #fff; color: {INK}; }}
+  [class*="st-key-card-sel-"] button:hover p { color: #fff; }
+  .card-meta { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); letter-spacing: 0.01em; line-height: 1.7; }
+  [class*="st-key-card-sel-"] .card-meta { color: #DCE6FF; }
+  .tag { display: inline-block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.06em;
+         text-transform: uppercase; padding: 0 0.45rem; border-radius: 5px; margin-left: 0.45rem; line-height: 1.7; }
+  .tag-eic { background: var(--eic-bg); color: var(--eic-fg); }
+  .tag-ai { background: var(--blue); color: #fff; }
+  [class*="st-key-card-sel-"] .tag-eic { background: #fff; color: #0B0B0C; }
 
-  /* profile (right column): a light grey block */
-  [class*="st-key-profile"] {{ background: {PANEL}; border-radius: 18px;
-      padding: 2.2rem 2.4rem 1.8rem 2.4rem; position: sticky; top: 1rem; }}
-  .p-kicker {{ font-family: {MONO}; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
-               color: {MUTED}; }}
-  .p-name {{ font-size: 2.4rem; line-height: 1.04; font-weight: 500; letter-spacing: -0.045em; color: {INK};
-             margin: 0.7rem 0 0.5rem 0; }}
-  .p-place {{ font-family: {MONO}; font-size: 0.78rem; color: {MUTED}; margin-bottom: 1.6rem; }}
-  .p-place a {{ color: {BLUE}; text-decoration: none; }}
-  .p-lede {{ font-size: 1.14rem; line-height: 1.7; color: {INK}; letter-spacing: -0.015em; }}
-  .p-lede sup, .notes sup {{ font-family: {MONO}; color: {BLUE}; font-size: 0.62em; margin-left: 2px;
-                             white-space: nowrap; }}
-  .p-status {{ font-size: 0.86rem; line-height: 1.5; color: {SOFT}; background: #fff; border-radius: 12px;
-               padding: 0.8rem 1rem; margin: 1.6rem 0 0.6rem 0; }}
-  .p-status b {{ color: {INK}; font-weight: 500; }}
-  .notes-h {{ font-family: {MONO}; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase;
-              color: {BLUE}; margin: 2rem 0 0.6rem 0; }}
-  .notes {{ list-style: none; padding: 0; margin: 0; font-size: 0.88rem; line-height: 1.5; color: {SOFT}; }}
-  .notes li {{ padding: 0.6rem 0; border-bottom: 1px solid {LINE}; }}
-  .notes .n {{ display: inline-block; min-width: 2.2rem; font-family: {MONO}; color: {MUTED}; }}
-  .notes a {{ font-family: {MONO}; font-size: 0.74rem; color: {BLUE}; text-decoration: none; white-space: nowrap; }}
-  .notes a:hover {{ text-decoration: underline; }}
-  details.more summary {{ font-family: {MONO}; font-size: 0.74rem; color: {MUTED}; cursor: pointer;
-                          padding: 0.6rem 0; list-style: none; }}
-  details.more summary:hover {{ color: {BLUE}; }}
-  .footer {{ font-family: {MONO}; font-size: 0.72rem; color: #9A9AA0; margin-top: 2.4rem; }}
+  /* profile (right column) */
+  [class*="st-key-profile"] { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 18px;
+      padding: 2.2rem 2.4rem 1.8rem 2.4rem; position: sticky; top: 1rem; }
+  .p-kicker { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
+              color: var(--muted); }
+  .p-name { font-size: 2.4rem; line-height: 1.04; font-weight: 500; letter-spacing: -0.045em; color: var(--text);
+            margin: 0.7rem 0 0.5rem 0; }
+  .p-place { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); margin-bottom: 1.6rem; }
+  .p-place a { color: var(--link); text-decoration: none; }
+  .p-lede { font-size: 1.14rem; line-height: 1.7; color: var(--text); letter-spacing: -0.015em; }
+  .p-lede sup, .notes sup { font-family: var(--mono); color: var(--blue); font-size: 0.62em; margin-left: 2px;
+                            white-space: nowrap; }
+  .p-status { font-size: 0.86rem; line-height: 1.5; color: var(--soft); background: var(--inset); border-radius: 12px;
+              padding: 0.8rem 1rem; margin: 1.6rem 0 0.6rem 0; }
+  .p-status b { color: var(--text); font-weight: 500; }
+  .notes-h { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase;
+             color: var(--blue); margin: 2rem 0 0.6rem 0; }
+  .notes { list-style: none; padding: 0; margin: 0; font-size: 0.88rem; line-height: 1.5; color: var(--soft); }
+  .notes li { padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
+  .notes .n { display: inline-block; min-width: 2.2rem; font-family: var(--mono); color: var(--muted); }
+  .notes a { font-family: var(--mono); font-size: 0.74rem; color: var(--link); text-decoration: none; white-space: nowrap; }
+  .notes a:hover { text-decoration: underline; }
+  details.more summary { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); cursor: pointer;
+                         padding: 0.6rem 0; list-style: none; }
+  details.more summary:hover { color: var(--blue); }
+  .footer { font-family: var(--mono); font-size: 0.72rem; color: var(--footer); margin-top: 2.4rem; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -181,11 +226,16 @@ if not DEFAULT_DB.exists():
 companies = load_companies(str(DEFAULT_DB))
 
 # ---------------------------------------------------------------- top bar + hero
+with st.container(key="topbar"):
+    b1, b2, b3, b4 = st.columns([2.2, 2.2, 1.2, 2.0], vertical_alignment="center")
+    b1.markdown('<div class="brand"><div class="brand-mark"></div>Spin-out Scout</div>', unsafe_allow_html=True)
+    b2.markdown('<div class="topbar-tag">DATA · CORDIS · EU OPEN DATA</div>', unsafe_allow_html=True)
+    b3.segmented_control("Theme", ["Light", "Dark"], key="theme_choice", label_visibility="collapsed",
+                         format_func=lambda t: ":material/light_mode:" if t == "Light" else ":material/dark_mode:")
+    b4.markdown('<div style="text-align:right"><span class="topbar-cta">Thesis search · soon</span></div>',
+                unsafe_allow_html=True)
+
 st.markdown("""
-<div class="topbar">
-  <div class="brand"><div class="brand-mark"></div>Spin-out Scout</div>
-  <div><span class="topbar-tag">DATA · CORDIS · EU OPEN DATA</span><span class="topbar-cta">Thesis search · soon</span></div>
-</div>
 <div class="eyebrow">// DACH · research-backed AI</div>
 <div class="hero">AI startups with real research behind them</div>
 <div class="sub">Companies in Germany, Austria and Switzerland building AI in EU-funded research with
