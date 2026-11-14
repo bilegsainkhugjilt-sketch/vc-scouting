@@ -18,8 +18,14 @@
 - `app/main.py`: Streamlit page with filters, a company table, and click-through to cited facts. Checked in the browser.
 
 ## Next
-- [ ] **Jun:** create `.env` (copy `.env.example`) and paste the Anthropic API key after `ANTHROPIC_API_KEY=`. Never share or commit it.
-- [ ] **Week 2, step 2: AI startup check.** Decide how to find missing websites (D18), then label each AI candidate "real startup? AI core?" with cited reasons. Try 20 companies first, then all 342 (~$6 on Opus 5.5).
+- [x] **Jun:** Anthropic API key in `.env` (90-day key `spinout-scout`) and a $20 monthly spending limit set. Claude Code checked: it uses the Max subscription, not the key, and is blocked from reading `.env` (`.claude/settings.local.json`).
+- [ ] **Week 2, step 2: AI startup check (next session).**
+  1. Decide how to find the missing websites (D18).
+  2. Build a polite website reader.
+  3. Build the startup check: "real startup? AI core?" with cited reasons.
+  4. Trial on 20 companies with websites (~$0.40 on Opus 5.5; optional Sonnet comparison ~$0.20). Jun's OK is needed before any paid run.
+  5. Show the labels in the app.
+  6. Full run on all 342 (~$6, plus ~$3–5 to search for websites).
 - [ ] Show the startup labels in the app, with an analyst override.
 - [ ] EPO OPS: waiting for EPO approval. Needed in week 3.
 
@@ -35,7 +41,7 @@
 | 8 | 4–10 Jan | Demo video script, CV/LinkedIn text, v2 list |
 
 ## Blockers
-- None. (The API key just needs to go into `.env` before step 2.)
+- None.
 
 ## Notes
 - GitHub repo: https://github.com/bilegsainkhugjilt-sketch/vc-scouting (**private**; make it public in week 7 for the demo).
