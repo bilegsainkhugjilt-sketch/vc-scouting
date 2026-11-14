@@ -14,7 +14,7 @@
 
 ## Next
 - [ ] Jun: confirm the demo sector (recommended: Industrial AI & robotics).
-- [ ] Jun: register for EPO OPS at https://www.epo.org/ops (free; Claude can't create accounts). Put the key and secret in `.env`.
+- [ ] EPO OPS: Jun signed up on 2026-11-14 and is **waiting for EPO admin approval**. Once approved, put the key and secret in `.env`. Not blocking until week 3 (patents).
 - [ ] Jun: decide on the Anthropic API account and spending cap (needed from week 2 for the startup check, about $6 on Opus 5.5 or $3 on Sonnet 5.5 for ~350 companies).
 - [ ] Week 2: load CORDIS into SQLite, build the seed list and evidence table, first Streamlit page.
 
