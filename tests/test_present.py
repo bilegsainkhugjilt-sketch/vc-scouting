@@ -1,5 +1,12 @@
 """Tests for the presentation helpers (name casing, money, footnotes, memo sentences)."""
-from spinout_scout.present import cite, fmt_eur, memo_lede, pretty_name
+from spinout_scout.present import cite, fmt_eur, memo_lede, pretty_fact, pretty_name
+
+
+def test_pretty_fact_fixes_university_names_only():
+    assert pretty_fact("Worked with BERLINER HOCHSCHULE FUR TECHNIK on an EU research project.") == \
+        "Worked with Berliner Hochschule für Technik on an EU research project."
+    assert pretty_fact("Participant in EU project TRISTAN (HORIZON, 2022–2026).") == \
+        "Participant in EU project TRISTAN (HORIZON, 2022–2026)."
 
 
 def test_pretty_name_fixes_all_caps_and_legal_forms():

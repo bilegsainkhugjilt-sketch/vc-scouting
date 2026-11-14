@@ -6,6 +6,16 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ## 2026-11-14: Front-end design
 
+### D22. White canvas and more whitespace (adjusts D20)
+- **Feedback from Jun:** the dark version felt too cluttered, and Jun wanted a white background.
+- **Change:**
+  - The colour blocking is kept, adapted to white: a solid black top bar; electric-blue, black and light-grey tiles; a blue selected card; and a light-grey profile block.
+  - About 1.5× more spacing between sections and inside cards.
+  - Cards show only city, EU funding and an EIC tag.
+  - Each source section shows 5 entries, with "show more" for the rest.
+  - University names in sources are no longer in ALL CAPS.
+- **Why:** In a 2-minute demo, the eye should land on one company and its reasons, not on a wall of tags and numbers.
+
 ### D21. Font: Geist (free, self-hosted) instead of TWK Everett
 - **Context:** Jun's reference site (a Webflow site for DeepBook) uses TWK Everett, a commercial font from the Weltkern foundry that needs a paid web licence. That site loads it under its own licence.
 - **Decision:** Use Geist and Geist Mono by Vercel (SIL Open Font License 1.1), the closest free match. The files live in `app/static/fonts/`, with the licence next to them, and Streamlit serves them itself.

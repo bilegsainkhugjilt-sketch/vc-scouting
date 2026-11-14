@@ -71,6 +71,12 @@ _UNI_RE = re.compile(r"Worked with (.+) on an EU research project")
 _GRANT_RE = re.compile(r"\((?:HORIZON|H2020), (\d{4})–")
 
 
+def pretty_fact(value: str) -> str:
+    """Fix ALL-CAPS university names inside a stored fact, for display only (the stored text stays as is)."""
+    m = _UNI_RE.search(value or "")
+    return value.replace(m.group(1), pretty_name(m.group(1))) if m else (value or "")
+
+
 def memo_lede(name: str, facts: list[dict]) -> list[tuple[str, str]]:
     """Build the profile's opening sentences from numbered evidence facts.
 

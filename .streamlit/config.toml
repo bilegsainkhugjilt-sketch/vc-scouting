@@ -10,14 +10,14 @@ toolbarMode = "minimal"
 [server]
 enableStaticServing = true
 
-# Futuristic dark theme: black canvas, electric-blue accent, Geist type.
+# Futuristic light theme: white canvas, electric-blue accent, Geist type.
 # Fonts are self-hosted (app/static/fonts, SIL Open Font License), so no visitor data goes to a font CDN.
 [theme]
-base = "dark"
+base = "light"
 primaryColor = "#2E6BFF"
-backgroundColor = "#000000"
-secondaryBackgroundColor = "#141416"
-textColor = "#F2F2EE"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F3F1"
+textColor = "#0B0B0C"
 font = "Geist"
 codeFont = "Geist Mono"
 
