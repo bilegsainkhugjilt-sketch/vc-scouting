@@ -1,6 +1,6 @@
 # Spin-out Scout
 
-**Thesis in, explained shortlist out.** An AI tool that helps VC analysts find European university spin-outs that fit an investment thesis. It shows *why* each company matched and links every fact to an official source.
+**Thesis in, explained shortlist out.** An AI tool that helps VC analysts find research-backed AI startups and university spin-outs in Europe (DACH first) that fit an investment thesis. It shows *why* each company matched and links every fact to an official source.
 
 > 🚧 **Status:** in development (MVP target: early January 2027). See [PROGRESS.md](PROGRESS.md).
 

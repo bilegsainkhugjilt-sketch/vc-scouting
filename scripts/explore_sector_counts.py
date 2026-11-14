@@ -11,10 +11,16 @@ import sys
 from collections import defaultdict
 
 csv.field_size_limit(10**9)
+sys.stdout.reconfigure(encoding="utf-8")  # company names contain ü, ö, é; the Windows console defaults to cp1251
 BASE = sys.argv[1]
 DACH = {"DE", "AT", "CH"}
 
 SECTORS = {
+    # Chosen demo focus (DECISIONS D16): AI as the core technology, any vertical.
+    "AI as core tech (any vertical)": ["artificial intelligence", "machine learning", "neural network",
+                                       "computer vision", "natural language processing", "deep learning",
+                                       "data science"],
+    "Robotics / automation only": ["robot", "automation"],
     "Industrial AI / robotics": ["artificial intelligence", "machine learning", "robot", "computer vision",
                                  "automation", "neural network"],
     "Climate / energy hardware": ["renewable energy", "energy storage", "batter", "hydrogen", "fuel cell",
@@ -91,7 +97,7 @@ for s in SECTORS:
 
 import random
 random.seed(7)
-sample = sorted(o for o in core if "Industrial AI / robotics" in org_sectors[o])
-print("\nRandom sample, Industrial AI / robotics pool:")
+sample = sorted(o for o in core if "AI as core tech (any vertical)" in org_sectors[o])
+print("\nRandom sample, AI-as-core-tech pool:")
 for o in random.sample(sample, 15):
     print("  -", org_names[o])

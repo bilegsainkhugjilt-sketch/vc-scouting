@@ -6,6 +6,17 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ## 2026-11-14: Week 1 findings
 
+### D16. Demo focus: research-backed AI startups in DACH, any sector (replaces D14)
+- **Decision:** The demo thesis targets startups whose **core technology is AI**, whatever sector they apply it to (industry, health, climate…). The sector becomes a filter inside the thesis.
+- **Alternatives:**
+  - Industrial AI & robotics (D14): similar size, narrower story.
+  - Several unrelated sectors at once: rejected, because a demo needs one sharp thesis, a quality check of ~100 companies is manageable by hand, and adding sectors later is just a filter (a v2 point).
+- **Why:**
+  - Same pool size as D14 (337 candidates, 21 EIC Accelerator winners).
+  - It matches the AI-transformation roles Jun is applying for.
+  - It targets a gap. Generic AI startup lists are well covered by commercial databases; AI startups *with research behind them* (EU grants, university partners, patents) are not.
+- **Consequence:** The startup check also asks "Is AI core to the product, or a side feature?". A company gets the AI tag if any one of its EU projects mentions machine learning, so that question is needed.
+
 ### D15. Pinned library versions; pyarrow held at 25.0.1; launch tools via `python -m`
 - **Finding:** Smart App Control also blocked part of pyarrow 26.0.1 (a brand-new release with no reputation yet), plus the small `streamlit.exe` launcher that pip creates. pyarrow 25.0.1 and `python -m streamlit` both run.
 - **Decision:** Pin exact versions in `requirements.txt`, hold pyarrow at 25.0.1, and always start tools as `python -m streamlit` / `python -m pytest`.
@@ -30,7 +41,7 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 - **Finding:** No licence or reuse terms are stated on any EPO page about it. Its company list comes from Dealroom (a commercial database), and the app blocks automated access.
 - **Why dropped:** We can't show that republishing it in a public app is allowed. "Respect each source's terms" beats convenience. It's still fine for manual cross-checks, and asking the EPO for permission is a v2 idea.
 
-### D14. Recommended demo sector: Industrial AI & robotics (pending Jun's confirmation)
+### D14. Recommended demo sector: Industrial AI & robotics (*superseded by D16*)
 - **Data:** DACH candidate pool per sector: Industrial AI & robotics 343 (33 EIC Accelerator), Climate & energy hardware 224 (8), Semiconductors, quantum & photonics 170 (11), Medtech 62 (11). Script: `scripts/explore_sector_counts.py`.
 - **Why:** The largest pool and the strongest EIC signal, so it is most likely to leave 100+ real startups after the startup check. Fallback: add semiconductors, quantum & photonics.
 

@@ -4,7 +4,7 @@
 
 ## 1. One-line pitch
 
-Type an investment thesis and get a ranked shortlist of European university spin-outs that fit it. Every match shows *why* it fits, every fact links to an official source, and a one-page first-screen memo is one click away.
+Type an investment thesis and get a ranked shortlist of research-backed AI startups and university spin-outs (DACH first) that fit it. Every match shows *why* it fits, every fact links to an official source, and a one-page first-screen memo is one click away.
 
 ## 2. The problem
 
@@ -15,7 +15,7 @@ Type an investment thesis and get a ranked shortlist of European university spin
 
 ## 3. Who it is for
 
-**Primary user:** an analyst or associate at an early-stage deep-tech fund investing in European research spin-outs. Typical examples are High-Tech Gründerfonds, UVC Partners and university-linked funds.
+**Primary user:** an analyst or associate at an early-stage fund investing in **AI and deep-tech startups with research roots** in the DACH region. Typical examples are High-Tech Gründerfonds, UVC Partners and university-linked funds.
 
 **The job it does:** "Give me a defensible first list of spin-outs that fit our thesis, and enough cited facts on each to decide whether to take a first call."
 
@@ -23,8 +23,12 @@ Type an investment thesis and get a ranked shortlist of European university spin
 
 ## 4. Core workflow (the MVP)
 
-0. **(Behind the scenes) Startup check.** Each company in the seed list is labelled "venture-style startup" or "not" with cited reasons, so consultancies and subsidiaries never reach the shortlist. Analysts can see and override the label.
-1. **Write the thesis.** Plain-language text, e.g. *"Pre-seed/seed university spin-outs in DACH working on industrial AI or robotics, ideally with EU grant funding and at least one patent filing."*
+0. **(Behind the scenes) Startup check.** For each company in the seed list, Claude answers two questions with cited reasons:
+   - Is it a venture-style startup? This keeps consultancies and subsidiaries off the shortlist.
+   - Is AI core to its product, or just a side feature?
+
+   Analysts can see and override both labels.
+1. **Write the thesis.** Plain-language text, e.g. *"Pre-seed/seed AI startups in DACH with university roots, applying AI to industry or health, ideally with EU grant funding and at least one patent filing."*
 2. **Turn it into criteria.** The tool converts the thesis into a visible, editable checklist:
    - **Hard filters:** geography, founding year, entity type. These run as plain database queries, with no AI.
    - **Soft criteria:** sector fit, technology depth, university link, early traction signals. The AI judges these.
@@ -73,7 +77,7 @@ Full register with access rules and verification status: [`docs/data-sources.md`
 **In scope:**
 - One demo slice from **one region and one or two sectors**.
   - Region: DACH (Germany, Austria, Switzerland).
-  - Sector: **Industrial AI & robotics** (recommended from week 1 data: 343 candidates before the startup check, the largest pool and the most EIC Accelerator winners, 33). Jun to confirm, see §12.
+  - Focus: **research-backed AI startups, any sector.** AI is the core technology; it can be applied to industry, health, climate or anything else. Decided 2026-11-14 (DECISIONS D16). Week 1 data: 337 candidates before the startup check, 21 of them EIC Accelerator winners. The sector the AI is applied to becomes a filter inside the thesis.
 - Free-text thesis → editable criteria → ranked, explained shortlist.
 - Company detail page with cited evidence.
 - First-screen memo with citations and validation.
@@ -152,13 +156,14 @@ Budget: 4–8 hours a week, about 40 hours in total. Each week ends with somethi
 
 ## 12. Open decisions
 
-1. **[OPEN] Demo sector.** Week 1 counts (DACH candidates / all DACH SMEs / EIC Accelerator):
+1. ~~Demo sector~~ **Resolved 2026-11-14:** research-backed AI startups, any sector (D16). Week 1 counts (DACH candidates / all DACH SMEs / EIC Accelerator):
+   - AI as core technology, any sector: 337 / 726 / 21 ← **chosen**
    - Industrial AI & robotics: 343 / 783 / 33
    - Climate & energy hardware: 224 / 597 / 8
    - Semiconductors, quantum & photonics: 170 / 285 / 11
    - Medtech: 62 / 152 / 11
 
-   **Recommended: Industrial AI & robotics.** If the startup check leaves fewer than ~100 real startups, add semiconductors, quantum & photonics.
+   If the startup check leaves fewer than ~80 real AI startups, loosen the "active since 2021" rule or add robotics.
 2. **[OPEN] Anthropic API account and spending cap.** Needs Jun's approval: a paid, pay-as-you-go service.
 3. **[OPEN] Model mix.** Opus 5.5 by default. Jun decides after comparing output quality.
 4. ~~Python 3.12 install~~ **Resolved 2026-11-14:** python.org 3.12.10 installed, `.venv` created, versions pinned (see DECISIONS D13, D15).

@@ -9,11 +9,11 @@
 - **EPO Deep Tech Finder checked and dropped:** no reuse licence stated, Dealroom-sourced data (D10).
 - **CORDIS verified (CC BY 4.0) and downloaded:** Horizon Europe and Horizon 2020 CSVs, in `data/raw/cordis/` (git-ignored, re-downloadable).
 - **EIC Accelerator found inside CORDIS:** no PDFs needed (D11).
-- **Sector counts:** 1,211 DACH candidate companies. Industrial AI & robotics is the largest pool (343) (D14).
+- **Sector counts:** 1,211 DACH candidate companies.
+- **Demo focus chosen:** research-backed AI startups, any sector: 337 candidates, 21 EIC Accelerator winners (D16).
 - **Found noise in the SME flag**, so a startup-check step was added to the spec (D12).
 
 ## Next
-- [ ] Jun: confirm the demo sector (recommended: Industrial AI & robotics).
 - [ ] EPO OPS: Jun signed up on 2026-11-14 and is **waiting for EPO admin approval**. Once approved, put the key and secret in `.env`. Not blocking until week 3 (patents).
 - [ ] Jun: decide on the Anthropic API account and spending cap (needed from week 2 for the startup check, about $6 on Opus 5.5 or $3 on Sonnet 5.5 for ~350 companies).
 - [ ] Week 2: load CORDIS into SQLite, build the seed list and evidence table, first Streamlit page.
