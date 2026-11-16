@@ -41,6 +41,7 @@ Then build the database (about 10 seconds) and start the app:
 ```
 
 Run the tests with `.venv\Scripts\python.exe -m pytest`.
+Check that your keys are set and working (prints no secrets) with `.venv\Scripts\python.exe scripts\check_keys.py`.
 
 > **Windows note:** use `python -m streamlit` / `python -m pytest` rather than `streamlit.exe`. If Smart App Control is on, it blocks the small launcher `.exe` files that pip creates, but not Python itself.
 

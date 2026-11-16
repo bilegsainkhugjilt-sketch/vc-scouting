@@ -31,7 +31,7 @@
   5. Show the labels in the app.
   6. Full run on all 342 (~$6, plus ~$3–5 to search for websites).
 - [ ] Show the startup labels in the app, with an analyst override.
-- [ ] EPO OPS: account approved on 2026-11-16 (non-paying user). Next: Jun registers an app on developers.epo.org and puts its Consumer Key and Secret into `.env` (`EPO_OPS_KEY`, `EPO_OPS_SECRET`). Needed in week 3.
+- [x] EPO OPS: account approved 2026-11-16. App `spinout-scout` registered, key and secret in `.env`, and the sign-in is tested OK with `scripts/check_keys.py` (prints no secrets; also checks the Anthropic key for free).
 
 ## Upcoming weeks (from SPEC §11)
 | Week | Dates | Goal |
