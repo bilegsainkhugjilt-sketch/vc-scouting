@@ -40,6 +40,14 @@ Then build the database (about 10 seconds) and start the app:
 .venv\Scripts\python.exe -m streamlit run app/main.py
 ```
 
+Fetch company websites (free, respects robots.txt) and run the AI startup check:
+
+```bash
+.venv\Scripts\python.exe -m spinout_scout.enrich.website
+.venv\Scripts\python.exe -m spinout_scout.check.startup --sample 20 --dry-run   # free: exact token count and cost
+.venv\Scripts\python.exe -m spinout_scout.check.startup --sample 20 --run       # paid: calls the Claude API
+```
+
 Run the tests with `.venv\Scripts\python.exe -m pytest`.
 Check that your keys are set and working (prints no secrets) with `.venv\Scripts\python.exe scripts\check_keys.py`.
 

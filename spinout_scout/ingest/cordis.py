@@ -20,7 +20,7 @@ import datetime as dt
 from collections import defaultdict
 from pathlib import Path
 
-from spinout_scout.db import DEFAULT_DB, ROOT, connect
+from spinout_scout.db import CORDIS_TABLES, DEFAULT_DB, ROOT, connect
 
 csv.field_size_limit(10**9)
 
@@ -169,13 +169,16 @@ def main() -> None:
     ap.add_argument("--db", type=Path, default=DEFAULT_DB)
     args = ap.parse_args()
 
-    if args.db.exists():
-        args.db.unlink()  # always rebuild from the raw files, so results are reproducible
     zip_file = args.cordis_dir / "horizon.zip"
     retrieved_at = (dt.date.fromtimestamp(zip_file.stat().st_mtime).isoformat()
                     if zip_file.exists() else dt.date.today().isoformat())
 
     conn = connect(args.db)
+    # Rebuild the CORDIS part from the raw files (reproducible), but keep fetched web pages and
+    # paid startup-check results, which live in other tables.
+    for table in CORDIS_TABLES:
+        conn.execute(f"DELETE FROM {table}")
+    conn.commit()
     load(conn, args.cordis_dir)
     build_candidates(conn)
     build_evidence(conn, retrieved_at)

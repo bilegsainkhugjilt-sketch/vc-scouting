@@ -71,7 +71,36 @@ CREATE TABLE IF NOT EXISTS evidence (
 );
 CREATE INDEX IF NOT EXISTS idx_evidence_org ON evidence(org_id);
 CREATE INDEX IF NOT EXISTS idx_part_org ON participations(org_id);
+
+-- Company web pages we fetched (homepage + one "about" page), as plain text
+CREATE TABLE IF NOT EXISTS pages (
+    org_id     TEXT NOT NULL,
+    kind       TEXT NOT NULL,         -- home / about
+    url        TEXT NOT NULL,         -- final URL after redirects
+    status     TEXT NOT NULL,         -- ok / robots_disallowed / http_404 / error: ...
+    fetched_at TEXT NOT NULL,
+    title      TEXT,
+    text       TEXT,                  -- visible text, trimmed
+    PRIMARY KEY (org_id, kind)
+);
+
+-- AI startup check results (paid API calls: kept when CORDIS data is rebuilt)
+CREATE TABLE IF NOT EXISTS startup_checks (
+    org_id        TEXT NOT NULL,
+    model         TEXT NOT NULL,
+    checked_at    TEXT NOT NULL,
+    is_startup    TEXT,               -- yes / no / unclear
+    ai_core       TEXT,               -- yes / no / unclear
+    one_line      TEXT,               -- what the company does
+    result_json   TEXT,               -- full answer incl. reasons and our validation marks
+    input_tokens  INTEGER,
+    output_tokens INTEGER,
+    cost_usd      REAL,
+    PRIMARY KEY (org_id, model)
+);
 """
+
+CORDIS_TABLES = ("organisations", "projects", "participations", "candidates")
 
 
 def connect(path: Path | str = DEFAULT_DB) -> sqlite3.Connection:

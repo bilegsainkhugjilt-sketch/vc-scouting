@@ -1,7 +1,7 @@
 # Progress
 
-## Status (2026-11-14, end of day 1)
-**Phase:** Week 1 done. **Week 2, step 1 done:** the CORDIS database and the first Streamlit page work. No AI calls yet.
+## Status (2026-11-16)
+**Phase:** Weeks 1–2 nearly done, ahead of plan. The AI startup check is built and trialled on 20 companies ($0.63, every statement verified). Finding: our sample missed the startups (D26). Next: find websites for the newcomers.
 
 ## Done
 **Week 1: verify and set up**
@@ -23,15 +23,20 @@
 
 ## Next
 - [x] **Jun:** Anthropic API key in `.env` (90-day key `spinout-scout`) and a $20 monthly spending limit set. Claude Code checked: it uses the Max subscription, not the key, and is blocked from reading `.env` (`.claude/settings.local.json`).
-- [ ] **Week 2, step 2: AI startup check (next session).**
-  1. Decide how to find the missing websites (D18).
-  2. Build a polite website reader.
-  3. Build the startup check: "real startup? AI core?" with cited reasons.
-  4. Trial on 20 companies with websites (~$0.40 on Opus 5.5; optional Sonnet comparison ~$0.20). Jun's OK is needed before any paid run.
-  5. Show the labels in the app.
-  6. Full run on all 342 (~$6, plus ~$3–5 to search for websites).
-- [ ] Show the startup labels in the app, with an analyst override.
+- [x] **Week 2, step 2: AI startup check.**
+  - Website reader built (D24): 85 homepages and 71 about pages fetched, robots.txt respected.
+  - Startup check built with verified quotes (D25), plus 8 tests.
+  - Trial on 20 companies with Opus 5.5: **$0.63**, 116/116 statements verified, 0/20 passed (D26).
+  - The app shows verdicts, reasons, quotes and an integrity line. New filters: "Checked" and "Startup + AI core".
+- [ ] **Next: find websites for the 125 newcomers (first EU project 2020+) and the 13 EIC winners.** Free domain guessing first, then Claude web search for the misses (D18). Then run the check on them, after a dry-run cost estimate and Jun's OK.
+- [ ] Optional: Sonnet 5.5 on the same 20 companies to compare quality and cost (~$0.37–0.77).
+- [ ] Analyst override button for the labels.
 - [x] EPO OPS: account approved 2026-11-16. App `spinout-scout` registered, key and secret in `.env`, and the sign-in is tested OK with `scripts/check_keys.py` (prints no secrets; also checks the Anthropic key for free).
+
+## API spending log
+| Date | Run | Model | Companies | Cost |
+|---|---|---|---|---|
+| 2026-11-16 | Startup check trial (sample seed 42) | claude-opus-5-5 | 20 | $0.63 |
 
 ## Upcoming weeks (from SPEC §11)
 | Week | Dates | Goal |

@@ -4,6 +4,33 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-11-16: AI startup check (week 2, step 2)
+
+### D26. Trial finding: the check works, but our sample missed the startups
+- **Trial:** 20 randomly chosen AI seed-list companies that have a website in CORDIS. Claude Opus 5.5, effort medium. Cost **$0.63** (82,354 input and 14,944 output tokens); the estimate was $0.73–1.53.
+- **Integrity:** **116 of 116** reasons passed verification, including **89 word-for-word website quotes**. No invented quote or source.
+- **Verdicts:** 0 of 20 were "startup with AI at the core"; 17 were not startups and 3 unclear. Where sources gave a founding year, it was 1983–2009. Spot checks agreed: Cyberbotics has sold the same product since 1998; JCMwave sells physics simulation, not AI.
+- **Why:** Having a website listed in CORDIS selects *older* firms. Of the 125 "newcomers" (first EU project in 2020 or later), the group most likely to be startups, only 8 list a website, and the trial included just 2.
+- **Next:** Find websites for the newcomers and the EIC Accelerator winners, then check those. Try free domain guessing first and Claude web search only for the misses (decision D18). For interviews: *the AI check proved the seed list wrong, so we changed the seed list rather than the AI.*
+
+### D25. Startup check design: numbered sources, verified quotes, fixed answer format
+- **How it works:** For each company, Claude gets numbered sources: E1… (stored CORDIS facts) and W1, W2 (its homepage and about page, up to 3,000 characters each). It returns a fixed JSON format (structured outputs):
+  - `is_startup` and `ai_core` (yes / no / unclear)
+  - a one-line "what they do"
+  - reasons citing source IDs
+  - founding year and spin-out parent, only when a source states them.
+- **Verification in code:** every cited ID must exist, and every website quote must appear word for word (ignoring spacing and case) in the cited page. Failures are marked "unsupported" and shown with ⚠ in the app. A founding year or spin-out claim without a valid source is dropped.
+- **Model settings:** Claude Opus 5.5 (the project default, D5) at effort `medium`. Server-side refusal fallback is switched on, so if Opus declines on safety grounds the API retries on a fallback model. Outside knowledge about the company is forbidden in the prompt.
+- **Cost control:** a free `--dry-run` uses Anthropic's token counter to give the exact input size and a cost range before any paid run. Jun approves each paid run. Results go into `startup_checks` with tokens and cost, and are kept when CORDIS is rebuilt.
+- **Option:** Run Sonnet 5.5 on the same 20 companies (about $0.37–0.77) to see whether a cheaper model agrees, before the full run.
+
+### D24. Website reader: robots.txt first, homepage plus one "about" page, text only
+- **Decision:** Fetch at most 2 pages per company: the homepage and the first same-site link that looks like an "about" page. Use an honest user agent, 1.5 seconds between requests to the same site, and 8 different sites in parallel. Keep visible text only (6,000 characters at most).
+- **Results:** 98 companies had a website in CORDIS. We fetched 85 homepages and 71 about pages in 49 seconds. 3 sites were skipped because robots.txt disallows us. 9 didn't respond, possibly because the company no longer exists.
+- **Privacy:** The text stays in the local database (not in Git) and feeds the check. The app shows only short quotes with links. Founder names that appear on a company's own site are not extracted or profiled.
+
+---
+
 ## 2026-11-14: Front-end design
 
 ### D23. Light/dark theme switch; white top bar in light mode

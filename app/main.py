@@ -9,6 +9,7 @@ short memo whose sentences carry numbered footnotes, each pointing to a stored e
 Fonts: Geist and Geist Mono, self-hosted in app/static/fonts (SIL Open Font License).
 """
 import html
+import json
 import sqlite3
 import sys
 from pathlib import Path
@@ -180,12 +181,36 @@ st.markdown("""
                          padding: 0.6rem 0; list-style: none; }
   details.more summary:hover { color: var(--blue); }
   .footer { font-family: var(--mono); font-size: 0.72rem; color: var(--footer); margin-top: 2.4rem; }
+
+  /* AI startup check */
+  .tag-no { border: 1px solid var(--hover); color: var(--muted); }
+  .tag-unclear { border: 1px dashed var(--hover); color: var(--muted); }
+  [class*="st-key-card-sel-"] .tag-no, [class*="st-key-card-sel-"] .tag-unclear { border-color: #9DB8FF; color: #fff; }
+  .check { background: var(--inset); border-radius: 14px; padding: 1.3rem 1.4rem 1.1rem 1.4rem; margin: 1.8rem 0 0.4rem 0; }
+  .verdict { display: inline-block; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em;
+             text-transform: uppercase; padding: 0.3rem 0.65rem; border-radius: 7px; margin: 0.6rem 0.4rem 0 0; }
+  .v-yes { background: var(--blue); color: #fff; }
+  .v-no { background: var(--t2-bg); color: var(--t2-fg); }
+  .v-unclear { border: 1px dashed var(--hover); color: var(--soft); }
+  .check-what { font-size: 1.02rem; line-height: 1.6; color: var(--text); margin: 1rem 0 0.4rem 0; }
+  .check-fact { font-size: 0.9rem; color: var(--soft); margin: 0.2rem 0; }
+  .check-h { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase;
+             color: var(--muted); margin: 1.2rem 0 0.3rem 0; }
+  .reasons { margin: 0; padding-left: 1.1rem; font-size: 0.9rem; line-height: 1.55; color: var(--text); }
+  .reasons li { margin: 0.45rem 0; }
+  .src { font-family: var(--mono); font-size: 0.68rem; color: var(--link); text-decoration: none; white-space: nowrap;
+         border: 1px solid var(--line); border-radius: 5px; padding: 0 0.35rem; margin-left: 0.2rem; }
+  .src:hover { border-color: var(--blue); }
+  .quote { font-size: 0.85rem; font-style: italic; color: var(--muted); margin-top: 0.2rem;
+           border-left: 2px solid var(--line); padding-left: 0.6rem; }
+  .unsupported { font-family: var(--mono); font-size: 0.72rem; color: #D1334B; margin-top: 0.2rem; }
+  .check-foot { font-size: 0.78rem; color: var(--muted); margin-top: 1.1rem; line-height: 1.5; }
 </style>
 """, unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------- data
-@st.cache_data
+@st.cache_data(ttl=30)  # short cache: new startup-check results show up within half a minute
 def load_companies(db_path: str) -> pd.DataFrame:
     with sqlite3.connect(db_path) as conn:
         df = pd.read_sql_query("""
@@ -193,9 +218,15 @@ def load_companies(db_path: str) -> pd.DataFrame:
                    c.university_linked, c.recent, c.ai_tagged, c.eic_accelerator,
                    c.n_projects, c.total_ec_contribution,
                    (SELECT COUNT(*) FROM evidence e WHERE e.org_id = o.org_id
-                      AND e.claim_type = 'university_partner') AS n_unis
+                      AND e.claim_type = 'university_partner') AS n_unis,
+                   sc.is_startup, sc.ai_core, sc.one_line, sc.result_json, sc.model AS check_model,
+                   sc.checked_at
             FROM candidates c JOIN organisations o USING (org_id)
+            LEFT JOIN startup_checks sc ON sc.org_id = o.org_id AND sc.checked_at =
+                 (SELECT MAX(checked_at) FROM startup_checks s2 WHERE s2.org_id = o.org_id)
         """, conn)
+    df["checked"] = df["is_startup"].notna()
+    df["passes"] = (df["is_startup"] == "yes") & (df["ai_core"] == "yes")
     df["display_name"] = df["name"].map(pretty_name)
     df["display_city"] = df["city"].map(pretty_name)
     return df
@@ -217,6 +248,57 @@ def load_evidence(db_path: str, org_id: str) -> list[dict]:
 def esc(text) -> str:
     """Escape text from the data before putting it into HTML (the data comes from outside)."""
     return html.escape(str(text or ""))
+
+
+VERDICT_WORDS = {"yes": "Yes", "no": "No", "unclear": "Unclear"}
+
+
+def source_chips(ids: list[str], source_map: dict) -> str:
+    """'W1' -> a small link chip to the web page; 'E3' -> a chip to the CORDIS project page."""
+    chips = []
+    for sid in ids:
+        src = source_map.get(sid)
+        if not src:
+            continue
+        # plain labels: the footnote numbers further down the profile use a different numbering
+        label = {"web_home": "homepage", "web_about": "about page"}.get(src.get("kind"), "CORDIS")
+        chips.append(f"<a class='src' href='{esc(src['url'])}' target='_blank'>{label} ↗</a>")
+    return " ".join(chips)
+
+
+def render_reason(r: dict, source_map: dict) -> str:
+    quote = f"<div class='quote'>“{esc(r['quote'])}”</div>" if r.get("quote") else ""
+    warn = (f"<div class='unsupported'>⚠ Unsupported: {esc('; '.join(r.get('problems', [])))}</div>"
+            if r.get("status") == "unsupported" else "")
+    return f"<li>{esc(r['text'])} {source_chips(r['sources'], source_map)}{quote}{warn}</li>"
+
+
+def render_check(res: dict, model: str, checked_at: str) -> str:
+    """The AI startup check block of the profile: verdicts, what they do, and cited reasons."""
+    smap = res.get("source_map", {})
+    v_class = {"yes": "v-yes", "no": "v-no", "unclear": "v-unclear"}
+    verdicts = (f"<span class='verdict {v_class[res['is_startup']]}'>Startup: {VERDICT_WORDS[res['is_startup']]}</span>"
+                f"<span class='verdict {v_class[res['ai_core']]}'>AI at the core: {VERDICT_WORDS[res['ai_core']]}</span>")
+    facts = []
+    if res.get("founded_year", "unknown") != "unknown":
+        facts.append(f"Founded {esc(res['founded_year'])} {source_chips(res['founded_sources'], smap)}")
+    if res.get("spinout_of"):
+        facts.append(f"Spin-out of {esc(res['spinout_of'])} {source_chips(res['spinout_sources'], smap)}")
+    facts_html = "".join(f"<div class='check-fact'>{f}</div>" for f in facts)
+    startup = "".join(render_reason(r, smap) for r in res["startup_reasons"])
+    ai = "".join(render_reason(r, smap) for r in res["ai_reasons"])
+    n_bad = sum(r.get("status") == "unsupported"
+                for r in [res["what_they_do"], *res["startup_reasons"], *res["ai_reasons"]])
+    integrity = (f"All {1 + len(res['startup_reasons']) + len(res['ai_reasons'])} statements checked against "
+                 f"their sources." if not n_bad else f"{n_bad} statement(s) could not be verified (marked ⚠).")
+    return (f"<div class='check'><div class='notes-h' style='margin-top:0'>// AI startup check</div>"
+            f"<div>{verdicts}</div>"
+            f"<div class='check-what'>{esc(res['what_they_do']['text'])} "
+            f"{source_chips(res['what_they_do']['sources'], smap)}</div>{facts_html}"
+            f"<div class='check-h'>Why startup: {VERDICT_WORDS[res['is_startup']].lower()}</div><ul class='reasons'>{startup}</ul>"
+            f"<div class='check-h'>Why AI at the core: {VERDICT_WORDS[res['ai_core']].lower()}</div><ul class='reasons'>{ai}</ul>"
+            f"<div class='check-foot'>{integrity} Judged by Claude ({esc(model)}) on {esc(str(checked_at)[:10])}. "
+            f"A first screen, not a verdict: open the sources before relying on it.</div></div>")
 
 
 if not DEFAULT_DB.exists():
@@ -248,7 +330,8 @@ st.markdown(f"""
   <div class="tile tile-blue"><div class="num">{len(seed)}</div><div class="lab">AI candidates in the seed list</div></div>
   <div class="tile tile-black"><div class="num">{int(seed['eic_accelerator'].sum())}</div>
        <div class="lab">EIC Accelerator winners</div></div>
-  <div class="tile tile-grey"><div class="num">0</div><div class="lab">Checked by the AI startup check · next</div></div>
+  <div class="tile tile-grey"><div class="num">{int(seed['checked'].sum())}</div>
+       <div class="lab">Checked by AI · {int(seed['passes'].sum())} are startups with AI at the core</div></div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -261,10 +344,13 @@ with f3:
                            label_visibility="collapsed")
 with f4:
     eic_only = st.toggle("EIC winners only")
-f2, f5 = st.columns([1.6, 2], vertical_alignment="center")
+f2, f6, f5 = st.columns([1.6, 1.7, 1.6], vertical_alignment="center")
 with f2:
     countries = st.pills("Country", ["DE", "AT", "CH"], selection_mode="multi", default=["DE", "AT", "CH"],
                          format_func=lambda c: COUNTRY_NAMES[c], label_visibility="collapsed")
+with f6:
+    verdict = st.pills("AI check", ["Checked", "Startup + AI core"], selection_mode="single",
+                       label_visibility="collapsed")
 with f5, st.expander("Seed-list rules"):
     seed_only = st.toggle("University-linked and active since 2021", value=True)
     ai_only = st.toggle("AI-tagged research topics", value=True,
@@ -278,6 +364,10 @@ if ai_only:
     view = view[view["ai_tagged"] == 1]
 if eic_only:
     view = view[view["eic_accelerator"] == 1]
+if verdict == "Checked":
+    view = view[view["checked"]]
+elif verdict == "Startup + AI core":
+    view = view[view["passes"]]
 if search:
     view = view[view["display_name"].str.contains(search, case=False, na=False)]
 view = {"Most EU funding": view.sort_values("total_ec_contribution", ascending=False),
@@ -307,6 +397,10 @@ with left, st.container(key="cardlist"):
                 st.session_state["selected"] = c["org_id"]
                 st.rerun()
             tag = "<span class='tag tag-eic'>EIC</span>" if c["eic_accelerator"] else ""
+            if c["checked"]:
+                tag += ("<span class='tag tag-ai'>Startup · AI</span>" if c["passes"] else
+                        "<span class='tag tag-no'>Not a match</span>" if "no" in (c["is_startup"], c["ai_core"])
+                        else "<span class='tag tag-unclear'>Unclear</span>")
             st.markdown(
                 f"<div class='card-meta'>{esc(c['display_city'])}, {esc(c['country'])} · "
                 f"{fmt_eur(c['total_ec_contribution'])} EU funding{tag}</div>",
@@ -327,13 +421,15 @@ with right:
         tags = ("<span class='tag tag-ai'>AI-tagged</span>" if c["ai_tagged"] else "") + \
                ("<span class='tag tag-eic'>EIC Accelerator</span>" if c["eic_accelerator"] else "")
         lede = " ".join(f"{esc(s)}<sup>{n}</sup>" for s, n in memo_lede(c["display_name"], facts))
+        check_html = (render_check(json.loads(c["result_json"]), c["check_model"], c["checked_at"])
+                      if c["checked"] else
+                      "<div class='p-status'><b>AI startup check: not run yet.</b> This profile shows EU-grant facts "
+                      "only. Whether it is a venture-style startup with AI at its core has not been judged.</div>")
         st.markdown(
             f"<div class='p-kicker'>Company profile{tags}</div>"
             f"<div class='p-name'>{esc(c['display_name'])}</div>"
             f"<div class='p-place'>{place}</div>"
-            f"<div class='p-lede'>{lede}</div>"
-            f"<div class='p-status'><b>Startup check: not run yet.</b> This profile shows EU-grant facts only. "
-            f"Whether it is a venture-style startup with AI at its core will be judged next.</div>",
+            f"<div class='p-lede'>{lede}</div>" + check_html,
             unsafe_allow_html=True)
 
         notes = ""
