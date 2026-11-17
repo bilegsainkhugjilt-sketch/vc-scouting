@@ -48,6 +48,14 @@ Fetch company websites (free, respects robots.txt) and run the AI startup check:
 .venv\Scripts\python.exe -m spinout_scout.check.startup --sample 20 --run       # paid: calls the Claude API
 ```
 
+Data quality (runs automatically after every pipeline step; stops on a failed threshold):
+
+```bash
+.venv\Scripts\python.exe -m spinout_scout.quality.report    # writes reports/data_quality_<date>.md
+.venv\Scripts\python.exe -m spinout_scout.quality.audit     # 30 random records to hand-check
+.venv\Scripts\python.exe -m spinout_scout.quality.golden    # golden-set sheet (never overwrites labels)
+```
+
 Run the tests with `.venv\Scripts\python.exe -m pytest`.
 Check that your keys are set and working (prints no secrets) with `.venv\Scripts\python.exe scripts\check_keys.py`.
 

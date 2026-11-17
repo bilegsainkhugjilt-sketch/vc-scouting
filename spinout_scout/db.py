@@ -35,7 +35,8 @@ CREATE TABLE IF NOT EXISTS projects (
     topics         TEXT,
     objective      TEXT,
     is_ai          INTEGER DEFAULT 0, -- 1 = research topics mention AI / ML (see AI_KEYWORDS)
-    is_eic_accelerator INTEGER DEFAULT 0
+    is_eic_accelerator INTEGER DEFAULT 0,
+    signature_date TEXT               -- when the EU grant was signed (our as_of for its facts)
 );
 
 -- Who took part in which project, and how much EU money they received
@@ -66,8 +67,11 @@ CREATE TABLE IF NOT EXISTS evidence (
     value        TEXT NOT NULL,       -- the fact, in one plain sentence
     source_name  TEXT NOT NULL,       -- e.g. "CORDIS"
     source_url   TEXT NOT NULL,
-    retrieved_at TEXT NOT NULL,       -- date the source file was published / fetched
-    excerpt      TEXT                 -- short supporting text, if any
+    retrieved_at TEXT NOT NULL,       -- date we fetched the source
+    excerpt      TEXT,                -- short supporting text, if any
+    source_type  TEXT,                -- e.g. cordis_project
+    source_tier  INTEGER,             -- 1 official records ... 5 LLM-extracted (docs/backtest-and-quality-plan.md)
+    as_of        TEXT                 -- date the fact first became public (backtests may only use as_of < cutoff)
 );
 CREATE INDEX IF NOT EXISTS idx_evidence_org ON evidence(org_id);
 CREATE INDEX IF NOT EXISTS idx_part_org ON participations(org_id);
@@ -107,16 +111,55 @@ CREATE TABLE IF NOT EXISTS startup_checks (
     cost_usd      REAL,
     PRIMARY KEY (org_id, model)
 );
+
+-- When two sources disagree about a company, every value is kept and the conflict flagged
+CREATE TABLE IF NOT EXISTS conflicts (
+    org_id       TEXT NOT NULL,
+    field        TEXT NOT NULL,       -- name / country / city / website ...
+    chosen       TEXT,                -- the value we display (highest tier; then most frequent)
+    alternatives TEXT NOT NULL,       -- JSON list of every value seen, with counts and sources
+    detected_at  TEXT NOT NULL,
+    PRIMARY KEY (org_id, field)
+);
+
+-- Records that failed a check. They never reach rankings, memos or the app.
+CREATE TABLE IF NOT EXISTS quarantine (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    source_table   TEXT NOT NULL,     -- where the record came from, e.g. startup_checks
+    record_key     TEXT NOT NULL,     -- e.g. the company id
+    reason         TEXT NOT NULL,     -- why it failed
+    payload        TEXT,              -- the rejected record as JSON, for review
+    quarantined_at TEXT NOT NULL
+);
 """
 
 CORDIS_TABLES = ("organisations", "projects", "participations", "candidates")
 
+# Columns added after the first version. Older database files get them on connect (no data is lost).
+MIGRATIONS = {
+    "projects": [("signature_date", "TEXT")],
+    "evidence": [("source_type", "TEXT"), ("source_tier", "INTEGER"), ("as_of", "TEXT")],
+}
+
+# Source tiers (docs/backtest-and-quality-plan.md §2.2)
+TIER_OFFICIAL, TIER_COMPANY, TIER_PRESS, TIER_AGGREGATOR, TIER_LLM = 1, 2, 3, 4, 5
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    for table, columns in MIGRATIONS.items():
+        existing = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        for name, sqltype in columns:
+            if name not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {sqltype}")
+    conn.commit()
+
 
 def connect(path: Path | str = DEFAULT_DB) -> sqlite3.Connection:
-    """Open the database (creating the file and tables if needed)."""
+    """Open the database (creating the file and tables if needed, and upgrading older files)."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
+    _migrate(conn)
     return conn

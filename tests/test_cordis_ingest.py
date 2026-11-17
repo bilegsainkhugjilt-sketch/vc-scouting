@@ -2,6 +2,7 @@
 
 Run: .venv\\Scripts\\python.exe -m pytest
 """
+import json
 from pathlib import Path
 
 from spinout_scout.db import connect
@@ -80,6 +81,27 @@ def test_flags(tmp_path):
     assert (a["university_linked"], a["recent"], a["ai_tagged"], a["eic_accelerator"]) == (1, 1, 1, 1)
     assert (b["university_linked"], b["recent"], b["ai_tagged"], b["eic_accelerator"]) == (0, 0, 0, 0)
     assert a["n_projects"] == 2
+
+
+def test_every_fact_has_a_tier_and_an_as_of_date(tmp_path):
+    conn = build(tmp_path)
+    rows = conn.execute("SELECT source_tier, source_type, as_of FROM evidence").fetchall()
+    assert rows and all(r["source_tier"] == 1 and r["source_type"] == "cordis_project" for r in rows)
+    assert all(r["as_of"] and r["as_of"][:4].isdigit() for r in rows)
+
+
+def test_conflicting_details_are_logged_not_silently_overwritten(tmp_path):
+    folder = make_fake_cordis(tmp_path / "cordis")
+    org_file = folder / "horizon" / "organization.csv"
+    lines = org_file.read_text(encoding="utf-8").splitlines()
+    # company A's second project lists a different city
+    lines = [l.replace(";City;DE", ";Munich;DE") if l.startswith("4;") else l for l in lines]
+    org_file.write_text("\n".join(lines), encoding="utf-8")
+    conn = connect(tmp_path / "t.db")
+    load(conn, folder)
+    conflict = conn.execute("SELECT * FROM conflicts WHERE org_id = 'A' AND field = 'city'").fetchone()
+    assert conflict is not None
+    assert {"City", "Munich"} == {a["value"] for a in json.loads(conflict["alternatives"])}
 
 
 def test_every_evidence_row_has_a_cordis_link(tmp_path):

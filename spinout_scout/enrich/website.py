@@ -21,6 +21,7 @@ from urllib.robotparser import RobotFileParser
 import httpx
 
 from spinout_scout.db import DEFAULT_DB, connect
+from spinout_scout.quality.report import enforce
 
 USER_AGENT = "SpinoutScout/0.1 (student research prototype; respects robots.txt)"
 MAX_CHARS = 6000          # text kept per page
@@ -178,6 +179,7 @@ def main() -> None:
                          "CASE WHEN status LIKE 'error%' THEN 'error' ELSE status END ORDER BY 1, 3 DESC").fetchall()
     for kind, status, n in stats:
         print(f"  {kind:6} {status:22} {n}")
+    enforce(conn, "website fetch")
 
 
 if __name__ == "__main__":

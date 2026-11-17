@@ -25,6 +25,7 @@ import httpx
 
 from spinout_scout.db import DEFAULT_DB, connect
 from spinout_scout.enrich.website import USER_AGENT, html_to_text, robots_for
+from spinout_scout.quality.report import enforce
 
 LEGAL_WORDS = {"gmbh", "mbh", "ag", "sa", "sarl", "ug", "kg", "co", "cokg", "se", "ltd", "limited", "ev", "og",
                "kgaa", "inc", "bv", "sas", "srl", "spa", "ohg", "gbr", "plc", "haftungsbeschrankt",
@@ -163,6 +164,7 @@ def main() -> None:
                 conn.commit()
                 print(f"  found  {name[:50]:50} {hit['url']}")
     print(f"\nFound {found} of {len(guessable)} guessable ({len(todo) - found} still without a website).")
+    enforce(conn, "website finder")
 
 
 if __name__ == "__main__":

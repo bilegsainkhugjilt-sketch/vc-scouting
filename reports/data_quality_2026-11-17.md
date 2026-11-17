@@ -1,0 +1,52 @@
+# Data quality report, 2026-11-17 10:34
+
+**Overall: PASS** (0 failed, 2 pending)
+
+## Checks
+
+| Check | Status | Value | Threshold |
+|---|---|---|---|
+| Facts with a verified source (URL, type, tier, retrieved_at, as_of) | PASS | 100.0% (12,619/12,619) | ≥ 98% |
+| Dates in the future | PASS | 0 | 0 |
+| Candidates with a country outside DACH | PASS | 0 | 0 |
+| Quote-verification pass rate (AI statements) | INFO | no checks under current rules yet |  |
+| Legacy AI answers (made before the 17 Nov rules; failed parts quarantined, not gated) | INFO | 20 answers, 12/128 statements quarantined |  |
+| Unsourced claims shown in outputs | PASS | 0 | 0 |
+| Implausible founding years | PASS | 0 | 0 |
+| Possible duplicate companies (for review, not auto-merged) | PASS | 0.26% (10/3825) | ≤ 1% |
+| Fetched pages without stored text | INFO | 1 | 0 |
+| Web pages older than 90 days | PASS | 0 |  |
+| Open conflicts (all values kept, most frequent shown) | INFO | 0 |  |
+| Quarantined records | INFO | 12 |  |
+| Golden set | PENDING | no file yet |  |
+| Manual audit error rate | PENDING | no audit sheet yet | < 5% |
+
+## Record counts
+
+| Table | Rows |
+|---|---|
+| organisations | 29,769 |
+| candidates | 3,825 |
+| evidence | 12,619 |
+| pages | 296 |
+| websites | 69 |
+| startup_checks | 20 |
+| conflicts | 0 |
+| quarantine | 12 |
+
+## Completeness (AI seed list)
+
+| Field | Share |
+|---|---|
+| website (CORDIS or found) | 49% |
+| readable homepage | 44% |
+| AI startup check | 6% |
+
+## Details
+
+- **Legacy AI answers (made before the 17 Nov rules; failed parts quarantined, not gated):** re-run them under the current rules (~$0.65 for 20) to include them in the pass rate
+- **Possible duplicate companies (for review, not auto-merged):** CYBERGRID GMBH = CYBERGRID GMBH & CO KG; KIELER MEERESFARM GMBH = KIELER MEERESFARM GMBH & CO KG; ATE ANTRIEBSTECHNIK UND ENTWICKLUNGS GMBH = ATE ANTRIEBSTECHNIK UND ENTWICKLUNGS GMBH & CO.KG; UBIMET GMBH = UBIMET GMBH; EUROPEAN RISK & RESILIENCE INSTITUTE (EU-VRI) EWIV = EUROPEAN RISK & RESILIENCE INSTITUTE (EU-VRI) EWIV
+- **Fetched pages without stored text:** a page that is JavaScript-only yields no text; it is simply not used as a source
+- **Open conflicts (all values kept, most frequent shown):** {}
+- **Quarantined records:** {"founded_year": 10, "spinout_of": 2}
+- **Manual audit error rate:** create one: python -m spinout_scout.quality.audit

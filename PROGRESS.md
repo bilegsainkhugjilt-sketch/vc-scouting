@@ -1,7 +1,7 @@
 # Progress
 
 ## Status (2026-11-17)
-**Phase:** Weeks 1–2 done, ahead of plan: database, app, website reader and finder, and startup check trial ($0.63). Plan extended on 2026-11-17 with a strict data-quality layer and a backtest-lite (D28–D30). Next: data-quality layer and golden set.
+**Phase:** Weeks 1–3 work done, ahead of plan: database, app, website reader and finder, startup check trial ($0.63), and the data-quality layer (first report PASS). Next: Jun labels the golden set and audit sheet, then the 72-company check, then the ranking.
 
 ## Done
 **Week 1: verify and set up**
@@ -30,12 +30,14 @@
   - The app shows verdicts, reasons, quotes and an integrity line. New filters: "Checked" and "Startup + AI core".
 - [x] **Website finder** (`spinout_scout/enrich/find_website.py`, D27): 69 websites found for free through domain guessing with name checks. 152 companies now have readable homepages.
 - [x] **Backtest and data-quality plan agreed** (2026-11-17, D28–D30). Scope stays DACH. Plan: [`docs/backtest-and-quality-plan.md`](docs/backtest-and-quality-plan.md); SPEC §11 re-planned.
-- [ ] **Next (week 3): data-quality layer.**
-  - Source tier and `as_of` on every fact; a quarantine table; conflict flags.
-  - Automated checks with stop thresholds.
-  - `reports/data_quality_<date>.md`.
-- [ ] **Jun: label the 25-company golden set.** I'll prepare a simple form or table with company, website and sources. Jun fills in: startup yes/no, AI core yes/no, founding year, spin-out parent. About 1–2 hours.
-- [ ] Then: startup check on the 72 newcomers and EIC winners (dry run: 291,438 input tokens, ~$2.25 realistic), on hold until the quality layer exists (D30).
+- [x] **Data-quality layer built** (2026-11-17, D31–D32).
+  - Tiers and `as_of` dates on all 12,619 facts; conflicts and quarantine tables.
+  - Stricter AI rules: stated/inferred marking, quotes for founding years.
+  - Automated checks with stop thresholds in every pipeline, including before paid runs.
+  - First report **PASS**: `reports/data_quality_2026-11-17.md`. 33 tests passing.
+- [ ] **Jun: label the golden set**: `golden/golden_set.csv`, 25 companies; instructions in `golden/README.md`. Label them *before* looking at their AI verdicts in the app. About 1–2 hours.
+- [ ] **Jun: fill the audit sheet**: `reports/audit_2026-11-17.csv`, 30 records, `correct` = yes/no. About 30–45 minutes.
+- [ ] Then: startup check on the 72 newcomers and EIC winners (dry run: 291,438 input tokens, ~$2.25 realistic). The quality layer now exists (D30), so this needs only Jun's OK.
 - [ ] Later: Claude web search pilot for the 54 companies still without a website (5 companies first, to measure cost).
 - [ ] Week 4 onwards: point-in-time-safe ranking → backtest-lite → simple memo (SPEC §11).
 - [ ] Optional: Sonnet 5.5 on the same 20 companies to compare quality and cost (~$0.37–0.77).

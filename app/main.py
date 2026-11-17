@@ -203,7 +203,12 @@ st.markdown("""
   .src:hover { border-color: var(--blue); }
   .quote { font-size: 0.85rem; font-style: italic; color: var(--muted); margin-top: 0.2rem;
            border-left: 2px solid var(--line); padding-left: 0.6rem; }
-  .unsupported { font-family: var(--mono); font-size: 0.72rem; color: #D1334B; margin-top: 0.2rem; }
+  .src b { font-weight: 600; margin-right: 0.15rem; }
+  .basis { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase;
+           padding: 0 0.35rem; border-radius: 4px; margin-right: 0.3rem; vertical-align: 1px; }
+  .basis-stated { background: var(--panel); color: var(--soft); border: 1px solid var(--line); }
+  .basis-inferred { border: 1px dashed var(--hover); color: var(--muted); }
+  .quote-inline { font-size: 0.85rem; font-style: italic; color: var(--muted); }
   .check-foot { font-size: 0.78rem; color: var(--muted); margin-top: 1.1rem; line-height: 1.5; }
 </style>
 """, unsafe_allow_html=True)
@@ -260,17 +265,24 @@ def source_chips(ids: list[str], source_map: dict) -> str:
         src = source_map.get(sid)
         if not src:
             continue
-        # plain labels: the footnote numbers further down the profile use a different numbering
-        label = {"web_home": "homepage", "web_about": "about page"}.get(src.get("kind"), "CORDIS")
-        chips.append(f"<a class='src' href='{esc(src['url'])}' target='_blank'>{label} ↗</a>")
+        # plain labels (the footnote numbers further down use a different numbering) plus the source tier:
+        # T1 official records, T2 the company's own site (docs/backtest-and-quality-plan.md §2.2)
+        label, tier = {"web_home": ("homepage", 2), "web_about": ("about page", 2)}.get(src.get("kind"), ("CORDIS", 1))
+        chips.append(f"<a class='src' href='{esc(src['url'])}' target='_blank' "
+                     f"title='Source tier {tier}'><b>T{tier}</b> {label} ↗</a>")
     return " ".join(chips)
+
+
+BASIS_LABELS = {"stated": ("stated", "basis-stated", "The source says this directly"),
+                "inferred": ("inferred", "basis-inferred", "Claude's judgement from the sources"),
+                "unrated": ("", "", "")}
 
 
 def render_reason(r: dict, source_map: dict) -> str:
     quote = f"<div class='quote'>“{esc(r['quote'])}”</div>" if r.get("quote") else ""
-    warn = (f"<div class='unsupported'>⚠ Unsupported: {esc('; '.join(r.get('problems', [])))}</div>"
-            if r.get("status") == "unsupported" else "")
-    return f"<li>{esc(r['text'])} {source_chips(r['sources'], source_map)}{quote}{warn}</li>"
+    word, cls, tip = BASIS_LABELS.get(r.get("basis", "unrated"), BASIS_LABELS["unrated"])
+    basis = f"<span class='basis {cls}' title='{tip}'>{word}</span> " if word else ""
+    return f"<li>{basis}{esc(r['text'])} {source_chips(r['sources'], source_map)}{quote}</li>"
 
 
 def render_check(res: dict, model: str, checked_at: str) -> str:
@@ -280,21 +292,29 @@ def render_check(res: dict, model: str, checked_at: str) -> str:
     verdicts = (f"<span class='verdict {v_class[res['is_startup']]}'>Startup: {VERDICT_WORDS[res['is_startup']]}</span>"
                 f"<span class='verdict {v_class[res['ai_core']]}'>AI at the core: {VERDICT_WORDS[res['ai_core']]}</span>")
     facts = []
-    if res.get("founded_year", "unknown") != "unknown":
-        facts.append(f"Founded {esc(res['founded_year'])} {source_chips(res['founded_sources'], smap)}")
+    if res.get("founded_year", "unknown") not in ("unknown", ""):
+        q = f" <span class='quote-inline'>“{esc(res.get('founded_quote', ''))}”</span>" if res.get("founded_quote") else ""
+        facts.append(f"Founded {esc(res['founded_year'])} {source_chips(res['founded_sources'], smap)}{q}")
     if res.get("spinout_of"):
-        facts.append(f"Spin-out of {esc(res['spinout_of'])} {source_chips(res['spinout_sources'], smap)}")
+        q = f" <span class='quote-inline'>“{esc(res.get('spinout_quote', ''))}”</span>" if res.get("spinout_quote") else ""
+        facts.append(f"Spin-out of {esc(res['spinout_of'])} {source_chips(res['spinout_sources'], smap)}{q}")
     facts_html = "".join(f"<div class='check-fact'>{f}</div>" for f in facts)
     startup = "".join(render_reason(r, smap) for r in res["startup_reasons"])
     ai = "".join(render_reason(r, smap) for r in res["ai_reasons"])
-    n_bad = sum(r.get("status") == "unsupported"
-                for r in [res["what_they_do"], *res["startup_reasons"], *res["ai_reasons"]])
-    integrity = (f"All {1 + len(res['startup_reasons']) + len(res['ai_reasons'])} statements checked against "
-                 f"their sources." if not n_bad else f"{n_bad} statement(s) could not be verified (marked ⚠).")
+    v = res.get("verification", {})
+    shown = v.get("verified", 1 + len(res["startup_reasons"]) + len(res["ai_reasons"]))
+    integrity = f"{shown} statements shown, each checked against its source."
+    if v.get("quarantined"):
+        integrity += (f" {v['quarantined']} more failed verification and were withheld (quarantined)"
+                      + (", from an answer made before founding years needed a quote" if v.get("rules", 2) < 2 else "")
+                      + ".")
+    what = res.get("what_they_do")
+    what_html = (f"<div class='check-what'>{esc(what['text'])} {source_chips(what['sources'], smap)}</div>"
+                 if what else "<div class='check-what'>Summary withheld: it failed verification.</div>")
     return (f"<div class='check'><div class='notes-h' style='margin-top:0'>// AI startup check</div>"
-            f"<div>{verdicts}</div>"
-            f"<div class='check-what'>{esc(res['what_they_do']['text'])} "
-            f"{source_chips(res['what_they_do']['sources'], smap)}</div>{facts_html}"
+            f"<div>{verdicts}<span class='basis basis-inferred' title='The verdicts are judgements, not stated "
+            f"facts'>AI judgement</span></div>"
+            f"{what_html}{facts_html}"
             f"<div class='check-h'>Why startup: {VERDICT_WORDS[res['is_startup']].lower()}</div><ul class='reasons'>{startup}</ul>"
             f"<div class='check-h'>Why AI at the core: {VERDICT_WORDS[res['ai_core']].lower()}</div><ul class='reasons'>{ai}</ul>"
             f"<div class='check-foot'>{integrity} Judged by Claude ({esc(model)}) on {esc(str(checked_at)[:10])}. "
@@ -450,6 +470,13 @@ with right:
             st.markdown(notes + f"<div class='footer'>Sources retrieved {esc(facts[0]['retrieved_at'])}</div>",
                         unsafe_allow_html=True)
 
+reports = sorted((ROOT / "reports").glob("data_quality_*.md"))
+if reports:
+    first = reports[-1].read_text(encoding="utf-8").splitlines()[2] if reports[-1].stat().st_size else ""
+    verdict = "PASS" if "Overall: PASS" in first else "FAIL" if "FAIL" in first else "unknown"
+    st.markdown(f"<div class='footer'>Data quality: <b>{verdict}</b> · latest automated report "
+                f"{esc(reports[-1].stem.removeprefix('data_quality_'))} (reports/{esc(reports[-1].name)})</div>",
+                unsafe_allow_html=True)
 st.markdown("<div class='footer'>Source: CORDIS, © European Union, CC BY 4.0 (cordis.europa.eu). "
             "Filtered, merged and annotated by Spin-out Scout. Company-level data only. "
             "Type: Geist by Vercel, SIL Open Font License.</div>",

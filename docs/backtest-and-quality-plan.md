@@ -7,6 +7,8 @@
 
 ## Part 2 first: strict data quality
 
+**Status 2026-11-17:** built (D31–D32). First report PASS. Pending: Jun's golden-set labels and first manual audit.
+
 Built before any further paid run, so every later result lands in the quality-controlled format.
 
 ### 2.1 Rules

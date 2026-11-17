@@ -17,10 +17,13 @@ Source: CORDIS, (c) European Union, CC BY 4.0. Files: data/raw/cordis/{horizon,h
 import argparse
 import csv
 import datetime as dt
-from collections import defaultdict
+import json
+import re
+from collections import Counter, defaultdict
 from pathlib import Path
 
-from spinout_scout.db import CORDIS_TABLES, DEFAULT_DB, ROOT, connect
+from spinout_scout.db import CORDIS_TABLES, DEFAULT_DB, ROOT, TIER_OFFICIAL, connect
+from spinout_scout.quality.report import enforce
 
 csv.field_size_limit(10**9)
 
@@ -63,11 +66,17 @@ def load(conn, cordis_dir: Path) -> None:
             if is_startup_like(r):
                 relevant.add(r["projectID"])
 
-    # Pass 2: everyone who took part in those projects
+    # Pass 2: everyone who took part in those projects. The same organisation appears once per project,
+    # and its details can differ between rows (spelling, city, website): we keep every variant.
+    variants = defaultdict(lambda: defaultdict(Counter))  # org_id -> field -> value -> count
     for folder in PROGRAMMES:
         for r in read_rows(cordis_dir / folder / "organization.csv"):
             if r["projectID"] not in relevant:
                 continue
+            for field, col in (("name", "name"), ("country", "country"), ("city", "city"),
+                               ("website", "organizationURL")):
+                if (r[col] or "").strip():
+                    variants[r["organisationID"]][field][r[col].strip()] += 1
             conn.execute(
                 "INSERT OR IGNORE INTO organisations VALUES (?,?,?,?,?,?,?,?)",
                 (r["organisationID"], r["name"], r["shortName"], r["country"], r["city"],
@@ -86,15 +95,40 @@ def load(conn, cordis_dir: Path) -> None:
             codes = (r["topics"] + " " + r["masterCall"]).upper()
             eic_acc = 1 if "EIC" in codes and "ACCELERATOR" in codes else 0
             conn.execute(
-                "INSERT OR IGNORE INTO projects VALUES (?,?,?,?,?,?,?,?,?,0,?)",
+                "INSERT OR IGNORE INTO projects (project_id, acronym, title, programme, start_date, end_date, "
+                "funding_scheme, topics, objective, is_ai, is_eic_accelerator, signature_date) "
+                "VALUES (?,?,?,?,?,?,?,?,?,0,?,?)",
                 (r["id"], r["acronym"], r["title"], programme, r["startDate"], r["endDate"],
-                 r["fundingScheme"], r["topics"], r["objective"], eic_acc))
+                 r["fundingScheme"], r["topics"], r["objective"], eic_acc, r.get("ecSignatureDate") or None))
         for r in read_rows(cordis_dir / folder / "euroSciVoc.csv"):
             if r["projectID"] in relevant:
                 path = r["euroSciVocPath"].lower()
                 if any(k in path for k in AI_KEYWORDS):
                     conn.execute("UPDATE projects SET is_ai = 1 WHERE project_id = ?", (r["projectID"],))
+    record_conflicts(conn, variants)
     conn.commit()
+
+
+def _same(field: str, value: str) -> str:
+    """Normalise a value so trivial differences (case, spaces, 'https://www.') don't count as conflicts."""
+    v = " ".join(value.lower().split())
+    if field == "website":
+        v = re.sub(r"^https?://(www\.)?", "", v).rstrip("/")
+    return v
+
+
+def record_conflicts(conn, variants) -> None:
+    """Show the most frequent value per field; log every real disagreement in `conflicts` (never overwrite silently)."""
+    conn.execute("DELETE FROM conflicts WHERE field IN ('name', 'country', 'city', 'website')")
+    now = dt.datetime.now().isoformat(timespec="seconds")
+    for org_id, fields in variants.items():
+        for field, counter in fields.items():
+            chosen = counter.most_common(1)[0][0]
+            conn.execute(f"UPDATE organisations SET {field} = ? WHERE org_id = ?", (chosen, org_id))
+            if len({_same(field, v) for v in counter}) > 1:
+                alternatives = [{"value": v, "rows": n, "source": "CORDIS", "tier": 1} for v, n in counter.most_common()]
+                conn.execute("INSERT OR REPLACE INTO conflicts VALUES (?,?,?,?,?)",
+                             (org_id, field, chosen, json.dumps(alternatives, ensure_ascii=False), now))
 
 
 def build_candidates(conn) -> None:
@@ -124,11 +158,14 @@ def build_candidates(conn) -> None:
 def build_evidence(conn, retrieved_at: str) -> None:
     """Turn database facts into cited, plain-sentence evidence rows."""
     conn.execute("DELETE FROM evidence WHERE source_name = 'CORDIS'")
-    add = ("INSERT INTO evidence (org_id, claim_type, value, source_name, source_url, retrieved_at, excerpt) "
-           "VALUES (?,?,?,?,?,?,?)")
+    # Every fact: tier 1 (official EU record), as_of = the date the grant was signed (else its start date):
+    # the earliest date the fact could have been known. Backtests may only use facts with as_of < cutoff.
+    add = ("INSERT INTO evidence (org_id, claim_type, value, source_name, source_url, retrieved_at, excerpt, "
+           "source_type, source_tier, as_of) VALUES (?,?,?,?,?,?,?,'cordis_project',?,?)")
     grants = conn.execute("""
         SELECT c.org_id, pr.project_id, pr.acronym, pr.title, pr.programme, pr.start_date, pr.end_date,
-               pr.is_eic_accelerator, pr.objective, p.role, p.ec_contribution
+               pr.is_eic_accelerator, pr.objective, p.role, p.ec_contribution,
+               COALESCE(pr.signature_date, pr.start_date) AS as_of
         FROM candidates c
         JOIN participations p ON p.org_id = c.org_id
         JOIN projects pr ON pr.project_id = p.project_id
@@ -139,18 +176,21 @@ def build_evidence(conn, retrieved_at: str) -> None:
         years = f"{(g['start_date'] or '')[:4]}–{(g['end_date'] or '')[:4]}"
         conn.execute(add, (g["org_id"], "eu_grant",
                            f"{ROLE_LABELS.get(g['role'], g['role'])} in EU project {g['acronym']} ({g['programme']}, {years}){money}.",
-                           "CORDIS", url, retrieved_at, (g["title"] or "")[:300]))
+                           "CORDIS", url, retrieved_at, (g["title"] or "")[:300], TIER_OFFICIAL, g["as_of"]))
         if g["is_eic_accelerator"]:
             conn.execute(add, (g["org_id"], "eic_accelerator",
                                f"Received EIC Accelerator funding for {g['acronym']} ({years}).",
-                               "CORDIS", url, retrieved_at, (g["objective"] or "")[:300]))
+                               "CORDIS", url, retrieved_at, (g["objective"] or "")[:300], TIER_OFFICIAL,
+                               g["as_of"]))
 
-    # University partners: one row per (company, university), citing the first shared project
+    # University partners: one row per (company, university), citing the EARLIEST shared project
+    # (SQLite returns the other columns from the row where MIN() is reached).
     partners = conn.execute("""
-        SELECT c.org_id, u.name AS uni, MIN(p.project_id) AS project_id
+        SELECT c.org_id, u.name AS uni, p.project_id, MIN(COALESCE(pr.signature_date, pr.start_date)) AS as_of
         FROM candidates c
         JOIN organisations o ON o.org_id = c.org_id
         JOIN participations p ON p.org_id = c.org_id
+        JOIN projects pr ON pr.project_id = p.project_id
         JOIN participations pu ON pu.project_id = p.project_id
         JOIN organisations u ON u.org_id = pu.org_id
         WHERE u.activity_type = 'HES' AND u.country = o.country
@@ -159,7 +199,8 @@ def build_evidence(conn, retrieved_at: str) -> None:
     for r in partners:
         conn.execute(add, (r["org_id"], "university_partner",
                            f"Worked with {r['uni']} on an EU research project.",
-                           "CORDIS", PROJECT_URL.format(r["project_id"]), retrieved_at, None))
+                           "CORDIS", PROJECT_URL.format(r["project_id"]), retrieved_at, None, TIER_OFFICIAL,
+                           r["as_of"]))
     conn.commit()
 
 
@@ -192,6 +233,7 @@ def main() -> None:
     print(f"  ...of which AI-tagged: "
           f"{q('SELECT COUNT(*) FROM candidates WHERE university_linked AND recent AND ai_tagged')}")
     print(f"  evidence rows: {q('SELECT COUNT(*) FROM evidence')}")
+    enforce(conn, "CORDIS load")  # stops with exit code 1 if a quality threshold fails
 
 
 if __name__ == "__main__":

@@ -4,6 +4,34 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-11-17: Data-quality layer built (week 3)
+
+### D32. The 95% quote threshold applies to answers made under the current rules; legacy answers are reported separately
+- **What happened:** The first quality run under the new rules FAILED: 90.6% quote pass rate against a 95% threshold. Re-checking the 20 trial answers quarantined 12 statements: 10 founding years and 2 spin-out claims.
+- **Why:** The trial prompt never asked for a quote behind a founding year, so those answers *cannot* pass the new check.
+- **Decision:**
+  - Every answer records which rule version produced it. The pass-rate threshold applies to rule version 2 (17 Nov) onwards.
+  - Older answers appear on their own report line ("legacy"). Their failed parts **stay quarantined**, so nothing unverified is shown.
+  - Re-running the 20 under the new rules (~$0.65) would bring them into the gated rate.
+- **Why not lower the threshold or delete the old answers:** lowering it would weaken the rule for everyone; deleting would hide a real finding. Scoping by rule version keeps both the rule and the history honest.
+
+### D31. How the data-quality layer works (implements D28)
+- **Every fact** carries a source type, a tier and an `as_of` date. For CORDIS that is the grant signature date, otherwise the project start date. Older database files are upgraded in place, so nothing is lost.
+- **Conflicts:** when CORDIS rows for the same organisation disagree (name, country, city, website), all values are kept in `conflicts` and the most frequent is shown. First run: **0 conflicts**, because CORDIS is internally consistent per organisation ID.
+- **AI answers:**
+  - Each reason is marked `stated` (a source says it) or `inferred` (Claude's judgement). The verdicts themselves are always labelled "AI judgement".
+  - Quotes must be in the original language, and may now come from CORDIS text as well as websites.
+  - A founding year needs a verbatim quote containing that year; a spin-out claim needs a verbatim quote.
+  - Failures go to `quarantine` and never appear in the app.
+- **Checks on every run** (`spinout_scout/quality/report.py`): verified-source rate, future dates, country codes, quote pass rate, unsourced output claims, implausible founding years, duplicates, page text, freshness, conflicts, quarantine, golden set, audit.
+  - The loader, website reader, website finder and AI check all call the gate. The AI check calls it **before** spending money as well as after.
+  - A failed threshold exits with code 1. The report goes to `reports/data_quality_<date>.md`.
+- **First real report:** 100% of 12,619 facts fully sourced; 0 future dates; 0 unsourced output claims. Possible duplicates: **0.26%**, listed for review (e.g. "Cybergrid GmbH" vs "Cybergrid GmbH & Co KG"). They are not auto-merged, because a GmbH and a GmbH & Co KG can be legally separate.
+- **Golden set:** 25 companies with a fixed random seed: 10 from the trial (mostly established firms) and 15 from the newcomer group (likely startups, plus edge cases such as German branches of foreign companies). Jun labels them in `golden/golden_set.csv`.
+- **Audit:** `reports/audit_<date>.csv` holds 30 random records, half CORDIS facts and half AI statements. Jun marks each correct or not.
+
+---
+
 ## 2026-11-17: Backtesting and data quality
 
 ### D30. Order of work: quality layer first, ranking next, backtest after; memos simplified; 72-company run on hold
