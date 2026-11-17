@@ -1,4 +1,4 @@
-# Data quality report, 2026-11-17 10:34
+# Data quality report, 2026-11-17 18:55
 
 **Overall: PASS** (0 failed, 2 pending)
 
@@ -18,8 +18,8 @@
 | Web pages older than 90 days | PASS | 0 |  |
 | Open conflicts (all values kept, most frequent shown) | INFO | 0 |  |
 | Quarantined records | INFO | 12 |  |
-| Golden set | PENDING | no file yet |  |
-| Manual audit error rate | PENDING | no audit sheet yet | < 5% |
+| Golden set | PENDING | 0/15 companies labelled | minimum 15 |
+| Manual audit error rate | PENDING | 0/20 records checked in audit_2026-11-17.csv | < 5% |
 
 ## Record counts
 
@@ -49,4 +49,3 @@
 - **Fetched pages without stored text:** a page that is JavaScript-only yields no text; it is simply not used as a source
 - **Open conflicts (all values kept, most frequent shown):** {}
 - **Quarantined records:** {"founded_year": 10, "spinout_of": 2}
-- **Manual audit error rate:** create one: python -m spinout_scout.quality.audit

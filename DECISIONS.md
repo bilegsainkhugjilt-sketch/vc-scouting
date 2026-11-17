@@ -4,6 +4,23 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-11-17: Hand labels
+
+### D33. Hand labels stay human; the minimum is 15 companies and 20 audit rows; a labelling page makes it quicker
+- **Question from Jun:** "Do I really have to do it myself?"
+- **Answer:** Yes. If Claude labelled the golden set, the same AI family would be grading its own homework. Shared blind spots would inflate the accuracy number, and a sharp interviewer would see it.
+- **To keep the effort reasonable:**
+  - The minimums drop from 25 companies and 30 audit rows to **15 and 20**. More is welcome; the report only counts complete rows and shows "pending" with progress until the minimum is reached.
+  - The new **"Label data" page** (`app/pages/label.py`):
+    - one item at a time, with links to the website, a guessed Impressum page, the EU record and a web search;
+    - buttons and boxes for each answer, checked against the rules (a source link is required for any yes/no; "no" in the audit needs a note);
+    - saved straight into the same CSV files, so Excel still works.
+  - The page **never shows the AI's verdicts**, so the labels stay independent.
+- **Cost of the smaller set:** wider uncertainty around the accuracy figure. The report states the sample size next to every number.
+- **Engineering note:** the shared look (colours, fonts, light/dark switch, top bar) moved to `app/ui.py`, so both pages use one design.
+
+---
+
 ## 2026-11-17: Data-quality layer built (week 3)
 
 ### D32. The 95% quote threshold applies to answers made under the current rules; legacy answers are reported separately

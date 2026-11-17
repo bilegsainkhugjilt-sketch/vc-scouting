@@ -5,6 +5,8 @@ gatherUsageStats = false
 # Hide Streamlit's developer menu and "Deploy" button for viewers.
 [client]
 toolbarMode = "minimal"
+# Pages are linked from our own top bar, so hide Streamlit's default sidebar page list.
+showSidebarNavigation = false
 
 # Serve files in app/static/ (our self-hosted fonts) at /app/static/...
 [server]

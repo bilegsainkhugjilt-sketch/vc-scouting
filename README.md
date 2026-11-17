@@ -56,6 +56,8 @@ Data quality (runs automatically after every pipeline step; stops on a failed th
 .venv\Scripts\python.exe -m spinout_scout.quality.golden    # golden-set sheet (never overwrites labels)
 ```
 
+Hand labels (golden set and audit) are entered on the app's **Label data** page (top bar).
+
 Run the tests with `.venv\Scripts\python.exe -m pytest`.
 Check that your keys are set and working (prints no secrets) with `.venv\Scripts\python.exe scripts\check_keys.py`.
 

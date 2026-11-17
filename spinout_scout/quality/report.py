@@ -16,6 +16,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from spinout_scout.db import DEFAULT_DB, ROOT, connect
+from spinout_scout.quality.labels import AUDIT_MIN, GOLDEN_MIN
 
 REPORTS = ROOT / "reports"
 GOLDEN = ROOT / "golden" / "golden_set.csv"
@@ -156,8 +157,9 @@ def golden_results(conn) -> list[dict]:
         return [dict(name="Golden set", status="PENDING", value="no file yet", threshold="", detail="")]
     with open(GOLDEN, encoding="utf-8-sig", newline="") as f:
         rows = [r for r in csv.DictReader(f) if (r.get("is_startup") or "").strip()]
-    if not rows:
-        return [dict(name="Golden set", status="PENDING", value="0 companies labelled yet", threshold="", detail="")]
+    if len(rows) < GOLDEN_MIN:
+        return [dict(name="Golden set", status="PENDING", value=f"{len(rows)}/{GOLDEN_MIN} companies labelled",
+                     threshold=f"minimum {GOLDEN_MIN}", detail="")]
     fact_errors, agree, compared = [], Counter(), Counter()
     for r in rows:
         check = conn.execute("SELECT result_json FROM startup_checks WHERE org_id = ?", (r["org_id"],)).fetchone()
@@ -192,9 +194,9 @@ def audit_result() -> dict:
                     detail="create one: python -m spinout_scout.quality.audit")
     with open(sheets[-1], encoding="utf-8-sig", newline="") as f:
         rows = [r for r in csv.DictReader(f) if (r.get("correct") or "").strip()]
-    if not rows:
-        return dict(name="Manual audit error rate", status="PENDING", value=f"{sheets[-1].name} not filled in yet",
-                    threshold="< 5%", detail="")
+    if len(rows) < AUDIT_MIN:
+        return dict(name="Manual audit error rate", status="PENDING",
+                    value=f"{len(rows)}/{AUDIT_MIN} records checked in {sheets[-1].name}", threshold="< 5%", detail="")
     errors = sum(r["correct"].strip().lower() == "no" for r in rows)
     rate = errors / len(rows)
     return dict(name="Manual audit error rate", status="PASS" if rate < THRESHOLDS["audit_error_rate"] else "FAIL",

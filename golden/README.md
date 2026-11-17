@@ -1,4 +1,6 @@
-# Golden set: how to label (about 1–2 hours)
+# Golden set: how to label (about 45–60 minutes for the minimum of 15)
+
+**Easiest way:** open the app and click **Label data** in the top bar. It shows one company at a time with the right links, gives you buttons for each answer, and saves into this folder's `golden_set.csv`. The rest of this page explains the rules, and how to use Excel instead.
 
 `golden_set.csv` lists 25 companies. You check each one by hand, using only public sources, and fill in the
 empty columns. Your labels become the "truth" the AI check is measured against: an accuracy number, and evidence

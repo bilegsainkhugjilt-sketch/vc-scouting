@@ -1,0 +1,216 @@
+"""Shared look for every page: colours (light/dark), fonts, widget styling and the top bar.
+
+Used by app/main.py (explore companies) and app/pages/label.py (hand-labelling).
+"""
+import html
+
+import streamlit as st
+
+BLUE = "#2E6BFF"
+SANS = "'Geist', 'Segoe UI', Arial, sans-serif"
+MONO = "'Geist Mono', Consolas, monospace"
+
+# Two palettes: every colour on the page is a named variable, so switching theme swaps one dictionary.
+THEMES = {
+    "Light": dict(bg="#FFFFFF", dot="#ECECE8", text="#0B0B0C", soft="#3A3A3F", muted="#6E6E74", line="#E4E4E0",
+                  hover="#C9C9C4", card="#FFFFFF", panel="#F4F4F2", panel_line="transparent", inset="#FFFFFF",
+                  bar="#FFFFFF", bar_line="#E4E4E0", t2_bg="#0B0B0C", t2_fg="#FFFFFF", t3_bg="#F4F4F2",
+                  t3_fg="#0B0B0C", t3_line="transparent", eic_bg="#0B0B0C", eic_fg="#FFFFFF", link="#2E6BFF",
+                  footer="#9A9AA0", toggle_off="rgba(11, 11, 12, 0.2)"),
+    "Dark": dict(bg="#000000", dot="#1C1C20", text="#F2F2EE", soft="#C9C9C4", muted="#8B8B92", line="#232327",
+                 hover="#3A3A40", card="#0E0E10", panel="#0E0E10", panel_line="#232327", inset="#16161A",
+                 bar="#0E0E10", bar_line="#232327", t2_bg="#F2F2EE", t2_fg="#000000", t3_bg="#0E0E10",
+                 t3_fg="#F2F2EE", t3_line="#232327", eic_bg="#F2F2EE", eic_fg="#000000", link="#9DB8FF",
+                 footer="#5E5E66", toggle_off="#3A3A40"),
+}
+
+
+
+def apply_theme() -> str:
+    """Pick light or dark (remembered in ?theme=), write the palette as CSS variables and the shared styles.
+    Returns the chosen theme name."""
+    # Theme choice: remembered in the page address (?theme=dark), so a refresh or a shared link keeps it.
+    _default = "Dark" if st.query_params.get("theme") == "dark" else "Light"
+    theme = st.session_state.get("theme_choice") or st.session_state.get("theme_last") or _default
+    st.session_state["theme_choice"] = st.session_state["theme_last"] = theme  # also undoes a "deselect" click
+    st.query_params["theme"] = theme.lower()
+    pal = THEMES[theme]
+    css_vars = ";".join(f"--{k.replace('_', '-')}:{v}" for k, v in pal.items())
+
+    st.markdown(f"<style>:root{{{css_vars};--blue:{BLUE};--sans:{SANS};--mono:{MONO}}}</style>",
+                unsafe_allow_html=True)
+    st.markdown("""
+    <style>
+      @font-face { font-family: 'Geist'; src: url('/app/static/fonts/Geist-Variable.woff2') format('woff2');
+                   font-weight: 100 900; font-display: swap; }
+      @font-face { font-family: 'Geist Mono'; src: url('/app/static/fonts/GeistMono-Variable.woff2') format('woff2');
+                   font-weight: 100 900; font-display: swap; }
+      html, body, [class*="css"], .stApp, button, input, textarea { font-family: var(--sans); }
+      .stApp { background-color: var(--bg); color: var(--text);
+               background-image: radial-gradient(var(--dot) 1px, transparent 1px); background-size: 28px 28px; }
+      header[data-testid="stHeader"] { background: transparent; }
+      .block-container { padding-top: 1.6rem; padding-bottom: 4rem; max-width: 1200px; }
+
+      /* Streamlit widgets follow the chosen palette */
+      label p, [data-testid="stWidgetLabel"] p, [data-testid="stMarkdownContainer"] p { color: var(--text); }
+      [data-baseweb="input"], [data-baseweb="input"] > div, [data-baseweb="base-input"], .stApp input {
+          background-color: var(--card) !important; color: var(--text) !important; border-color: var(--line) !important; }
+      .stApp input::placeholder { color: var(--muted) !important; }
+      [data-baseweb="select"] > div { background-color: var(--card) !important; color: var(--text) !important;
+          border-color: var(--line) !important; }
+      [data-baseweb="select"] svg { fill: var(--text); }
+      [data-baseweb="popover"] ul, [data-baseweb="popover"] li { background-color: var(--card) !important; color: var(--text) !important; }
+      [data-testid="stExpander"] details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+      [data-testid="stExpander"] summary, [data-testid="stExpander"] summary p { color: var(--text); }
+      .stButton > button { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 10px; }
+      [data-testid="stButtonGroup"] button { background: var(--card); color: var(--text); border-color: var(--line); }
+      [data-testid="stCheckbox"] label:has(input:not(:checked)) > div:first-of-type { background: var(--toggle-off); }
+
+      /* top bar: white in light mode, near-black in dark mode */
+      [class*="st-key-topbar"] { background: var(--bar); border: 1px solid var(--bar-line); border-radius: 14px;
+          padding: 0.55rem 0.7rem 0.55rem 1.1rem; }
+      .brand { display: flex; align-items: center; gap: 0.65rem; font-size: 1.25rem; font-weight: 500;
+               letter-spacing: -0.03em; color: var(--text); }
+      .brand-mark { width: 22px; height: 22px; border-radius: 6px; background: var(--blue);
+                    box-shadow: inset -7px -7px 0 0 var(--bar); }
+      .topbar-tag { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); letter-spacing: 0.05em;
+                    text-align: right; }
+      .topbar-cta { display: inline-block; background: var(--blue); color: #fff; border-radius: 9px;
+                    padding: 0.5rem 1rem; font-weight: 500; font-size: 0.9rem; white-space: nowrap; }
+      [class*="st-key-topbar"] [data-testid="stButtonGroup"] { justify-content: flex-end; }
+      [class*="st-key-topbar"] [data-testid="stPageLink"] a { padding: 0.25rem 0.5rem; border-radius: 8px; }
+      [class*="st-key-topbar"] [data-testid="stPageLink"] a span, [class*="st-key-topbar"] [data-testid="stPageLink"] a p {
+          color: var(--text); font-weight: 500; }
+      [class*="st-key-topbar"] [data-testid="stPageLink"] a[aria-disabled="true"] { background: var(--panel); }
+      @media (max-width: 1000px) {
+        .topbar-tag { display: none; }
+        .topbar-cta { font-size: 0.8rem; padding: 0.45rem 0.7rem; }
+      }
+
+      /* hero */
+      .eyebrow { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase;
+                 color: var(--blue); margin: 4rem 0 1rem 0; }
+      .hero { font-size: clamp(2.6rem, 5.2vw, 4.6rem); line-height: 1; font-weight: 500;
+              letter-spacing: -0.045em; color: var(--text); margin: 0; max-width: 15ch; }
+      .sub { font-size: 1.2rem; line-height: 1.55; color: var(--soft); letter-spacing: -0.015em; max-width: 38rem;
+             margin: 1.4rem 0 2.6rem 0; }
+      .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 3.2rem; }
+      .tile { border-radius: 16px; padding: 1.4rem 1.5rem 1.3rem 1.5rem; min-height: 150px; display: flex;
+              flex-direction: column; justify-content: space-between; }
+      .tile .num { font-family: var(--mono); font-size: clamp(2.2rem, 4vw, 3.3rem); line-height: 1; letter-spacing: -0.04em; }
+      .tile .lab { font-size: 0.95rem; letter-spacing: -0.01em; line-height: 1.4; }
+      .tile-blue { background: var(--blue); color: #fff; }
+      .tile-black { background: var(--t2-bg); color: var(--t2-fg); }
+      .tile-grey { background: var(--t3-bg); color: var(--t3-fg); border: 1px solid var(--t3-line); }
+      .tile-grey .lab { color: var(--muted); }
+
+      /* filters */
+      .stats { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); letter-spacing: 0.03em;
+               margin: 1.2rem 0 1.6rem 0; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+      .stats b { color: var(--text); font-weight: 500; }
+
+      /* company cards (left column) */
+      [class*="st-key-cardlist"] { gap: 12px; }
+      [class*="st-key-card-"] { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+          padding: 1rem 1.2rem 1.05rem 1.2rem; gap: 0.35rem;
+          height: auto !important; min-height: 0 !important; flex: 0 0 auto !important; }
+      [class*="st-key-card-"]:hover { border-color: var(--hover); }
+      [class*="st-key-card-sel-"] { background: var(--blue); border-color: var(--blue); }
+      [class*="st-key-card-"] [data-testid="stElementContainer"],
+      [class*="st-key-card-"] [data-testid="stMarkdown"],
+      [class*="st-key-card-"] [data-testid="stMarkdown"] > div { height: auto !important; margin: 0 !important; }
+      [class*="st-key-card-"] [data-testid="stMarkdownContainer"],
+      [class*="st-key-profile"] [data-testid="stMarkdown"] { margin-bottom: 0 !important; }
+      [class*="st-key-card-"] button { border: none; background: transparent; padding: 0; min-height: 0;
+          color: var(--text); justify-content: flex-start; }
+      [class*="st-key-card-"] button, [class*="st-key-card-"] button div,
+      [class*="st-key-card-"] button p { white-space: normal; text-align: left; width: 100%; color: var(--text);
+          font-size: 1.1rem; font-weight: 500; letter-spacing: -0.02em; line-height: 1.3; }
+      [class*="st-key-card-"] button:hover, [class*="st-key-card-"] button:focus,
+      [class*="st-key-card-"] button:hover p { background: transparent; color: var(--blue); }
+      [class*="st-key-card-sel-"] button, [class*="st-key-card-sel-"] button p,
+      [class*="st-key-card-sel-"] button:hover p { color: #fff; }
+      .card-meta { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); letter-spacing: 0.01em; line-height: 1.7; }
+      [class*="st-key-card-sel-"] .card-meta { color: #DCE6FF; }
+      .tag { display: inline-block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.06em;
+             text-transform: uppercase; padding: 0 0.45rem; border-radius: 5px; margin-left: 0.45rem; line-height: 1.7; }
+      .tag-eic { background: var(--eic-bg); color: var(--eic-fg); }
+      .tag-ai { background: var(--blue); color: #fff; }
+      [class*="st-key-card-sel-"] .tag-eic { background: #fff; color: #0B0B0C; }
+
+      /* profile (right column) */
+      [class*="st-key-profile"] { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 18px;
+          padding: 2.2rem 2.4rem 1.8rem 2.4rem; position: sticky; top: 1rem; }
+      .p-kicker { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
+                  color: var(--muted); }
+      .p-name { font-size: 2.4rem; line-height: 1.04; font-weight: 500; letter-spacing: -0.045em; color: var(--text);
+                margin: 0.7rem 0 0.5rem 0; }
+      .p-place { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); margin-bottom: 1.6rem; }
+      .p-place a { color: var(--link); text-decoration: none; }
+      .p-lede { font-size: 1.14rem; line-height: 1.7; color: var(--text); letter-spacing: -0.015em; }
+      .p-lede sup, .notes sup { font-family: var(--mono); color: var(--blue); font-size: 0.62em; margin-left: 2px;
+                                white-space: nowrap; }
+      .p-status { font-size: 0.86rem; line-height: 1.5; color: var(--soft); background: var(--inset); border-radius: 12px;
+                  padding: 0.8rem 1rem; margin: 1.6rem 0 0.6rem 0; }
+      .p-status b { color: var(--text); font-weight: 500; }
+      .notes-h { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase;
+                 color: var(--blue); margin: 2rem 0 0.6rem 0; }
+      .notes { list-style: none; padding: 0; margin: 0; font-size: 0.88rem; line-height: 1.5; color: var(--soft); }
+      .notes li { padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
+      .notes .n { display: inline-block; min-width: 2.2rem; font-family: var(--mono); color: var(--muted); }
+      .notes a { font-family: var(--mono); font-size: 0.74rem; color: var(--link); text-decoration: none; white-space: nowrap; }
+      .notes a:hover { text-decoration: underline; }
+      details.more summary { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); cursor: pointer;
+                             padding: 0.6rem 0; list-style: none; }
+      details.more summary:hover { color: var(--blue); }
+      .footer { font-family: var(--mono); font-size: 0.72rem; color: var(--footer); margin-top: 2.4rem; }
+
+      /* AI startup check */
+      .tag-no { border: 1px solid var(--hover); color: var(--muted); }
+      .tag-unclear { border: 1px dashed var(--hover); color: var(--muted); }
+      [class*="st-key-card-sel-"] .tag-no, [class*="st-key-card-sel-"] .tag-unclear { border-color: #9DB8FF; color: #fff; }
+      .check { background: var(--inset); border-radius: 14px; padding: 1.3rem 1.4rem 1.1rem 1.4rem; margin: 1.8rem 0 0.4rem 0; }
+      .verdict { display: inline-block; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em;
+                 text-transform: uppercase; padding: 0.3rem 0.65rem; border-radius: 7px; margin: 0.6rem 0.4rem 0 0; }
+      .v-yes { background: var(--blue); color: #fff; }
+      .v-no { background: var(--t2-bg); color: var(--t2-fg); }
+      .v-unclear { border: 1px dashed var(--hover); color: var(--soft); }
+      .check-what { font-size: 1.02rem; line-height: 1.6; color: var(--text); margin: 1rem 0 0.4rem 0; }
+      .check-fact { font-size: 0.9rem; color: var(--soft); margin: 0.2rem 0; }
+      .check-h { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase;
+                 color: var(--muted); margin: 1.2rem 0 0.3rem 0; }
+      .reasons { margin: 0; padding-left: 1.1rem; font-size: 0.9rem; line-height: 1.55; color: var(--text); }
+      .reasons li { margin: 0.45rem 0; }
+      .src { font-family: var(--mono); font-size: 0.68rem; color: var(--link); text-decoration: none; white-space: nowrap;
+             border: 1px solid var(--line); border-radius: 5px; padding: 0 0.35rem; margin-left: 0.2rem; }
+      .src:hover { border-color: var(--blue); }
+      .quote { font-size: 0.85rem; font-style: italic; color: var(--muted); margin-top: 0.2rem;
+               border-left: 2px solid var(--line); padding-left: 0.6rem; }
+      .src b { font-weight: 600; margin-right: 0.15rem; }
+      .basis { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase;
+               padding: 0 0.35rem; border-radius: 4px; margin-right: 0.3rem; vertical-align: 1px; }
+      .basis-stated { background: var(--panel); color: var(--soft); border: 1px solid var(--line); }
+      .basis-inferred { border: 1px dashed var(--hover); color: var(--muted); }
+      .quote-inline { font-size: 0.85rem; font-style: italic; color: var(--muted); }
+      .check-foot { font-size: 0.78rem; color: var(--muted); margin-top: 1.1rem; line-height: 1.5; }
+    </style>
+    """, unsafe_allow_html=True)
+    return theme
+
+
+def esc(text) -> str:
+    """Escape text from the data before putting it into HTML (the data comes from outside)."""
+    return html.escape(str(text or ""))
+
+
+def topbar(active: str) -> None:
+    """Brand, page links, light/dark switch and the 'thesis search' teaser."""
+    with st.container(key="topbar"):
+        b1, b2, b3, b4, b5 = st.columns([2.0, 1.0, 1.15, 1.1, 1.75], vertical_alignment="center")
+        b1.markdown('<div class="brand"><div class="brand-mark"></div>Spin-out Scout</div>', unsafe_allow_html=True)
+        b2.page_link("main.py", label="Explore", icon=":material/travel_explore:", disabled=active == "explore")
+        b3.page_link("pages/label.py", label="Label data", icon=":material/fact_check:", disabled=active == "label")
+        b4.segmented_control("Theme", ["Light", "Dark"], key="theme_choice", label_visibility="collapsed",
+                             format_func=lambda t: ":material/light_mode:" if t == "Light" else ":material/dark_mode:")
+        b5.markdown('<div style="text-align:right"><span class="topbar-cta">Thesis search · soon</span></div>',
+                    unsafe_allow_html=True)
