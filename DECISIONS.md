@@ -4,6 +4,57 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-11-17: Backtesting and data quality
+
+### D30. Order of work: quality layer first, ranking next, backtest after; memos simplified; 72-company run on hold
+- **Decision:**
+  1. Build the data-quality layer (Part 2) next, including Jun's 25-company golden set.
+  2. Then the point-in-time-safe ranking.
+  3. Then the backtest-lite.
+  4. The memo becomes one simple cited template instead of a polished feature.
+  5. The approved-in-principle 72-company startup check (~$2.25) waits until the quality layer exists, so its results land straight in the new format (tiers, `as_of`, quarantine).
+- **Why:** Quality first means every later number, including the backtest, rests on checked data. The memo is the easiest feature to simplify without weakening the core promise.
+- **Time:** The full brief would take ~40–60 hours. With ~25–40 hours left before January, the plan is resized (SPEC §11).
+
+### D29. Backtest-lite instead of the full backtest brief
+- **What stays from Jun's brief:**
+  - point-in-time data with `as_of < T` enforced by a test
+  - a universe with no survivorship bias
+  - outcome labels with dated public sources, kept in a table the scoring code can't read
+  - a leakage probe and masked scoring
+  - lift@k, precision@k and recall@k with bootstrap 95% CIs
+  - random, heuristic and recency baselines
+  - robustness checks, error analysis, reproducible snapshots
+  - `BACKTEST.md` with limitations
+- **What changes:**
+  - **Universe:** CORDIS participants as of T, not new Handelsregister registrations, because there is no bulk register access (D2).
+  - **Cutoffs:** 2 instead of 3+, with a third if time allows.
+  - **Ablation and archived web pages:** optional.
+- **Labels:** drafted with Claude web search (~$15–35, Jun approves). Jun hand-checks every positive and 30 negatives per cutoff.
+- **Main limitation, stated up front:** the backtest measures the tool within its real coverage, companies that took part in EU research, not the whole startup market.
+- **Interview angle:** "I didn't just build a ranking; I tested whether it would have worked in the past, against baselines, with confidence intervals, and controlled for the model already knowing the winners."
+
+### D28. Adopt strict data-quality rules (Jun's brief, adapted to DACH)
+- **Decision:** Implement Part 2 of Jun's "Backtesting and data quality" brief in full:
+  - source tier, `as_of` and `retrieved_at` on every fact
+  - "unknown beats a guess"
+  - a quarantine table
+  - conflicts kept and flagged
+  - automated schema, logic, uniqueness, freshness and source-integrity checks
+  - quote verification that quarantines on failure
+  - an `inferred` flag
+  - original German quotes kept
+  - output citation checks
+  - a 25-company golden set
+  - 30-record manual audits with an error target below 5%
+  - thresholds that stop a run
+  - a data quality report per run
+- **Adaptations:** Scope DACH, not Germany only (Jun confirmed on 2026-11-17). Tier 1 = CORDIS and EPO instead of the Handelsregister (D2).
+- **Already in place:** quote verification (116/116 in the trial), "unclear" over guessing, sourceless founding years dropped (D25).
+- **Full plan:** `docs/backtest-and-quality-plan.md`.
+
+---
+
 ## 2026-11-17: Finding websites
 
 ### D27. Free domain guessing first, with strict name checks; web search only for the rest

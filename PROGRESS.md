@@ -1,7 +1,7 @@
 # Progress
 
-## Status (2026-11-16)
-**Phase:** Weeks 1–2 nearly done, ahead of plan. The AI startup check is built and trialled on 20 companies ($0.63, every statement verified). Finding: our sample missed the startups (D26). Next: find websites for the newcomers.
+## Status (2026-11-17)
+**Phase:** Weeks 1–2 done, ahead of plan: database, app, website reader and finder, and startup check trial ($0.63). Plan extended on 2026-11-17 with a strict data-quality layer and a backtest-lite (D28–D30). Next: data-quality layer and golden set.
 
 ## Done
 **Week 1: verify and set up**
@@ -29,8 +29,15 @@
   - Trial on 20 companies with Opus 5.5: **$0.63**, 116/116 statements verified, 0/20 passed (D26).
   - The app shows verdicts, reasons, quotes and an integrity line. New filters: "Checked" and "Startup + AI core".
 - [x] **Website finder** (`spinout_scout/enrich/find_website.py`, D27): 69 websites found for free through domain guessing with name checks. 152 companies now have readable homepages.
-- [ ] **Next: startup check on the 72 newcomers and EIC winners with websites.** Dry run: 291,438 input tokens, about $2.25 realistic ($2.61–5.49 cautious range). Waiting for Jun's OK.
+- [x] **Backtest and data-quality plan agreed** (2026-11-17, D28–D30). Scope stays DACH. Plan: [`docs/backtest-and-quality-plan.md`](docs/backtest-and-quality-plan.md); SPEC §11 re-planned.
+- [ ] **Next (week 3): data-quality layer.**
+  - Source tier and `as_of` on every fact; a quarantine table; conflict flags.
+  - Automated checks with stop thresholds.
+  - `reports/data_quality_<date>.md`.
+- [ ] **Jun: label the 25-company golden set.** I'll prepare a simple form or table with company, website and sources. Jun fills in: startup yes/no, AI core yes/no, founding year, spin-out parent. About 1–2 hours.
+- [ ] Then: startup check on the 72 newcomers and EIC winners (dry run: 291,438 input tokens, ~$2.25 realistic), on hold until the quality layer exists (D30).
 - [ ] Later: Claude web search pilot for the 54 companies still without a website (5 companies first, to measure cost).
+- [ ] Week 4 onwards: point-in-time-safe ranking → backtest-lite → simple memo (SPEC §11).
 - [ ] Optional: Sonnet 5.5 on the same 20 companies to compare quality and cost (~$0.37–0.77).
 - [ ] Analyst override button for the labels.
 - [x] EPO OPS: account approved 2026-11-16. App `spinout-scout` registered, key and secret in `.env`, and the sign-in is tested OK with `scripts/check_keys.py` (prints no secrets; also checks the Anthropic key for free).
@@ -40,16 +47,16 @@
 |---|---|---|---|---|
 | 2026-11-16 | Startup check trial (sample seed 42) | claude-opus-5-5 | 20 | $0.63 |
 
-## Upcoming weeks (from SPEC §11)
+## Upcoming weeks (SPEC §11, revised 2026-11-17)
 | Week | Dates | Goal |
 |---|---|---|
-| 2 | 23–29 Nov | Finish the startup check, labels in the app |
-| 3 | 30 Nov–6 Dec | Enrichment: patents (EPO OPS) and website facts as evidence |
-| 4 | 7–13 Dec | Thesis → criteria → ranked, explained shortlist |
-| 5 | 14–20 Dec | Cited first-screen memos plus the unsupported-claim check |
-| 6 | 21–27 Dec | Light week: analyst feedback (1–2 people) |
-| 7 | 28 Dec–3 Jan | Deploy to Streamlit Cloud, demo mode, make repo public |
-| 8 | 4–10 Jan | Demo video script, CV/LinkedIn text, v2 list |
+| 3 | 23–29 Nov | Data-quality layer, golden set (Jun labels 25), then the 72-company check |
+| 4 | 30 Nov–6 Dec | Thesis → point-in-time-safe ranking; EPO patents as dated evidence |
+| 5 | 7–13 Dec | Backtest-lite build: snapshots, universes, masked scoring, leakage probe, labels (Jun hand-checks) |
+| 6 | 14–20 Dec | Backtest results: metrics with CIs, baselines, `BACKTEST.md`; simple cited memo |
+| 7 | 21–27 Dec | Light week: analyst feedback |
+| 8 | 28 Dec–3 Jan | Deploy, demo mode, repo public |
+| 9 | 4–10 Jan | Demo video script, CV/LinkedIn text, v2 list |
 
 ## Blockers
 - None.

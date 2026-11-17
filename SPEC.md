@@ -1,6 +1,6 @@
 # SPEC: Spin-out Scout
 
-> Status: **draft v2, 2026-11-14** (updated with week 1 data findings). Agreed concept, not yet built. Items marked **[OPEN]** still need a decision.
+> Status: **draft v3, 2026-11-17** (adds the data-quality layer and backtest-lite; scope DACH). Database, app and startup check built; ranking, quality layer and backtest to come. Items marked **[OPEN]** still need a decision.
 
 ## 1. One-line pitch
 
@@ -80,7 +80,10 @@ Full register with access rules and verification status: [`docs/data-sources.md`
   - Focus: **research-backed AI startups, any sector.** AI is the core technology; it can be applied to industry, health, climate or anything else. Decided 2026-11-14 (DECISIONS D16). Week 1 data: 337 candidates before the startup check, 21 of them EIC Accelerator winners. The sector the AI is applied to becomes a filter inside the thesis.
 - Free-text thesis → editable criteria → ranked, explained shortlist.
 - Company detail page with cited evidence.
-- First-screen memo with citations and validation.
+- First-screen memo with citations and validation: one clean template, simplified to make room for the backtest (D30).
+- **Strict data-quality layer** (D28): source tier and `as_of` date on every fact, a quarantine table, conflict flags, a 25-company golden set hand-labelled by Jun, thresholds that stop a run, and a data quality report per run.
+- **Backtest-lite** (D29): would the ranking have flagged DACH AI companies before they raised? Point-in-time CORDIS data, 2–3 cutoffs, masked scoring with a leakage probe, baselines, bootstrap confidence intervals, and `BACKTEST.md` with its limitations stated.
+- Full plan: [`docs/backtest-and-quality-plan.md`](docs/backtest-and-quality-plan.md).
 - CSV and Markdown export.
 - Public demo: pre-computed results anyone can browse, plus a password-protected live mode so strangers can't spend API credit.
 - One-command local setup.
@@ -130,6 +133,8 @@ Full register with access rules and verification status: [`docs/data-sources.md`
 - [ ] Works end to end on real data for one real thesis.
 - [ ] Every shortlisted company shows its sources and per-criterion reasons.
 - [ ] Every memo fact cites evidence; unsupported claims are flagged.
+- [ ] Data quality report passes every threshold (≥ 98% verified-source facts, ≥ 95% quote pass rate, 0 unsourced output claims, audit error rate < 5%).
+- [ ] `BACKTEST.md`: lift@k with confidence intervals against random, heuristic and recency baselines on at least 2 cutoffs, a leakage probe, and a Limitations section. Reported honestly, even if the tool doesn't beat a baseline.
 - [ ] Public demo link works, and local setup is one command.
 - [ ] README with screenshots, the "why this exists" story, and the privacy note.
 - [ ] 2-minute demo video script.
@@ -141,18 +146,22 @@ Full register with access rules and verification status: [`docs/data-sources.md`
 
 Budget: 4–8 hours a week, about 40 hours in total. Each week ends with something Jun can run and look at.
 
+*Revised 2026-11-17 to add the data-quality layer and the backtest-lite (D28–D30). Weeks 1–2 are done ahead of plan: database, design, website reader and finder, and the startup check trial.*
+
 | Week | Dates | Goal | You can see… | Hours |
 |---|---|---|---|---|
-| 1 | 14–22 Nov | **Verify and set up.** ✅ Deep Tech Finder checked (dropped), ✅ CORDIS verified and downloaded, ✅ EIC found inside CORDIS, ✅ sector counts. To do: register for EPO OPS, install Python 3.12, Anthropic account (with Jun's OK) | The data-source register filled in and raw files downloaded | 4–6 |
-| 2 | 23–29 Nov | **Company database.** Load CORDIS into SQLite, build the seed list and the evidence table, run a first startup check on the chosen sector | A Streamlit page listing the companies with filters and startup labels | 5–7 |
-| 3 | 30 Nov–6 Dec | **Enrichment.** Attach CORDIS grants, EPO patents and website summaries to each company as evidence rows | A company page with cited facts | 5–7 |
-| 4 | 7–13 Dec | **Thesis → shortlist.** Turn the thesis into editable criteria, run hard filters in SQL and soft criteria with Claude, produce a weighted score | A ranked shortlist with "why it matched" | 6–8 |
-| 5 | 14–20 Dec | **Memos.** Cited memo generation, a validation check for unsupported claims, export | A one-page memo per company | 5–7 |
-| 6 | 21–27 Dec | **Light week (holidays).** Send the demo to 1–2 analysts, log feedback, fix the worst issues | Written feedback notes | 2–4 |
-| 7 | 28 Dec–3 Jan | **Ship.** Deploy to Streamlit Cloud, add demo mode and a password for live runs, take README screenshots | A public link | 4–6 |
-| 8 | 4–10 Jan | **Pitch pack.** Demo video script, CV/LinkedIn text, v2 list, buffer | Demo-ready | 3–5 |
+| 1–2 | 14–22 Nov | ✅ Setup, CORDIS database, app and design, website reader and finder, startup check (trial $0.63) | Working app with AI verdicts | done |
+| 3 | 23–29 Nov | **Data quality (Part 2).** Source tier and `as_of` on every fact, quarantine, conflicts, automated checks with stop thresholds, data quality report. Jun labels the **25-company golden set**. Then run the 72-company startup check (~$2.25, Jun's OK) | `reports/data_quality_<date>.md`, golden-set accuracy | 6–8 |
+| 4 | 30 Nov–6 Dec | **Thesis → ranking.** Thesis to editable criteria, scoring built point-in-time-safe (features carry `as_of`), EPO patents as dated evidence | A ranked shortlist with "why it matched" | 6–8 |
+| 5 | 7–13 Dec | **Backtest-lite build.** Cutoff snapshots, universe per cutoff, masked scoring, leakage probe, label drafting with Claude web search (~$15–35, Jun's OK), Jun hand-checks positives and 30 negatives per cutoff | Labelled universes per cutoff | 6–8 |
+| 6 | 14–20 Dec | **Backtest results plus memo.** Metrics with bootstrap CIs, baselines, 12/24-month windows, error analysis, chart, `BACKTEST.md`. One simple cited memo template | `BACKTEST.md` and chart; memo per company | 5–7 |
+| 7 | 21–27 Dec | **Light week (holidays).** 1–2 analysts try the demo; log feedback | Written feedback | 2–4 |
+| 8 | 28 Dec–3 Jan | **Ship.** Streamlit Cloud, demo mode, password for live runs, repo public, README screenshots | A public link | 4–6 |
+| 9 | 4–10 Jan | **Pitch pack.** Demo video script, CV/LinkedIn text, v2 list, buffer | Demo-ready | 3–5 |
 
-**If we fall behind, cut in this order:** PDF export → patents (EPO OPS) → second sector. Never cut the evidence and citation system.
+**API budget for the plan:** 72-company check ~$2.25, backtest labels ~$15–35, leakage probe ~$1–3, ranking and memos ~$5–10. Spread over November and December to stay under the $20 monthly limit. Each paid run needs Jun's OK.
+
+**If we fall behind, cut in this order:** PDF export → ablation → third backtest cutoff → patents (EPO OPS) → memo polish. Never cut the evidence and citation system, the data-quality thresholds, or the honest reporting of backtest results.
 
 ## 12. Open decisions
 
@@ -164,7 +173,7 @@ Budget: 4–8 hours a week, about 40 hours in total. Each week ends with somethi
    - Medtech: 62 / 152 / 11
 
    If the startup check leaves fewer than ~80 real AI startups, loosen the "active since 2021" rule or add robotics.
-2. **[OPEN] Anthropic API account and spending cap.** Needs Jun's approval: a paid, pay-as-you-go service.
-3. **[OPEN] Model mix.** Opus 5.5 by default. Jun decides after comparing output quality.
+2. ~~Anthropic API account and spending cap~~ **Resolved 2026-11-14:** key in `.env`, $20 monthly limit.
+3. **[OPEN] Model mix.** Opus 5.5 by default. To be settled with evidence from the golden set (D28): compare Opus and Sonnet accuracy on Jun's labels.
 4. ~~Python 3.12 install~~ **Resolved 2026-11-14:** python.org 3.12.10 installed, `.venv` created, versions pinned (see DECISIONS D13, D15).
 5. **[OPEN] Bachelor thesis link.** Not linked for now. Revisit in January.
