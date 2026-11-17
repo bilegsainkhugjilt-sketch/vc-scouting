@@ -3,6 +3,7 @@
 Run from the project folder:
     .venv\\Scripts\\python.exe -m spinout_scout.check.startup --sample 20 --dry-run   # free: exact token count + cost
     .venv\\Scripts\\python.exe -m spinout_scout.check.startup --sample 20 --run       # PAID: calls the Claude API
+    .venv\\Scripts\\python.exe -m spinout_scout.check.startup --group newcomers --dry-run   # newcomers + EIC winners
 
 How the transparency rule is enforced:
 1. Claude only sees numbered sources: E1, E2, ... (stored CORDIS facts) and W1, W2 (the company's own
@@ -194,10 +195,24 @@ def pick_sample(conn, n: int, seed: int) -> list[str]:
     return random.Random(seed).sample(ids, min(n, len(ids)))
 
 
+def pick_group(conn, group: str) -> list[str]:
+    """'newcomers': AI seed-list companies with a readable homepage that are newcomers (first EU project
+    2020+) or EIC Accelerator winners and have not been checked yet (DECISIONS D26)."""
+    assert group == "newcomers"
+    return [r[0] for r in conn.execute("""
+        SELECT DISTINCT c.org_id FROM candidates c JOIN pages p ON p.org_id = c.org_id
+        WHERE c.university_linked AND c.recent AND c.ai_tagged AND p.kind = 'home' AND p.status = 'ok'
+          AND c.org_id NOT IN (SELECT org_id FROM startup_checks)
+          AND (c.eic_accelerator OR (SELECT MIN(pr.start_date) FROM participations pa
+                                     JOIN projects pr USING (project_id) WHERE pa.org_id = c.org_id) >= '2020')
+        ORDER BY c.org_id""")]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="AI startup check (see module docstring).")
-    ap.add_argument("--sample", type=int, default=20)
+    ap.add_argument("--sample", type=int, default=20, help="random sample size (ignored with --group)")
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--group", choices=["newcomers"], help="check a defined group instead of a random sample")
     ap.add_argument("--model", default=MODEL, choices=sorted(PRICES))
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--dry-run", action="store_true", help="free: count tokens and estimate cost")
@@ -207,7 +222,7 @@ def main() -> None:
     load_dotenv(ROOT / ".env")
     client = anthropic.Anthropic()
     conn = connect(DEFAULT_DB)
-    sample = pick_sample(conn, args.sample, args.seed)
+    sample = pick_group(conn, args.group) if args.group else pick_sample(conn, args.sample, args.seed)
 
     if args.dry_run:
         total_in = 0

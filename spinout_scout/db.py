@@ -84,6 +84,15 @@ CREATE TABLE IF NOT EXISTS pages (
     PRIMARY KEY (org_id, kind)
 );
 
+-- Websites we found ourselves (CORDIS often has none). Kept apart from CORDIS data, which is rebuilt.
+CREATE TABLE IF NOT EXISTS websites (
+    org_id   TEXT PRIMARY KEY,
+    url      TEXT NOT NULL,
+    method   TEXT NOT NULL,           -- guess / search
+    matched  TEXT,                    -- why we accepted it (e.g. the name found on the page)
+    found_at TEXT NOT NULL
+);
+
 -- AI startup check results (paid API calls: kept when CORDIS data is rebuilt)
 CREATE TABLE IF NOT EXISTS startup_checks (
     org_id        TEXT NOT NULL,

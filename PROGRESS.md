@@ -28,7 +28,9 @@
   - Startup check built with verified quotes (D25), plus 8 tests.
   - Trial on 20 companies with Opus 5.5: **$0.63**, 116/116 statements verified, 0/20 passed (D26).
   - The app shows verdicts, reasons, quotes and an integrity line. New filters: "Checked" and "Startup + AI core".
-- [ ] **Next: find websites for the 125 newcomers (first EU project 2020+) and the 13 EIC winners.** Free domain guessing first, then Claude web search for the misses (D18). Then run the check on them, after a dry-run cost estimate and Jun's OK.
+- [x] **Website finder** (`spinout_scout/enrich/find_website.py`, D27): 69 websites found for free through domain guessing with name checks. 152 companies now have readable homepages.
+- [ ] **Next: startup check on the 72 newcomers and EIC winners with websites.** Dry run: 291,438 input tokens, about $2.25 realistic ($2.61–5.49 cautious range). Waiting for Jun's OK.
+- [ ] Later: Claude web search pilot for the 54 companies still without a website (5 companies first, to measure cost).
 - [ ] Optional: Sonnet 5.5 on the same 20 companies to compare quality and cost (~$0.37–0.77).
 - [ ] Analyst override button for the labels.
 - [x] EPO OPS: account approved 2026-11-16. App `spinout-scout` registered, key and secret in `.env`, and the sign-in is tested OK with `scripts/check_keys.py` (prints no secrets; also checks the Anthropic key for free).

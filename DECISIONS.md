@@ -4,6 +4,22 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-11-17: Finding websites
+
+### D27. Free domain guessing first, with strict name checks; web search only for the rest
+- **Problem:** 123 newcomer and EIC-winner companies had no website in CORDIS (D26).
+- **Method (free):** Turn each name into likely domains (name plus the country domain, .com, .ai, .io, .eu, .tech; umlauts both ways). A guess is accepted only if:
+  - the domain exists,
+  - robots.txt allows us,
+  - the page contains the full company name,
+  - it is not a parked "domain for sale" page,
+  - and any redirect still lands on an address carrying the company's name.
+
+  Names made only of generic words ("Data Solutions GmbH") are not guessed.
+- **Result:** 71 found in 2.5 minutes. 2 were wrong because of redirects: "Cyber One" landed on an award page of the same name, and emotion3D's domain forwards to another company. That led to the redirect rule, a test, and their removal, leaving **69 websites**. Pages were then fetched for all of them, so **152 companies** now have readable homepages (from 85).
+- **Interesting signal:** the list now includes recognisable AI and deep-tech startups (Aignostics, Apheris, Kiutra, Synthara, Qruise, QuantPi, Spiki, Black Semiconductor, Tune Insight).
+- **Still missing:** 54 companies. Claude web search remains the option for them (D18). A 5-company pilot would measure its real cost before any wider use.
+
 ## 2026-11-16: AI startup check (week 2, step 2)
 
 ### D26. Trial finding: the check works, but our sample missed the startups

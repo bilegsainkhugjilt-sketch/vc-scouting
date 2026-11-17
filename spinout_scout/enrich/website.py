@@ -152,9 +152,11 @@ def fetch_company(org_id: str, website: str) -> list[dict]:
 
 
 def ai_seed_with_website(conn) -> list[tuple[str, str]]:
+    """AI seed-list companies with a website: from CORDIS, or found by us (find_website.py)."""
     return conn.execute("""
-        SELECT o.org_id, o.website FROM candidates c JOIN organisations o USING (org_id)
-        WHERE c.university_linked AND c.recent AND c.ai_tagged AND o.website <> ''
+        SELECT o.org_id, COALESCE(NULLIF(o.website, ''), w.url)
+        FROM candidates c JOIN organisations o USING (org_id) LEFT JOIN websites w USING (org_id)
+        WHERE c.university_linked AND c.recent AND c.ai_tagged AND (o.website <> '' OR w.url IS NOT NULL)
         ORDER BY o.org_id""").fetchall()
 
 
