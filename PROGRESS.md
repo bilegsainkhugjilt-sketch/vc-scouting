@@ -37,7 +37,7 @@
   - First report **PASS**: `reports/data_quality_2026-11-17.md`. 33 tests passing.
 - [x] **Analyst-first redesign of the main page** (2026-11-18, D34): status strip, plain-word filter panel, rows with one-line descriptions, Summary / Why / Sources tabs, and a "How to read this" panel.
 - [ ] **Jun: hand labels on the "Label data" page** (top bar of the app; D33). Do the **audit first** (at least 20 of 30 statements, ~20–30 min), then the **golden set** (at least 15 of 25 companies, ~45–60 min). Label companies *before* looking at their AI verdicts. Everything saves into `reports/audit_2026-11-17.csv` and `golden/golden_set.csv`.
-- [ ] Then: startup check on the 72 newcomers and EIC winners (dry run: 291,438 input tokens, ~$2.25 realistic). The quality layer now exists (D30), so this needs only Jun's OK.
+- [x] **72-company check done** (2026-11-18, D35): $2.63; **12 shortlisted**, 15 unclear, 45 rejected; quote pass rate 99.8% (470/471). Quality report PASS.
 - [ ] Later: Claude web search pilot for the 54 companies still without a website (5 companies first, to measure cost).
 - [ ] Week 4 onwards: point-in-time-safe ranking → backtest-lite → simple memo (SPEC §11).
 - [ ] Optional: Sonnet 5.5 on the same 20 companies to compare quality and cost (~$0.37–0.77).
@@ -48,6 +48,8 @@
 | Date | Run | Model | Companies | Cost |
 |---|---|---|---|---|
 | 2026-11-16 | Startup check trial (sample seed 42) | claude-opus-5-5 | 20 | $0.63 |
+| 2026-11-18 | Startup check: newcomers + EIC winners (approved ~$2.25) | claude-opus-5-5 | 72 | $2.63 |
+| | **Total to date** | | 92 | **$3.26** |
 
 ## Upcoming weeks (SPEC §11, revised 2026-11-17)
 | Week | Dates | Goal |

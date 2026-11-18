@@ -4,6 +4,27 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-11-18: The 72-company check
+
+### D35. Checking the newcomers works: 12 shortlisted, 99.8% of statements verified
+- **Run:** 72 newcomers and EIC winners with a readable website. Claude Opus 5.5, effort medium, rules v2.
+  - Approved by Jun at ~$2.25; **actual $2.63** (314,622 input and 68,824 output tokens), inside the worst-case $5.49.
+  - 4 companies were checked in parallel to cut the wait (same cost).
+  - No failed calls. The quality gate passed both before and after.
+- **Verdicts:** **12 shortlisted** (startup AND AI core), 15 unclear, 45 rejected.
+  - Shortlist: Aignostics, Apheris, EnliteAI, KI Elements, Onlim, PharmAI Discovery, Qruise, QuantPi, SimScale, StratifAI, Swisens, Synthara.
+  - Compare the first trial (D26): 0 of 20. Targeting newcomers was the right fix.
+- **Quality under the strict rules:** 470/471 statements verified (**99.8%**, threshold 95%); 1 reason quarantined.
+  - Reasons split 190 *stated* (source says it, usually quoted) and 176 *inferred* (Claude's judgement).
+  - 25 founding years and 7 spin-out parents survived the quote check.
+- **Judgements that look right at a glance (to be measured properly by the golden set):**
+  - Kiutra and Black Semiconductor: startups, but AI isn't their product (cryogenics, graphene photonics).
+  - Volocopter: not an early-stage startup.
+  - Enamine Germany and Canfield Scientific: branches of larger groups.
+- **Open:** accuracy is not proven until Jun's golden-set labels exist. 15 of the 25 golden companies were in this run, so Jun should label them without looking at their verdicts.
+
+---
+
 ## 2026-11-18: Analyst-first layout
 
 ### D34. Redesign the main page around an analyst's questions, not a landing page

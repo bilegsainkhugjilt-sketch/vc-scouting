@@ -13,6 +13,7 @@ How the transparency rule is enforced:
    "unsupported" and shown as such in the app; nothing is silently trusted.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import datetime as dt
 import json
 import random
@@ -304,6 +305,7 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--group", choices=["newcomers"], help="check a defined group instead of a random sample")
     ap.add_argument("--model", default=MODEL, choices=sorted(PRICES))
+    ap.add_argument("--workers", type=int, default=4, help="companies checked in parallel (same cost)")
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--dry-run", action="store_true", help="free: count tokens and estimate cost")
     mode.add_argument("--run", action="store_true", help="PAID: call the Claude API")
@@ -339,16 +341,30 @@ def main() -> None:
         return
 
     enforce(conn, "pre-flight check before a paid run")  # never pay to process data that fails quality checks
-    spent = 0.0
-    for i, org_id in enumerate(sample, start=1):
-        name = conn.execute("SELECT name FROM organisations WHERE org_id = ?", (org_id,)).fetchone()[0]
+    names = {o: conn.execute("SELECT name FROM organisations WHERE org_id = ?", (o,)).fetchone()[0] for o in sample}
+
+    def run_one(org_id: str) -> dict:
+        # each worker thread gets its own database connection; SQLite waits (up to 60 s) if another is writing
+        c = connect(DEFAULT_DB)
+        c.execute("PRAGMA busy_timeout = 60000")
         try:
-            rec = check_company(client, conn, org_id, args.model)
-            spent += rec["cost_usd"]
-            print(f"{i:2}/{len(sample)} {name[:45]:45} startup={rec['is_startup']:8} ai_core={rec['ai_core']:8} "
-                  f"${rec['cost_usd']:.3f}")
-        except (anthropic.APIError, RuntimeError, json.JSONDecodeError) as e:
-            print(f"{i:2}/{len(sample)} {name[:45]:45} FAILED: {e}")
+            return check_company(client, c, org_id, args.model)
+        finally:
+            c.close()
+
+    spent, done = 0.0, 0
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:  # same cost, just less waiting
+        futures = {pool.submit(run_one, o): o for o in sample}
+        for fut in as_completed(futures):
+            done += 1
+            name = names[futures[fut]]
+            try:
+                rec = fut.result()
+                spent += rec["cost_usd"]
+                print(f"{done:2}/{len(sample)} {name[:45]:45} startup={rec['is_startup']:8} "
+                      f"ai_core={rec['ai_core']:8} ${rec['cost_usd']:.3f}", flush=True)
+            except (anthropic.APIError, RuntimeError, json.JSONDecodeError) as e:
+                print(f"{done:2}/{len(sample)} {name[:45]:45} FAILED: {e}", flush=True)
     print(f"\nTotal cost: ${spent:.2f}")
     enforce(conn, "startup check")
 
