@@ -35,6 +35,7 @@
   - Stricter AI rules: stated/inferred marking, quotes for founding years.
   - Automated checks with stop thresholds in every pipeline, including before paid runs.
   - First report **PASS**: `reports/data_quality_2026-11-17.md`. 33 tests passing.
+- [x] **Analyst-first redesign of the main page** (2026-11-18, D34): status strip, plain-word filter panel, rows with one-line descriptions, Summary / Why / Sources tabs, and a "How to read this" panel.
 - [ ] **Jun: hand labels on the "Label data" page** (top bar of the app; D33). Do the **audit first** (at least 20 of 30 statements, ~20–30 min), then the **golden set** (at least 15 of 25 companies, ~45–60 min). Label companies *before* looking at their AI verdicts. Everything saves into `reports/audit_2026-11-17.csv` and `golden/golden_set.csv`.
 - [ ] Then: startup check on the 72 newcomers and EIC winners (dry run: 291,438 input tokens, ~$2.25 realistic). The quality layer now exists (D30), so this needs only Jun's OK.
 - [ ] Later: Claude web search pilot for the 54 companies still without a website (5 companies first, to measure cost).

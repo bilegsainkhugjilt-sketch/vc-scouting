@@ -64,6 +64,10 @@ def apply_theme() -> str:
       [data-testid="stExpander"] summary, [data-testid="stExpander"] summary p { color: var(--text); }
       .stButton > button { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 10px; }
       [data-testid="stButtonGroup"] button { background: var(--card); color: var(--text); border-color: var(--line); }
+      [data-testid="stPopover"] button, [data-testid="stPopoverButton"] { background: var(--card) !important;
+          color: var(--text) !important; border-color: var(--line) !important; }
+      [data-testid="stPopover"] button p, [data-testid="stPopover"] button span { color: var(--text) !important; }
+      [data-testid="stPopoverBody"] { background: var(--card); color: var(--text); }
       [data-testid="stCheckbox"] label:has(input:not(:checked)) > div:first-of-type { background: var(--toggle-off); }
 
       /* top bar: white in light mode, near-black in dark mode */
@@ -208,7 +212,7 @@ def topbar(active: str) -> None:
     with st.container(key="topbar"):
         b1, b2, b3, b4, b5 = st.columns([2.0, 1.0, 1.15, 1.1, 1.75], vertical_alignment="center")
         b1.markdown('<div class="brand"><div class="brand-mark"></div>Spin-out Scout</div>', unsafe_allow_html=True)
-        b2.page_link("main.py", label="Explore", icon=":material/travel_explore:", disabled=active == "explore")
+        b2.page_link("main.py", label="Shortlist", icon=":material/travel_explore:", disabled=active == "explore")
         b3.page_link("pages/label.py", label="Label data", icon=":material/fact_check:", disabled=active == "label")
         b4.segmented_control("Theme", ["Light", "Dark"], key="theme_choice", label_visibility="collapsed",
                              format_func=lambda t: ":material/light_mode:" if t == "Light" else ":material/dark_mode:")

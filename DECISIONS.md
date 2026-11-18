@@ -4,6 +4,35 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-11-18: Analyst-first layout
+
+### D34. Redesign the main page around an analyst's questions, not a landing page
+- **Feedback from Jun:** the landing page felt cluttered and bombarded with information; it was hard to tell what was where. It has to be understandable for VC analysts.
+- **Diagnosis:**
+  - A marketing-style hero and big tiles pushed the work below the fold.
+  - Internal jargon was everywhere: "seed list", "AI-tagged", "T1/T2", "stated/inferred".
+  - Sorting by EU funding put consultancies at the top.
+  - Cards didn't say what a company does.
+  - The profile was one long scroll.
+  - Filters were scattered.
+- **New structure:**
+  - **Title and status strip** in plain words: tracked · checked by AI · shortlisted · not yet checked · rejected.
+  - **"How to read this" panel** explaining sources, verdicts and tiers in one place.
+  - **Left filter panel:**
+    - **Show:** Shortlisted / Unclear / Not yet checked / Rejected / All, each with its count. The default is the first non-empty group, in that order, so rejected companies are hidden by default.
+    - **Country** and **Signals:** EIC winner, and newcomer (first EU project 2020+).
+    - **Sort.** "Recommended" orders by verdict, then EIC winners, then newer companies.
+    - **Advanced** (seed-list rules) at the bottom.
+  - **List rows** show the one-line "what they do" (or "not yet checked"), the city, EU funding, years in EU research and the verdict.
+  - **Company panel with three tabs:**
+    - **Summary:** verdicts, what they do, a key-facts grid, and a short EU-records summary.
+    - **Why:** the AI's reasons with quotes and the integrity line.
+    - **Sources:** web pages read, and the EU records.
+- **One plain verdict per company:** Shortlisted (startup AND AI core), Rejected (at least one clear "no"), Unclear, Not yet checked.
+- **Known gap:** "Shortlisted" stays empty until the 72-company check runs (~$2.25, needs Jun's OK). The page then defaults to "Unclear", honestly showing where the AI is unsure.
+
+---
+
 ## 2026-11-17: Hand labels
 
 ### D33. Hand labels stay human; the minimum is 15 companies and 20 audit rows; a labelling page makes it quicker
