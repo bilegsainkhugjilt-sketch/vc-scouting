@@ -4,6 +4,24 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-11-24: Landing page
+
+### D37. A static landing page, built from the database, in the monochrome studio style
+- **What:** `site/index.html`, the "front door" a CV or LinkedIn link opens:
+  - a black first screen with a giant "scoured." wordmark (the full stop is the one blue accent)
+  - the problem in one sentence
+  - the funnel 3,825 → 342 → 92 → **12**, plus "470 of 471 AI statements passed the source check"
+  - the 12 shortlisted startups as a two-column grid of tiles, in place of photos
+  - "how it works" (Read, Judge, Prove), and one floating "Open the tool" card
+  - The style comes from unanim.studio (black, white and grey, lots of space, big type), with our free Geist font instead of their paid "Saans".
+- **Why a separate static page, not a Streamlit page:**
+  - Free Streamlit hosting puts apps to sleep, and a recruiter's first click would hit a "wake this app up" screen. A static page loads instantly from any free host (GitHub Pages, Netlify, Cloudflare Pages).
+  - Streamlit can't do full-width layouts and type animation well.
+  - It separates marketing (first impression, 10 seconds) from product (the analyst tool, which stays clear and dense).
+- **Why generated, not hand-written:** every number and company comes from the database when `python -m spinout_scout.site` runs, after the quality gate passes, so the page can't drift from the data or show made-up figures. Company names take their real spelling from the company's own pages ("EnliteAI", "ki:elements") instead of CORDIS's capitals (`brand_name` in `present.py`).
+- **Honesty on the page:** the descriptions are labelled as AI summaries of each company's own website (linked on every tile), the backtest is marked "in progress", and the page says "a first screen, not an investment recommendation".
+- **Not decided yet:** whether the tool itself goes monochrome to match (it keeps its blue accent and analyst-first layout for now).
+
 ## 2026-11-24: New name
 
 ### D36. The project is renamed "scoured." (was "Spin-out Scout")

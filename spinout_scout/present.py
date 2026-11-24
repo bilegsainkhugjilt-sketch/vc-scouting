@@ -3,6 +3,7 @@
 Kept separate from the Streamlit page so they can be tested on their own.
 """
 import re
+from collections import Counter
 
 # Legal forms and particles that have a fixed spelling when we fix ALL-CAPS names
 _FIXED = {"GMBH": "GmbH", "MBH": "mbH", "AG": "AG", "SA": "SA", "SARL": "Sàrl", "SE": "SE", "KG": "KG",
@@ -31,6 +32,28 @@ def pretty_name(raw: str | None) -> str:
             # Capitalise each part of hyphenated or dotted words: 'FORSCHUNGS-' -> 'Forschungs-'
             words.append(re.sub(r"[A-Za-zÀ-ÿ]+", lambda m: m.group(0).capitalize(), word.lower()))
     return " ".join(words)
+
+
+_LEGAL_TAIL = re.compile(r"\s+(GmbH|mbH|AG|SA|Sàrl|SE|KG|UG|OG|Co\.KG|e\.V\.)(\s.*)?$")
+
+
+def brand_name(raw: str | None, *texts: str | None) -> str:
+    """'ENLITEAI GMBH' + its homepage title 'FLEX by EnliteAI Energy' -> 'EnliteAI'.
+
+    CORDIS stores many names in capitals, so 'ENLITEAI' alone would become 'Enliteai'. The company's
+    own texts (page titles, description) show how it writes its name: we take the most frequent
+    spelling found there that isn't ALL CAPS. Web addresses ('simscale.com') don't count.
+    """
+    short = _LEGAL_TAIL.sub("", pretty_name(raw))
+    if not short:
+        return ""
+    words = r"[\s:\-]?".join(re.escape(w) for w in short.split())
+    pattern = re.compile(rf"(?<![\w./@]){words}(?![\w]|\.\w)", re.IGNORECASE)
+    seen = Counter(m.group(0) for t in texts if t for m in pattern.finditer(t))
+    for spelling, _ in seen.most_common():
+        if spelling != spelling.upper():
+            return spelling
+    return short
 
 
 def fmt_eur(amount: float | None) -> str:

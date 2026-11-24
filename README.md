@@ -60,6 +60,14 @@ Data quality (runs automatically after every pipeline step; stops on a failed th
 
 Hand labels (golden set and audit) are entered on the app's **Label data** page (top bar).
 
+Landing page (the "front door": one static page in `site/`, built from the database, so re-run it after a new check):
+
+```bash
+.venv\Scripts\python.exe -m spinout_scout.site                                  # "Open the tool" -> localhost:8501
+.venv\Scripts\python.exe -m spinout_scout.site --tool-url https://<hosted-app>   # for the public version
+.venv\Scripts\python.exe -m http.server 8600 --directory site                   # preview at http://localhost:8600
+```
+
 Run the tests with `.venv\Scripts\python.exe -m pytest`.
 Check that your keys are set and working (prints no secrets) with `.venv\Scripts\python.exe scripts\check_keys.py`.
 

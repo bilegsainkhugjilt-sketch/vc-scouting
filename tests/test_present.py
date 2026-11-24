@@ -1,5 +1,16 @@
 """Tests for the presentation helpers (name casing, money, footnotes, memo sentences)."""
-from spinout_scout.present import cite, fmt_eur, memo_lede, pretty_fact, pretty_name
+from spinout_scout.present import brand_name, cite, fmt_eur, memo_lede, pretty_fact, pretty_name
+
+
+def test_brand_name_drops_legal_form_and_borrows_spelling_from_description():
+    assert brand_name("QUANTPI GMBH", "QuantPi sells a software platform.") == "QuantPi"
+    assert brand_name("ENLITEAI GMBH", "Vienna company", "FLEX by EnliteAI Energy") == "EnliteAI"
+    assert brand_name("KI ELEMENTS GMBH", "ki:elements builds speech biomarkers.") == "ki:elements"
+    # a web address or an ALL-CAPS logo text is not a spelling
+    assert brand_name("SIMSCALE GMBH", "Visit simscale.com", "SIMSCALE", "SimScale sells simulation.") == "SimScale"
+    assert brand_name("APHERIS AI GMBH", "APHERIS Foundry") == "Apheris AI"
+    assert brand_name("Swisens AG") == "Swisens"
+    assert brand_name("ENLITEAI GMBH") == "Enliteai"
 
 
 def test_pretty_fact_fixes_university_names_only():
