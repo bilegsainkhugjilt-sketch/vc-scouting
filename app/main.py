@@ -1,4 +1,4 @@
-"""Spin-out Scout: Streamlit web app (futuristic colour-block design, light or dark theme).
+"""scoured.: Streamlit web app (futuristic colour-block design, light or dark theme).
 
 Run from the project folder:
     .venv\\Scripts\\python.exe -m streamlit run app/main.py
@@ -30,7 +30,7 @@ CLAIM_ORDER = {"eic_accelerator": 0, "eu_grant": 1, "university_partner": 2}
 CLAIM_HEADINGS = {"eic_accelerator": "EIC Accelerator", "eu_grant": "EU research grants",
                   "university_partner": "University partners"}
 
-st.set_page_config(page_title="Spin-out Scout", page_icon="🔭", layout="wide")
+st.set_page_config(page_title="scoured. · Every startup scoured, every claim sourced", page_icon="🔭", layout="wide")
 
 # ---------------------------------------------------------------- styling
 theme = apply_theme()
@@ -389,6 +389,6 @@ if reports:
                 f"{esc(reports[-1].stem.removeprefix('data_quality_'))} (reports/{esc(reports[-1].name)})</div>",
                 unsafe_allow_html=True)
 st.markdown("<div class='footer'>Source: CORDIS, © European Union, CC BY 4.0 (cordis.europa.eu). "
-            "Filtered, merged and annotated by Spin-out Scout. Company-level data only. "
+            "Filtered, merged and annotated by scoured. Company-level data only. "
             "Type: Geist by Vercel, SIL Open Font License.</div>",
             unsafe_allow_html=True)

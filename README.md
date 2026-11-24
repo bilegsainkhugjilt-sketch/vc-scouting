@@ -1,4 +1,6 @@
-# Spin-out Scout
+# scoured.
+
+*Every startup scoured. Every claim sourced.*
 
 **Thesis in, explained shortlist out.** An AI tool that helps VC analysts find research-backed AI startups and university spin-outs in Europe (DACH first) that fit an investment thesis. It shows *why* each company matched and links every fact to an official source.
 
@@ -10,7 +12,7 @@
 - The earliest public traces of a spin-out are usually EU research grants and patent filings. Those sit in official databases (CORDIS, the European Patent Office) that are hard to search and never tied to a fund's thesis.
 - Commercial platforms cover this partly, cost thousands per seat, and score companies as a black box.
 
-Spin-out Scout does one analyst job end to end: **thesis → shortlist → first-screen memo**. It is transparent at every step: each score is broken down by criterion, and each claim cites its source.
+scoured. does one analyst job end to end: **thesis → shortlist → first-screen memo**. It is transparent at every step: each score is broken down by criterion, and each claim cites its source.
 
 ## How it works (planned)
 

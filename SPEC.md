@@ -1,4 +1,6 @@
-# SPEC: Spin-out Scout
+# SPEC: scoured.
+
+> Formerly "Spin-out Scout" (renamed 2026-11-24, D36). Tagline: *Every startup scoured. Every claim sourced.*
 
 > Status: **draft v3, 2026-11-17** (adds the data-quality layer and backtest-lite; scope DACH). Database, app and startup check built; ranking, quality layer and backtest to come. Items marked **[OPEN]** still need a decision.
 

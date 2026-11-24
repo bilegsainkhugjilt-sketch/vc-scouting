@@ -211,7 +211,8 @@ def topbar(active: str) -> None:
     """Brand, page links, light/dark switch and the 'thesis search' teaser."""
     with st.container(key="topbar"):
         b1, b2, b3, b4, b5 = st.columns([2.0, 1.0, 1.15, 1.1, 1.75], vertical_alignment="center")
-        b1.markdown('<div class="brand"><div class="brand-mark"></div>Spin-out Scout</div>', unsafe_allow_html=True)
+        b1.markdown('<div class="brand"><div class="brand-mark"></div>'
+                    '<span>scoured<span style="color:var(--blue)">.</span></span></div>', unsafe_allow_html=True)
         b2.page_link("main.py", label="Shortlist", icon=":material/travel_explore:", disabled=active == "explore")
         b3.page_link("pages/label.py", label="Label data", icon=":material/fact_check:", disabled=active == "label")
         b4.segmented_control("Theme", ["Light", "Dark"], key="theme_choice", label_visibility="collapsed",

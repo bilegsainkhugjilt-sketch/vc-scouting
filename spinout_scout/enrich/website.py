@@ -23,7 +23,7 @@ import httpx
 from spinout_scout.db import DEFAULT_DB, connect
 from spinout_scout.quality.report import enforce
 
-USER_AGENT = "SpinoutScout/0.1 (student research prototype; respects robots.txt)"
+USER_AGENT = "scoured/0.1 (student research prototype; respects robots.txt)"
 MAX_CHARS = 6000          # text kept per page
 DELAY_SECONDS = 1.5       # pause between two requests to the same site
 ABOUT_WORDS = ("about", "über", "ueber", "unternehmen", "company", "who-we-are", "wer-wir-sind", "mission",

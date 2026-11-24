@@ -1,4 +1,4 @@
-"""Spin-out Scout: thesis -> explained shortlist -> cited first-screen memo.
+"""scoured. (package name kept as spinout_scout): thesis -> explained shortlist -> cited first-screen memo.
 
 Pipeline (one subpackage per step):
     ingest   -> load seed lists (Deep Tech Finder, CORDIS, EIC) into SQLite      (week 2)

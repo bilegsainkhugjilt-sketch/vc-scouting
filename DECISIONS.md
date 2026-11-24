@@ -4,6 +4,24 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-11-24: New name
+
+### D36. The project is renamed "scoured." (was "Spin-out Scout")
+- **Why rename:** "Spin-out Scout" was long, and "scout" is the most crowded word in VC tooling.
+- **Tagline:** *Every startup scoured. Every claim sourced.* "Scoured" is an anagram of "sourced", so the name carries the tool's main difference from Harmonic, Specter and the rest: every claim links to its source.
+- **Alternatives checked by web search (2026-11-24):**
+  - *Sourcery*: taken by an AI code-review startup.
+  - *Scour* / *scour.ai*: crowded (a US data-search company, Scour AI, the old Scour.com, a Munich startup).
+  - *scour.vc*: one letter from Scout VC (an Austin seed fund), and ".vc" makes it sound like a fund.
+  - *Scout Up*: too close to ScoutAI, which sells "AI-powered startup discovery" to investors, the same pitch as ours.
+  - *ScourUp*: free, but "scour up" isn't a natural phrase and gets misheard. Second choice.
+  - *scoured.*: no conflict found. **Chosen.**
+- **Written lowercase with a full stop:** "scoured." The full stop is blue in the app, the same colour as the logo square.
+- **What changed:** the app's top bar, browser-tab titles and texts, the website reader's user agent (`scoured/0.1`), README, SPEC.
+- **What didn't change:** the Python package is still called `spinout_scout`, and the database is still `spinout_scout.db`. Users never see these, and renaming them would touch every import for no benefit. The GitHub repo stays `vc-scouting` for now; it can be renamed before it goes public (GitHub redirects the old address).
+
+---
+
 ## 2026-11-18: The 72-company check
 
 ### D35. Checking the newcomers works: 12 shortlisted, 99.8% of statements verified

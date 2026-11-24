@@ -18,7 +18,7 @@ from spinout_scout.quality.labels import (AUDIT_MIN, GOLDEN, GOLDEN_MIN, audit_d
                                           check_golden, golden_done, latest_audit, load, save_row)
 from ui import apply_theme, esc, topbar  # noqa: E402
 
-st.set_page_config(page_title="Label data · Spin-out Scout", page_icon="🔭", layout="wide")
+st.set_page_config(page_title="Label data · scoured.", page_icon="🔭", layout="wide")
 apply_theme()
 topbar("label")
 
@@ -149,7 +149,7 @@ with tab_golden:
         st.markdown("<div class='hint'><b>Your job:</b> judge the company yourself, like an analyst. Good places to "
                     "look: its homepage, the <b>Impressum</b> (legal page, linked at the bottom of German sites: "
                     "often shows founding details and owners), the about page, and the EU record. "
-                    "<b>Don't look it up in Spin-out Scout first</b>: your answer must stay independent.</div>",
+                    "<b>Don't look it up in scoured. first</b>: your answer must stay independent.</div>",
                     unsafe_allow_html=True)
         i = nav(golden_rows, golden_done, "g_idx", lambda r: pretty_name(r["company"]))
         r = golden_rows[i]

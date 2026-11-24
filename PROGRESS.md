@@ -36,6 +36,8 @@
   - Automated checks with stop thresholds in every pipeline, including before paid runs.
   - First report **PASS**: `reports/data_quality_2026-11-17.md`. 33 tests passing.
 - [x] **Analyst-first redesign of the main page** (2026-11-18, D34): status strip, plain-word filter panel, rows with one-line descriptions, Summary / Why / Sources tabs, and a "How to read this" panel.
+- [x] **Renamed to "scoured."** (2026-11-24, D36). Tagline: *Every startup scoured. Every claim sourced.* The internal package name stays `spinout_scout`.
+- [ ] Optional, before going public: rename the GitHub repo `vc-scouting` → `scoured`.
 - [ ] **Jun: hand labels on the "Label data" page** (top bar of the app; D33). Do the **audit first** (at least 20 of 30 statements, ~20–30 min), then the **golden set** (at least 15 of 25 companies, ~45–60 min). Label companies *before* looking at their AI verdicts. Everything saves into `reports/audit_2026-11-17.csv` and `golden/golden_set.csv`.
 - [x] **72-company check done** (2026-11-18, D35): $2.63; **12 shortlisted**, 15 unclear, 45 rejected; quote pass rate 99.8% (470/471). Quality report PASS.
 - [ ] Later: Claude web search pilot for the 54 companies still without a website (5 companies first, to measure cost).
@@ -70,4 +72,4 @@
 - Before going public, re-read DECISIONS/PROGRESS for anything too personal (e.g. job-search details).
 - Commits use Jun's GitHub noreply email (set only for this repo).
 - `CLAUDE.md` is git-ignored on purpose (CV details).
-- Plain-English log of day 1: "Spin-out Scout: Day 1 explained" (private Claude Doc): https://claude.ai/artifact/FPLTZgYaBWqkJRGvYsdotV
+- Plain-English log of day 1: "Spin-out Scout: Day 1 explained", written before the rename to scoured. (private Claude Doc): https://claude.ai/artifact/FPLTZgYaBWqkJRGvYsdotV
