@@ -4,6 +4,21 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-11-25: Plain-first tool
+
+### D40. The screen shows answers; the AI's work stays in the background
+- **Problem (Jun's feedback):** the tool still felt cluttered: "a VC trying it out won't go out of their way to make sense of it". It asked visitors to learn our vocabulary first: T1/T2 tiers, stated vs inferred, verdict chips, a five-part filter panel, a status strip and three tabs.
+- **New layout:**
+  - one headline ("12 AI startups worth a first call") and one sentence on where they come from
+  - one filter row: search (company *or* topic, e.g. "drug discovery"), country, and Show (Shortlist / Unclear / Not a fit / Not checked yet / All 342)
+  - a list where each company is its name, one sentence and its city
+  - a company panel: what it does, "Why it's on the list" as up to 3 ticks (each with a source link), and 3 key numbers
+  - everything else (all reasons with quotes, stated/inferred, source tiers, EU records) behind one "How we checked this" link
+- **Type:** one font (Geist) in normal capitalisation; the typewriter font (Geist Mono) only for numbers; bigger body text.
+- **Nothing new is claimed:** the ticks are built (`why_items` in `present.py`) only from parts of the AI answer that passed verification (founding year, spin-out parent, first reason) and from EU records (EIC win, university partner). Rejected companies get "Why it's not on the list" with ✕, unclear ones a "?".
+- **Removed from the main view:** the EIC/newcomer checkboxes, the sort menu and the "Advanced" seed-list switches. The list is always sorted shortlist first, then EIC winners and the newest companies.
+- **Next, needs Jun's OK (paid):** the list's one-liners are the first sentence of the AI description, and some are still long. A small AI run could rewrite each verified description as a ~10-word line; it rewords only, with no new facts.
+
 ## 2026-11-25: Logo
 
 ### D39. Two logos from one font: the "scoured." wordmark and the "s." icon

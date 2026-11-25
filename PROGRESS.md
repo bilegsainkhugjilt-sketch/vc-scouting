@@ -41,6 +41,8 @@
 - [x] **Tool goes monochrome** (2026-11-25, D38), matching the landing page; real company spellings in the tool ("QuantPi GmbH"). 41 tests passing.
 - [x] Tool and landing page linked both ways (brand in the top bar → landing page; "Open the tool" → app).
 - [x] **Logo** (2026-11-25, D39): "scoured." wordmark plus the "s." icon (browser tabs, avatar, clickable top-bar logo → landing page). Files in `brand/`; `brand/s-mark-512.png` is ready as a LinkedIn/GitHub avatar.
+- [x] **Plain-first tool** (2026-11-25, D40): one headline, one filter row, one-sentence list, "Why it's on the list" with source links, details behind "How we checked this". 45 tests passing.
+- [ ] Optional (paid, needs Jun's OK): ~10-word one-liners for the list, rewritten from the verified descriptions. Free token count first.
 - [ ] Launch week: host `site/` for free (GitHub Pages once the repo is public, or Netlify/Cloudflare Pages) and rebuild it with `--tool-url` pointing to the hosted app; set `SCOURED_LANDING_URL` for the app.
 - [ ] Optional, before going public: rename the GitHub repo `vc-scouting` → `scoured`.
 - [ ] **Jun: hand labels on the "Label data" page** (top bar of the app; D33). Do the **audit first** (at least 20 of 30 statements, ~20–30 min), then the **golden set** (at least 15 of 25 companies, ~45–60 min). Label companies *before* looking at their AI verdicts. Everything saves into `reports/audit_2026-11-17.csv` and `golden/golden_set.csv`.

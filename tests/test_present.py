@@ -68,3 +68,51 @@ def test_memo_lede_every_sentence_has_footnotes():
     assert lede[0][0] == "Codasip GmbH has taken part in 2 EU-funded research projects since 2019."
     assert "RISCV (2022–2025)" in lede[1][0]
     assert "Technische Universitaet Dresden" in lede[2][0]
+
+
+def test_first_sentence_drops_brackets_and_keeps_one_sentence():
+    from spinout_scout.present import first_sentence
+    assert first_sentence("QuantPi sells a platform that tests AI systems (LLMs, RAG) before deployment. "
+                          "It reports risk.") == "QuantPi sells a platform that tests AI systems before deployment."
+    assert first_sentence("Builds e.g. sensors for 3.5 GHz radios") == "Builds e.g. sensors for 3.5 GHz radios"
+    assert first_sentence(None) == ""
+    assert first_sentence(float("nan")) == ""
+
+
+def test_short_org():
+    from spinout_scout.present import short_org
+    assert short_org("CISPA - Helmholtz Center for Information Security and Saarland University") == "CISPA"
+    assert short_org("German Research Center for Artificial Intelligence (DFKI)") == "DFKI"
+    assert short_org("Charité Berlin") == "Charité Berlin"
+
+
+RES = {
+    "is_startup": "yes", "ai_core": "yes", "founded_year": "2020", "founded_sources": ["W2"],
+    "spinout_of": "CISPA - Helmholtz Center", "spinout_sources": ["W2"],
+    "startup_reasons": [{"text": "Young company.", "sources": ["W2"]}],
+    "ai_reasons": [{"text": "The core product is an AI testing engine (for LLMs). Built on research.", "sources": ["W1"]}],
+    "source_map": {"W1": {"url": "https://a.example/"}, "W2": {"url": "https://a.example/about"}},
+}
+FACTS = [{"claim_type": "eic_accelerator", "value": "EIC", "source_url": "https://cordis.example/1"},
+         {"claim_type": "university_partner", "value": "Worked with SAARLAND UNIVERSITY on an EU research project.",
+          "source_url": "https://cordis.example/2"}]
+
+
+def test_why_items_for_a_shortlisted_company_cite_every_item():
+    from spinout_scout.present import why_items
+    heading, items = why_items(RES, FACTS, eic=True)
+    assert heading == "Why it's on the list"
+    assert [i["text"] for i in items] == ["A real startup: founded 2020, spun out of CISPA",
+                                          "AI is the product: the core product is an AI testing engine",
+                                          "Won the EU's top startup programme (EIC Accelerator)"]
+    assert all(i["url"] for i in items)
+    _, items = why_items(RES, FACTS, eic=False)
+    assert items[-1]["text"] == "Does EU research with Saarland University"
+
+
+def test_why_items_for_a_rejected_company_show_the_no():
+    from spinout_scout.present import why_items
+    res = dict(RES, ai_core="no", ai_reasons=[{"text": "It sells cryogenic coolers.", "sources": ["W1"]}])
+    heading, items = why_items(res, FACTS, eic=False)
+    assert heading == "Why it's not on the list"
+    assert items == [{"mark": "✕", "text": "AI isn't the product: it sells cryogenic coolers", "url": "https://a.example/"}]

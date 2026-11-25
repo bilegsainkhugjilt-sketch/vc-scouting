@@ -137,3 +137,74 @@ def memo_lede(name: str, facts: list[dict]) -> list[tuple[str, str]]:
         out.append((f"It has worked with {len(unis)} {plural} on EU research{including}.",
                     cite([f["n"] for f in unis])))
     return out
+
+
+# ---------------------------------------------------------------- plain-language view (D40)
+def first_sentence(text: str | None) -> str:
+    """The list's one-liner: the first sentence of the AI's (verified) description, without brackets.
+    'QuantPi sells a platform that tests AI systems (LLMs, RAG) before deployment. It reports ...'
+    -> 'QuantPi sells a platform that tests AI systems before deployment.'"""
+    text = text if isinstance(text, str) else ""  # pandas passes missing text as NaN
+    text = re.sub(r"\s*\([^)]*\)", "", text.strip())
+    m = re.match(r"(.+?[.!?])(?=\s+[A-Z]|$)", text)
+    return (m.group(1) if m else text).strip()
+
+
+def short_org(name: str | None, limit: int = 40) -> str:
+    """'CISPA - Helmholtz Center for Information Security and Saarland University' -> 'CISPA';
+    'German Research Center for Artificial Intelligence (DFKI)' -> 'DFKI'."""
+    name = (name or "").strip()
+    acronym = re.search(r"\(([A-Z]{2,})\)", name)
+    if acronym:
+        return acronym.group(1)
+    name = re.split(r"\s+[-–]\s+|,|;", name)[0].strip()
+    return name if len(name) <= limit else name[:limit].rsplit(" ", 1)[0] + "…"
+
+
+def _lower_first(text: str) -> str:
+    text = first_sentence(text).rstrip(".")
+    return text[:1].lower() + text[1:] if text[:2] != text[:2].upper() else text
+
+
+def why_items(res: dict, facts: list[dict], eic: bool) -> tuple[str, list[dict]]:
+    """The panel's plain answer: a heading and 1-3 short items, each with a source link.
+
+    Built only from parts of the AI answer that passed verification and from EU records,
+    so it adds no new claims. Items: {'mark': '✓' | '✕' | '?', 'text': ..., 'url': ...}."""
+    smap = res.get("source_map", {})
+
+    def url(ids):
+        return next((smap[i]["url"] for i in ids or [] if i in smap), "")
+
+    def first(reasons, prefix, mark):
+        r = (reasons or [None])[0]
+        return [{"mark": mark, "text": f"{prefix}{_lower_first(r['text'])}", "url": url(r["sources"])}] if r else []
+
+    s, a = res.get("is_startup"), res.get("ai_core")
+    if s == "yes" and a == "yes":
+        items = []
+        year = res.get("founded_year") if res.get("founded_year") not in (None, "", "unknown") else ""
+        parent = res.get("spinout_of") or ""
+        if year or parent:
+            parts = ([f"founded {year}"] if year else []) + ([f"spun out of {short_org(parent)}"] if parent else [])
+            items.append({"mark": "✓", "text": "A real startup: " + ", ".join(parts),
+                          "url": url(res.get("founded_sources") if year else res.get("spinout_sources"))})
+        else:
+            items += first(res.get("startup_reasons"), "A real startup: ", "✓")
+        items += first(res.get("ai_reasons"), "AI is the product: ", "✓")
+        eic_fact = next((f for f in facts if f["claim_type"] == "eic_accelerator"), None)
+        uni_fact = next((f for f in facts if f["claim_type"] == "university_partner"), None)
+        if eic and eic_fact:
+            items.append({"mark": "✓", "text": "Won the EU's top startup programme (EIC Accelerator)",
+                          "url": eic_fact["source_url"]})
+        elif uni_fact and (m := _UNI_RE.search(uni_fact["value"])):
+            items.append({"mark": "✓", "text": f"Does EU research with {short_org(pretty_name(m.group(1)))}",
+                          "url": uni_fact["source_url"]})
+        return "Why it's on the list", items
+    if "no" in (s, a):
+        items = (first(res.get("startup_reasons"), "Not a startup: ", "✕") if s == "no" else []) + \
+                (first(res.get("ai_reasons"), "AI isn't the product: ", "✕") if a == "no" else [])
+        return "Why it's not on the list", items
+    items = (first(res.get("startup_reasons"), "", "?") if s == "unclear" else []) + \
+            (first(res.get("ai_reasons"), "", "?") if a == "unclear" else [])
+    return "Not clear yet: the sources don't settle it", items
