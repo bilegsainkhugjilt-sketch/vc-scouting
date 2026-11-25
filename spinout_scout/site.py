@@ -82,7 +82,7 @@ def _tile(i: int, c: dict) -> str:
     site = (f"<a class='tile-link' href='{e(c['site'])}' target='_blank' rel='noopener'>"
             f"Website ↗</a>") if c["site"] else ""
     return f"""
-      <article class="tile {'tile-dark' if dark else 'tile-light'}">
+      <article class="tile {'tile-dark' if dark else 'tile-light'} reveal" style="--d:{col * 120}ms">
         <div class="tile-top"><div class="tags">{tags}</div>{site}</div>
         <div>
           <h3>{e(c['name'])}</h3>
@@ -105,6 +105,7 @@ def render(data: dict, tool_url: str) -> str:
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>document.documentElement.classList.add("js")</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>scoured. · Every startup scoured. Every claim sourced.</title>
 <meta name="description" content="Research-backed AI startups in Germany, Austria and Switzerland, found in EU grant data before they raise. Every claim links to its source.">
@@ -203,6 +204,14 @@ def render(data: dict, tool_url: str) -> str:
             grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pad); }}
   footer .small a {{ color: #d8d8d8; }}
 
+  /* ---------- scroll reveal (D43): sections rise softly into view; no JS or reduced motion = shown at once */
+  .js .reveal {{ opacity: 0; transform: translateY(22px);
+                 transition: opacity .9s cubic-bezier(.2,.8,.2,1) var(--d, 0ms), transform .9s cubic-bezier(.2,.8,.2,1) var(--d, 0ms); }}
+  .js .reveal.in {{ opacity: 1; transform: none; }}
+  .js .tile.reveal.in {{ transition: opacity .9s cubic-bezier(.2,.8,.2,1) var(--d, 0ms), transform .3s ease; }}
+  .js .tile.reveal.in:hover {{ transform: translateY(-4px); }}
+  a, .cta {{ transition: background .25s ease, color .25s ease, opacity .25s ease; }}
+
   @media (max-width: 820px) {{
     .hero {{ min-height: 82svh; padding-bottom: 96px; }}  /* keep the wordmark clear of the floating button */
     .hero-top {{ grid-template-columns: 1fr 1fr; }}
@@ -220,7 +229,8 @@ def render(data: dict, tool_url: str) -> str:
     .grid .tile:nth-child(even) {{ background: var(--grey); color: var(--ink); }}
     .tile {{ min-height: 260px; }}
   }}
-  @media (prefers-reduced-motion: reduce) {{ .wordmark span {{ animation: none; }} html {{ scroll-behavior: auto; }} }}
+  @media (prefers-reduced-motion: reduce) {{ .wordmark span {{ animation: none; }} html {{ scroll-behavior: auto; }}
+    .js .reveal {{ opacity: 1; transform: none; transition: none; }} }}
 </style>
 </head>
 <body>
@@ -244,7 +254,7 @@ def render(data: dict, tool_url: str) -> str:
 </header>
 
 <main class="paper">
-  <section class="why">
+  <section class="why reveal">
     <div class="label">. Why</div>
     <div>
       <p class="statement">The first trace of a deep-tech startup is rarely a funding round. It is a research grant, years earlier.</p>
@@ -257,17 +267,17 @@ def render(data: dict, tool_url: str) -> str:
     </div>
   </section>
 
-  <section class="funnel" aria-label="From all companies to the shortlist">
+  <section class="funnel reveal" aria-label="From all companies to the shortlist">
     <div><div class="num">{n['dach']:,}</div><p>small private companies in DACH that took part in EU research</p></div>
     <div><div class="num">{n['seed']:,}</div><p>worked with a university on AI topics, active since 2021</p></div>
     <div><div class="num">{n['checked']:,}</div><p>checked by the AI analyst so far</p></div>
     <div><div class="num blue">{n['shortlisted']:,}</div><p>shortlisted: a real startup, with AI at the core</p></div>
   </section>
-  <div class="proof"><b>{n['verified']:,} of {n['statements']:,}</b> AI statements passed the source check ({rate}).
+  <div class="proof reveal"><b>{n['verified']:,} of {n['statements']:,}</b> AI statements passed the source check ({rate}).
     The rest were withheld, not shown.</div>
 
   <section id="shortlist">
-    <div class="grid-head">
+    <div class="grid-head reveal">
       <h2>The shortlist</h2>
       <a class="label" href="{tool}">Open all {n['seed']:,} in the tool ↗</a>
     </div>
@@ -279,7 +289,7 @@ def render(data: dict, tool_url: str) -> str:
   </section>
 </main>
 
-<section class="how">
+<section class="how reveal">
   <div class="label">. How it works</div>
   <div><span class="label">01</span><h4>Read</h4>
     <p>Official EU research records (CORDIS) and each company's own website, following every site's robots.txt rules.</p></div>
@@ -299,6 +309,16 @@ def render(data: dict, tool_url: str) -> str:
   const el = document.getElementById("clock");
   const tick = () => el.textContent = new Date().toLocaleTimeString("de-DE", {{ timeZone: "Europe/Berlin" }});
   tick(); setInterval(tick, 1000);
+  // reveal sections as they scroll into view (once each)
+  const items = document.querySelectorAll(".reveal");
+  if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) {{
+    items.forEach(el => el.classList.add("in"));
+  }} else {{
+    const io = new IntersectionObserver(entries => entries.forEach(e => {{
+      if (e.isIntersecting) {{ e.target.classList.add("in"); io.unobserve(e.target); }}
+    }}), {{ rootMargin: "0px 0px -8% 0px" }});
+    items.forEach(el => io.observe(el));
+  }}
 </script>
 </body>
 </html>

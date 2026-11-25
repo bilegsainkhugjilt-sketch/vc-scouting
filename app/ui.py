@@ -223,6 +223,29 @@ def apply_theme() -> str:
       .basis-inferred { border: 1px dashed var(--hover); color: var(--muted); }
       .quote-inline { font-size: 0.85rem; font-style: italic; color: var(--muted); }
       .check-foot { font-size: 0.78rem; color: var(--muted); margin-top: 1.1rem; line-height: 1.5; }
+
+      /* ---------- smoothness (D43) ----------
+         1. While a page redraws, Streamlit fades the old content to ~33% ("stale") and pops the new content
+            in: that looked like a glitch. Keep everything fully visible until it is replaced. */
+      [data-stale="true"], [data-stale="true"] * { opacity: 1 !important; transition: none !important; }
+      /* 2. No flickering "Running..." indicator or coloured line at the top. */
+      [data-testid="stStatusWidget"], [data-testid="stDecoration"] { display: none !important; }
+      /* 3. A page that opens fades in softly instead of snapping into place. */
+      @keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+      [data-testid="stMainBlockContainer"] { animation: page-in .45s cubic-bezier(.2, .8, .2, 1) both; }
+      /* 4. Everything you hover or click changes gently, not instantly. */
+      [class*="st-key-card-"], [class*="st-key-card-"] button, [class*="st-key-card-"] p, .card-desc, .card-meta,
+      [data-testid="stPageLink"] a, [data-testid="stPageLink"] a *, .stButton > button, .src, .why a, .topbar-cta,
+      [data-baseweb="input"], [data-baseweb="select"] > div, [data-testid="stExpander"] summary, .brand-logo {
+          transition: background-color .25s ease, border-color .25s ease, color .25s ease, opacity .25s ease,
+                      transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s ease !important; }
+      [class*="st-key-card-"]:hover { transform: translateY(-1px); }
+      [class*="st-key-card-sel-"] { box-shadow: 0 6px 24px rgba(0, 0, 0, .08); }
+      [data-testid="stExpanderDetails"] { animation: page-in .3s ease both; }
+      html { scroll-behavior: smooth; }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+      }
     </style>
     """, unsafe_allow_html=True)
     if theme == "Dark":

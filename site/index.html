@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>document.documentElement.classList.add("js")</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>scoured. · Every startup scoured. Every claim sourced.</title>
 <meta name="description" content="Research-backed AI startups in Germany, Austria and Switzerland, found in EU grant data before they raise. Every claim links to its source.">
@@ -100,6 +101,14 @@
             grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pad); }
   footer .small a { color: #d8d8d8; }
 
+  /* ---------- scroll reveal (D43): sections rise softly into view; no JS or reduced motion = shown at once */
+  .js .reveal { opacity: 0; transform: translateY(22px);
+                 transition: opacity .9s cubic-bezier(.2,.8,.2,1) var(--d, 0ms), transform .9s cubic-bezier(.2,.8,.2,1) var(--d, 0ms); }
+  .js .reveal.in { opacity: 1; transform: none; }
+  .js .tile.reveal.in { transition: opacity .9s cubic-bezier(.2,.8,.2,1) var(--d, 0ms), transform .3s ease; }
+  .js .tile.reveal.in:hover { transform: translateY(-4px); }
+  a, .cta { transition: background .25s ease, color .25s ease, opacity .25s ease; }
+
   @media (max-width: 820px) {
     .hero { min-height: 82svh; padding-bottom: 96px; }  /* keep the wordmark clear of the floating button */
     .hero-top { grid-template-columns: 1fr 1fr; }
@@ -117,7 +126,8 @@
     .grid .tile:nth-child(even) { background: var(--grey); color: var(--ink); }
     .tile { min-height: 260px; }
   }
-  @media (prefers-reduced-motion: reduce) { .wordmark span { animation: none; } html { scroll-behavior: auto; } }
+  @media (prefers-reduced-motion: reduce) { .wordmark span { animation: none; } html { scroll-behavior: auto; }
+    .js .reveal { opacity: 1; transform: none; transition: none; } }
 </style>
 </head>
 <body>
@@ -141,7 +151,7 @@
 </header>
 
 <main class="paper">
-  <section class="why">
+  <section class="why reveal">
     <div class="label">. Why</div>
     <div>
       <p class="statement">The first trace of a deep-tech startup is rarely a funding round. It is a research grant, years earlier.</p>
@@ -154,22 +164,22 @@
     </div>
   </section>
 
-  <section class="funnel" aria-label="From all companies to the shortlist">
+  <section class="funnel reveal" aria-label="From all companies to the shortlist">
     <div><div class="num">3,825</div><p>small private companies in DACH that took part in EU research</p></div>
     <div><div class="num">342</div><p>worked with a university on AI topics, active since 2021</p></div>
     <div><div class="num">301</div><p>checked by the AI analyst so far</p></div>
     <div><div class="num blue">19</div><p>shortlisted: a real startup, with AI at the core</p></div>
   </section>
-  <div class="proof"><b>1,761 of 1,771</b> AI statements passed the source check (99.4%).
+  <div class="proof reveal"><b>1,761 of 1,771</b> AI statements passed the source check (99.4%).
     The rest were withheld, not shown.</div>
 
   <section id="shortlist">
-    <div class="grid-head">
+    <div class="grid-head reveal">
       <h2>The shortlist</h2>
       <a class="label" href="http://localhost:8501">Open all 342 in the tool ↗</a>
     </div>
     <div class="grid">
-      <article class="tile tile-dark">
+      <article class="tile tile-dark reveal" style="--d:0ms">
         <div class="tile-top"><div class="tags"><span class='tag'>EIC Accelerator winner</span><span class='tag'>EU research since 2024</span></div><a class='tile-link' href='https://www.quantpi.com/' target='_blank' rel='noopener'>Website ↗</a></div>
         <div>
           <h3>QuantPi</h3>
@@ -177,7 +187,7 @@
           <p>QuantPi sells a software platform that tests and validates enterprise AI systems (LLMs, RAG pipelines, agentic and physical AI) before and after deployment. It reports risk, safety, fairness and explainability results with statistical confidence intervals.</p>
         </div>
       </article>
-      <article class="tile tile-light">
+      <article class="tile tile-light reveal" style="--d:120ms">
         <div class="tile-top"><div class="tags"><span class='tag'>EU research since 2025</span></div><a class='tile-link' href='https://www.apheris.com/' target='_blank' rel='noopener'>Website ↗</a></div>
         <div>
           <h3>Apheris AI</h3>
@@ -185,7 +195,7 @@
           <p>Apheris runs federated data networks for drug discovery AI: it trains models (protein co-folding, ADMET, antibody developability, virtual cell) on proprietary pharma and biotech data and delivers them to run and be fine-tuned inside customers&#x27; own IT environments.</p>
         </div>
       </article>
-      <article class="tile tile-light">
+      <article class="tile tile-light reveal" style="--d:0ms">
         <div class="tile-top"><div class="tags"><span class='tag'>EU research since 2023</span></div><a class='tile-link' href='https://onlim.com/' target='_blank' rel='noopener'>Website ↗</a></div>
         <div>
           <h3>Onlim</h3>
@@ -193,7 +203,7 @@
           <p>Onlim builds an enterprise conversational AI platform: AI chatbots, voicebots and AI agents that automate customer and employee communication across phone, chat, email and WhatsApp. It is aimed at companies in the DACH region and combines knowledge graphs, RAG and LLMs, with EU hosting and GDPR compliance.</p>
         </div>
       </article>
-      <article class="tile tile-dark">
+      <article class="tile tile-dark reveal" style="--d:120ms">
         <div class="tile-top"><div class="tags"><span class='tag'>EU research since 2023</span></div><a class='tile-link' href='https://pharmai-discovery.com/' target='_blank' rel='noopener'>Website ↗</a></div>
         <div>
           <h3>PharmAI Discovery</h3>
@@ -201,7 +211,7 @@
           <p>Dresden-based AI drug discovery company. Its proprietary DiscoveryEngine platform combines interpretable AI, 3D molecular modeling and a 180-billion-compound virtual library to design small-molecule therapeutics. It then validates candidates in vitro and in vivo and aims to sell (exit) the assets at the pre-clinical stage.</p>
         </div>
       </article>
-      <article class="tile tile-dark">
+      <article class="tile tile-dark reveal" style="--d:0ms">
         <div class="tile-top"><div class="tags"><span class='tag'>EU research since 2022</span></div><a class='tile-link' href='https://www.aignostics.com/' target='_blank' rel='noopener'>Website ↗</a></div>
         <div>
           <h3>Aignostics</h3>
@@ -209,7 +219,7 @@
           <p>Aignostics builds AI-powered tissue analysis (pathology) products for biopharma, clinical pathology labs and academic researchers, including foundation model licensing, H&amp;E tissue analysis (HETA) and a visual search tool (PathoSearch).</p>
         </div>
       </article>
-      <article class="tile tile-light">
+      <article class="tile tile-light reveal" style="--d:120ms">
         <div class="tile-top"><div class="tags"><span class='tag'>EU research since 2022</span></div><a class='tile-link' href='https://beeproduced.com/' target='_blank' rel='noopener'>Website ↗</a></div>
         <div>
           <h3>bee produced</h3>
@@ -217,7 +227,7 @@
           <p>Vienna-based software company building tools for European electronics manufacturing: bee connect, an AI-supported customer portal for EMS providers (BOM cleanup, ERP matching, instant quoting); bee market, a B2B marketplace matching OEMs with PCB assemblers; and a free BOM formatter.</p>
         </div>
       </article>
-      <article class="tile tile-light">
+      <article class="tile tile-light reveal" style="--d:0ms">
         <div class="tile-top"><div class="tags"><span class='tag'>EU research since 2022</span></div><a class='tile-link' href='https://ki-elements.de/' target='_blank' rel='noopener'>Website ↗</a></div>
         <div>
           <h3>ki:elements</h3>
@@ -225,7 +235,7 @@
           <p>ki:elements builds AI-driven speech biomarkers for clinical trials in brain and nervous-system diseases (Alzheimer&#x27;s, Parkinson&#x27;s, ALS, depression, schizophrenia). Participants complete short spoken tasks by phone, app or browser, and the company&#x27;s AI pipeline returns objective biomarker scores to pharma sponsors.</p>
         </div>
       </article>
-      <article class="tile tile-dark">
+      <article class="tile tile-dark reveal" style="--d:120ms">
         <div class="tile-top"><div class="tags"><span class='tag'>EU research since 2022</span></div><a class='tile-link' href='https://www.loxo.ch/' target='_blank' rel='noopener'>Website ↗</a></div>
         <div>
           <h3>Loxo</h3>
@@ -233,7 +243,7 @@
           <p>LOXO builds the &#x27;LOXO Digital Driver&#x27;, a vehicle-agnostic SAE Level 4 autonomous driving stack for commercial urban delivery vehicles. It licenses it as SaaS or transport-as-a-service and runs deployments in Switzerland and Germany.</p>
         </div>
       </article>
-      <article class="tile tile-dark">
+      <article class="tile tile-dark reveal" style="--d:0ms">
         <div class="tile-top"><div class="tags"><span class='tag'>EU research since 2022</span></div><a class='tile-link' href='https://www.qruise.com/' target='_blank' rel='noopener'>Website ↗</a></div>
         <div>
           <h3>Qruise</h3>
@@ -241,7 +251,7 @@
           <p>Qruise sells machine-learning-driven software, including digital twins and the QruiseML product, that helps teams develop, model and optimise quantum computing, quantum sensing and magnetic resonance devices.</p>
         </div>
       </article>
-      <article class="tile tile-light">
+      <article class="tile tile-light reveal" style="--d:120ms">
         <div class="tile-top"><div class="tags"><span class='tag'>EU research since 2022</span></div><a class='tile-link' href='https://www.stratifai.com/' target='_blank' rel='noopener'>Website ↗</a></div>
         <div>
           <h3>StratifAI</h3>
@@ -249,7 +259,7 @@
           <p>Berlin-based precision oncology company building Polaris™, an AI platform that finds cancer biomarkers from histology slides, RNA sequencing and patient outcome data. Its first diagnostic, Polaris™ Breast, estimates metastatic risk in early breast cancer from digitized slides and is going through EU and US regulatory approval.</p>
         </div>
       </article>
-      <article class="tile tile-light">
+      <article class="tile tile-light reveal" style="--d:0ms">
         <div class="tile-top"><div class="tags"><span class='tag'>EU research since 2022</span></div><a class='tile-link' href='https://www.swisens.ch/de/' target='_blank' rel='noopener'>Website ↗</a></div>
         <div>
           <h3>Swisens</h3>
@@ -257,7 +267,7 @@
           <p>Swisens builds and sells instruments (SwisensPoleno Jupiter/Mars, SwisensAtomizer) and software that automatically identify airborne aerosol particles such as pollen and bioaerosols in real time, for environmental and process monitoring in industry and science.</p>
         </div>
       </article>
-      <article class="tile tile-dark">
+      <article class="tile tile-dark reveal" style="--d:120ms">
         <div class="tile-top"><div class="tags"><span class='tag'>EU research since 2021</span></div><a class='tile-link' href='https://www.simscale.com/' target='_blank' rel='noopener'>Website ↗</a></div>
         <div>
           <h3>SimScale</h3>
@@ -265,7 +275,7 @@
           <p>SimScale sells cloud-based engineering simulation software (CFD, FEA, thermal, electromagnetics) that runs in the browser. It adds AI models trained on simulation data for instant physics predictions, plus AI agents that automate simulation workflows.</p>
         </div>
       </article>
-      <article class="tile tile-dark">
+      <article class="tile tile-dark reveal" style="--d:0ms">
         <div class="tile-top"><div class="tags"><span class='tag'>EU research since 2020</span></div><a class='tile-link' href='https://www.enlite.ai/' target='_blank' rel='noopener'>Website ↗</a></div>
         <div>
           <h3>EnliteAI</h3>
@@ -273,7 +283,7 @@
           <p>Vienna company building FLEX, an AI-powered grid optimization platform for transmission and distribution system operators. It uses existing grid flexibility (taps, reactive power, batteries, heat pumps, EVs) to raise hosting capacity, cut curtailment and defer grid reinforcement, built on a digital twin and reinforcement-learning stack.</p>
         </div>
       </article>
-      <article class="tile tile-light">
+      <article class="tile tile-light reveal" style="--d:120ms">
         <div class="tile-top"><div class="tags"><span class='tag'>EU research since 2019</span></div><a class='tile-link' href='https://www.cogvis.at' target='_blank' rel='noopener'>Website ↗</a></div>
         <div>
           <h3>Cogvis Software und Consulting</h3>
@@ -281,7 +291,7 @@
           <p>Cogvis sells an AI-powered 3D infrared sensor (cogvis companion) and a configuration platform (companion connect) that monitor resident mobility 24/7 in care homes and clinics. The system detects critical situations such as imminent falls in real time, without cameras.</p>
         </div>
       </article>
-      <article class="tile tile-light">
+      <article class="tile tile-light reveal" style="--d:0ms">
         <div class="tile-top"><div class="tags"><span class='tag'>EU research since 2019</span></div><a class='tile-link' href='https://klepsydra.com/' target='_blank' rel='noopener'>Website ↗</a></div>
         <div>
           <h3>Klepsydra Technologies</h3>
@@ -289,7 +299,7 @@
           <p>Klepsydra sells patented edge AI software: an inference framework that makes AI models run faster and more efficiently on edge hardware. It has editions for space (ESA ECSS-qualified, radiation-hardened processors) and robotics (ROS2), and also targets automotive.</p>
         </div>
       </article>
-      <article class="tile tile-dark">
+      <article class="tile tile-dark reveal" style="--d:120ms">
         <div class="tile-top"><div class="tags"><span class='tag'>EU research since 2019</span></div><a class='tile-link' href='https://synthara.ai/' target='_blank' rel='noopener'>Website ↗</a></div>
         <div>
           <h3>Synthara</h3>
@@ -297,7 +307,7 @@
           <p>Synthara builds ComputeRAM, in-memory computing technology that chip makers can add to embedded chips to speed up processing and cut energy use, especially for AI workloads in wearables, robotics and smart sensors.</p>
         </div>
       </article>
-      <article class="tile tile-dark">
+      <article class="tile tile-dark reveal" style="--d:0ms">
         <div class="tile-top"><div class="tags"><span class='tag'>EU research since 2018</span></div><a class='tile-link' href='https://www.synsense.ai' target='_blank' rel='noopener'>Website ↗</a></div>
         <div>
           <h3>SynSense</h3>
@@ -305,7 +315,7 @@
           <p>SynSense designs neuromorphic (brain-inspired) chips and IP blocks for ultra-low-power, low-latency AI inference at the edge, including vision and brain-computer interface chips (Xylo, Speck, Rigi) and supporting software (Rockpool, Sinabs, SAMNA), plus application development services.</p>
         </div>
       </article>
-      <article class="tile tile-light">
+      <article class="tile tile-light reveal" style="--d:120ms">
         <div class="tile-top"><div class="tags"><span class='tag'>EU research since 2016</span></div><a class='tile-link' href='https://www.gridhound.de/' target='_blank' rel='noopener'>Website ↗</a></div>
         <div>
           <h3>gridhound</h3>
@@ -313,7 +323,7 @@
           <p>Gridhound builds AI-based software for electricity distribution networks, chiefly grid state estimation, through its product suite Graice. It also offers data quality management, analysis, planning and control services to distribution system operators.</p>
         </div>
       </article>
-      <article class="tile tile-light">
+      <article class="tile tile-light reveal" style="--d:0ms">
         <div class="tile-top"><div class="tags"><span class='tag'>EU research since 2016</span></div><a class='tile-link' href='https://multiwave.ch/' target='_blank' rel='noopener'>Website ↗</a></div>
         <div>
           <h3>Multiwave Technologies</h3>
@@ -328,7 +338,7 @@
   </section>
 </main>
 
-<section class="how">
+<section class="how reveal">
   <div class="label">. How it works</div>
   <div><span class="label">01</span><h4>Read</h4>
     <p>Official EU research records (CORDIS) and each company's own website, following every site's robots.txt rules.</p></div>
@@ -348,6 +358,16 @@
   const el = document.getElementById("clock");
   const tick = () => el.textContent = new Date().toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin" });
   tick(); setInterval(tick, 1000);
+  // reveal sections as they scroll into view (once each)
+  const items = document.querySelectorAll(".reveal");
+  if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    items.forEach(el => el.classList.add("in"));
+  } else {
+    const io = new IntersectionObserver(entries => entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+    }), { rootMargin: "0px 0px -8% 0px" });
+    items.forEach(el => io.observe(el));
+  }
 </script>
 </body>
 </html>

@@ -211,133 +211,140 @@ st.markdown(f"<div class='headline'>{counts.get('shortlisted', 0)} AI startups w
             f"<div class='subline'>Picked by an AI analyst from {len(seed)} research-backed AI companies in Germany, "
             f"Austria and Switzerland. Every reason links to its source.</div>", unsafe_allow_html=True)
 
-# ---------------------------------------------------------------- one filter row
-SHOW = {"shortlisted": f"Shortlist ({counts.get('shortlisted', 0)})",
-        "unclear": f"Unclear ({counts.get('unclear', 0)})",
-        "rejected": f"Not a fit ({counts.get('rejected', 0)})",
-        "unchecked": f"Not checked yet ({counts.get('unchecked', 0)})",
-        "all": f"All {len(seed)} companies"}
-f1, f2, f3 = st.columns([2.4, 1, 1])
-search = f1.text_input("Search", placeholder="Search a company or topic, e.g. drug discovery, energy, chips",
-                       label_visibility="collapsed")
-country = f2.selectbox("Country", ["All countries", "DE", "AT", "CH"], label_visibility="collapsed",
-                       format_func=lambda cc: COUNTRY_NAMES.get(cc, cc))
-show = f3.selectbox("Show", list(SHOW), format_func=SHOW.get, label_visibility="collapsed")
+# Filters, list and company panel redraw on their own when you click (a Streamlit "fragment"), so the
+# headline and top bar stay still instead of flickering (D43).
+@st.fragment
+def shortlist_area() -> None:
+    # ---------------------------------------------------------------- one filter row
+    SHOW = {"shortlisted": f"Shortlist ({counts.get('shortlisted', 0)})",
+            "unclear": f"Unclear ({counts.get('unclear', 0)})",
+            "rejected": f"Not a fit ({counts.get('rejected', 0)})",
+            "unchecked": f"Not checked yet ({counts.get('unchecked', 0)})",
+            "all": f"All {len(seed)} companies"}
+    f1, f2, f3 = st.columns([2.4, 1, 1])
+    search = f1.text_input("Search", placeholder="Search a company or topic, e.g. drug discovery, energy, chips",
+                           label_visibility="collapsed")
+    country = f2.selectbox("Country", ["All countries", "DE", "AT", "CH"], label_visibility="collapsed",
+                           format_func=lambda cc: COUNTRY_NAMES.get(cc, cc))
+    show = f3.selectbox("Show", list(SHOW), format_func=SHOW.get, label_visibility="collapsed")
 
-view = seed if show == "all" else seed[seed["verdict"] == show]
-if country != "All countries":
-    view = view[view["country"] == country]
-if search:
-    hit = (view["display_name"].str.contains(search, case=False, na=False, regex=False)
-           | view["one_line"].str.contains(search, case=False, na=False, regex=False))
-    view = view[hit]
-# shortlisted first, then EIC winners and the companies newest to EU research
-view = (view.assign(_rank=view["verdict"].map(VERDICT_RANK))
-        .sort_values(["_rank", "eic_accelerator", "first_year", "total_ec_contribution"],
-                     ascending=[True, False, False, False]))
+    view = seed if show == "all" else seed[seed["verdict"] == show]
+    if country != "All countries":
+        view = view[view["country"] == country]
+    if search:
+        hit = (view["display_name"].str.contains(search, case=False, na=False, regex=False)
+               | view["one_line"].str.contains(search, case=False, na=False, regex=False))
+        view = view[hit]
+    # shortlisted first, then EIC winners and the companies newest to EU research
+    view = (view.assign(_rank=view["verdict"].map(VERDICT_RANK))
+            .sort_values(["_rank", "eic_accelerator", "first_year", "total_ec_contribution"],
+                         ascending=[True, False, False, False]))
 
-col_l, col_d = st.columns([1, 1.3], gap="large")
+    col_l, col_d = st.columns([1, 1.3], gap="large")
 
-# ---------------------------------------------------------------- the list: name, one sentence, place
-STATUS_WORD = {"unclear": "Unclear", "rejected": "Not a fit", "unchecked": "Not checked yet"}
-with col_l:
-    st.markdown(f"<div class='list-head'>{len(view)} {'company' if len(view) == 1 else 'companies'}</div>",
-                unsafe_allow_html=True)
-    if view.empty:
-        st.info("Nothing matches. Try another word, or show all companies.")
-    else:
-        if st.session_state.get("selected") not in set(view["org_id"]):
-            st.session_state["selected"] = view.iloc[0]["org_id"]
-        st.session_state.setdefault("limit", PAGE_SIZE)
-        with st.container(key="cardlist"):
-            for _, c in view.head(st.session_state["limit"]).iterrows():
-                selected = c["org_id"] == st.session_state["selected"]
-                with st.container(key=f"card-{'sel-' if selected else ''}{c['org_id']}"):
-                    if st.button(c["short_name"], key=f"open-{c['org_id']}"):
-                        st.session_state["selected"] = c["org_id"]
-                        st.rerun()
-                    desc = (f"<div class='card-desc'>{esc(c['teaser'])}</div>" if c["teaser"]
-                            else "<div class='card-desc wait'>Not checked by the AI yet</div>")
-                    signal = " · EIC winner" if c["eic_accelerator"] else ""
-                    status = (f"<span class='status'>{STATUS_WORD[c['verdict']]}</span>"
-                              if c["verdict"] in STATUS_WORD and show == "all" else "")
-                    st.markdown(f"{desc}<div class='card-meta'>{esc(c['display_city'])}, "
-                                f"{COUNTRY_NAMES.get(c['country'], c['country'])}{signal}{status}</div>",
-                                unsafe_allow_html=True)
-            if len(view) > st.session_state["limit"]:
-                if st.button(f"Show more ({len(view) - st.session_state['limit']} left)"):
-                    st.session_state["limit"] += PAGE_SIZE
-                    st.rerun()
-
-
-def how_we_checked(c, res: dict | None, facts: list[dict]) -> None:
-    """Everything behind the plain answer: the AI's full reasoning with quotes, and the EU records."""
-    smap = (res or {}).get("source_map", {})
-    out = ""
-    if res:
-        out += ("<div class='how-p'>An AI analyst (Claude) read this company's EU research records and its own "
-                "website, then answered two questions: is it a real startup, and is AI at the core of its product? "
-                "Every reason must cite a source; word-for-word quotes are checked by code, and anything that fails "
-                "is withheld. <b>T1</b> = official EU records, <b>T2</b> = the company's website. "
-                "<i>Stated</i> = the source says it; <i>inferred</i> = the AI's judgement.</div>")
-        for title, key, verdict in (("Is it a startup?", "startup_reasons", res["is_startup"]),
-                                    ("Is AI at the core?", "ai_reasons", res["ai_core"])):
-            reasons = "".join(render_reason(r, smap) for r in res[key]) or "<li>No verified reason.</li>"
-            out += (f"<div class='how-h'>{title} {VERDICT_WORDS[verdict]}</div>"
-                    f"<ul class='reasons'>{reasons}</ul>")
-        out += integrity_line(res, c["check_model"], c["checked_at"])
-
-    def item(f):
-        return (f"<li>{esc(pretty_fact(f['value']))} <a href='{esc(f['source_url'])}' target='_blank'>"
-                f"{esc(f['source_name'])} ↗</a></li>")
-
-    for claim_type, heading in CLAIM_HEADINGS.items():
-        group = [f for f in facts if f["claim_type"] == claim_type]
-        if not group:
-            continue
-        shown, rest = group[:NOTES_SHOWN], group[NOTES_SHOWN:]
-        more = (f"<details class='more'><summary>+ {len(rest)} more</summary><ol class='notes'>"
-                + "".join(item(f) for f in rest) + "</ol></details>") if rest else ""
-        out += (f"<div class='how-h'>{heading} ({len(group)})</div><ol class='notes'>"
-                + "".join(item(f) for f in shown) + f"</ol>{more}")
-    st.markdown(out, unsafe_allow_html=True)
+    # ---------------------------------------------------------------- the list: name, one sentence, place
+    STATUS_WORD = {"unclear": "Unclear", "rejected": "Not a fit", "unchecked": "Not checked yet"}
+    with col_l:
+        st.markdown(f"<div class='list-head'>{len(view)} {'company' if len(view) == 1 else 'companies'}</div>",
+                    unsafe_allow_html=True)
+        if view.empty:
+            st.info("Nothing matches. Try another word, or show all companies.")
+        else:
+            if st.session_state.get("selected") not in set(view["org_id"]):
+                st.session_state["selected"] = view.iloc[0]["org_id"]
+            st.session_state.setdefault("limit", PAGE_SIZE)
+            with st.container(key="cardlist"):
+                for _, c in view.head(st.session_state["limit"]).iterrows():
+                    selected = c["org_id"] == st.session_state["selected"]
+                    with st.container(key=f"card-{'sel-' if selected else ''}{c['org_id']}"):
+                        if st.button(c["short_name"], key=f"open-{c['org_id']}"):
+                            st.session_state["selected"] = c["org_id"]
+                            st.rerun(scope="fragment")
+                        desc = (f"<div class='card-desc'>{esc(c['teaser'])}</div>" if c["teaser"]
+                                else "<div class='card-desc wait'>Not checked by the AI yet</div>")
+                        signal = " · EIC winner" if c["eic_accelerator"] else ""
+                        status = (f"<span class='status'>{STATUS_WORD[c['verdict']]}</span>"
+                                  if c["verdict"] in STATUS_WORD and show == "all" else "")
+                        st.markdown(f"{desc}<div class='card-meta'>{esc(c['display_city'])}, "
+                                    f"{COUNTRY_NAMES.get(c['country'], c['country'])}{signal}{status}</div>",
+                                    unsafe_allow_html=True)
+                if len(view) > st.session_state["limit"]:
+                    if st.button(f"Show more ({len(view) - st.session_state['limit']} left)"):
+                        st.session_state["limit"] += PAGE_SIZE
+                        st.rerun(scope="fragment")
 
 
-# ---------------------------------------------------------------- the company: what it does, why it's here
-with col_d:
-    if not view.empty:
-        c = view[view["org_id"] == st.session_state["selected"]].iloc[0]
-        facts = load_evidence(str(DEFAULT_DB), c["org_id"])
-        res = json.loads(c["result_json"]) if c["checked"] else None
-        with st.container(key="profile"):
-            site = c["website"] or next((v["url"] for v in (res or {}).get("source_map", {}).values()
-                                         if v.get("kind") == "web_home"), "")
-            shown_site = site.split("//")[-1].strip("/").removeprefix("www.")
-            link = f" · <a href='{esc(site)}' target='_blank'>{esc(shown_site)} ↗</a>" if site else ""
-            st.markdown(f"<div class='p-name'>{esc(c['short_name'])}</div>"
-                        f"<div class='p-place'>{esc(c['display_city'])}, "
-                        f"{COUNTRY_NAMES.get(c['country'], c['country'])}{link}</div>", unsafe_allow_html=True)
-            if res:
-                what = res.get("what_they_do")
-                body = f"<div class='p-what'>{esc(what['text'])}</div>" if what else ""
-                heading, items = why_items(res, facts, bool(c["eic_accelerator"]))
-                lis = "".join(f"<li><span class='m'>{i['mark']}</span><span>{esc(i['text'])}"
-                              + (f"<a href='{esc(i['url'])}' target='_blank'>source ↗</a>" if i["url"] else "")
-                              + "</span></li>" for i in items)
-                body += f"<div class='why-h'>{heading}</div><ul class='why'>{lis}</ul>"
-            else:
-                body = ("<div class='plain-note'>The AI analyst hasn't checked this company yet, so there's no verdict. "
-                        "What we know so far comes from EU research records, under <i>How we checked this</i>.</div>")
-            founded = (res or {}).get("founded_year") or ""
-            founded = founded if founded not in ("", "unknown") else "–"
-            body += ("<div class='keyfacts'>"
-                     f"<div><div class='k'>Founded</div><div class='v'>{esc(founded)}</div></div>"
-                     f"<div><div class='k'>EU funding</div><div class='v'>{fmt_eur(c['total_ec_contribution'])}</div></div>"
-                     f"<div><div class='k'>In EU research since</div><div class='v'>{esc(c['first_year'] or '–')}</div></div>"
-                     "</div>")
-            st.markdown(body, unsafe_allow_html=True)
-            with st.expander("How we checked this"):
-                how_we_checked(c, res, facts)
+    def how_we_checked(c, res: dict | None, facts: list[dict]) -> None:
+        """Everything behind the plain answer: the AI's full reasoning with quotes, and the EU records."""
+        smap = (res or {}).get("source_map", {})
+        out = ""
+        if res:
+            out += ("<div class='how-p'>An AI analyst (Claude) read this company's EU research records and its own "
+                    "website, then answered two questions: is it a real startup, and is AI at the core of its product? "
+                    "Every reason must cite a source; word-for-word quotes are checked by code, and anything that fails "
+                    "is withheld. <b>T1</b> = official EU records, <b>T2</b> = the company's website. "
+                    "<i>Stated</i> = the source says it; <i>inferred</i> = the AI's judgement.</div>")
+            for title, key, verdict in (("Is it a startup?", "startup_reasons", res["is_startup"]),
+                                        ("Is AI at the core?", "ai_reasons", res["ai_core"])):
+                reasons = "".join(render_reason(r, smap) for r in res[key]) or "<li>No verified reason.</li>"
+                out += (f"<div class='how-h'>{title} {VERDICT_WORDS[verdict]}</div>"
+                        f"<ul class='reasons'>{reasons}</ul>")
+            out += integrity_line(res, c["check_model"], c["checked_at"])
+
+        def item(f):
+            return (f"<li>{esc(pretty_fact(f['value']))} <a href='{esc(f['source_url'])}' target='_blank'>"
+                    f"{esc(f['source_name'])} ↗</a></li>")
+
+        for claim_type, heading in CLAIM_HEADINGS.items():
+            group = [f for f in facts if f["claim_type"] == claim_type]
+            if not group:
+                continue
+            shown, rest = group[:NOTES_SHOWN], group[NOTES_SHOWN:]
+            more = (f"<details class='more'><summary>+ {len(rest)} more</summary><ol class='notes'>"
+                    + "".join(item(f) for f in rest) + "</ol></details>") if rest else ""
+            out += (f"<div class='how-h'>{heading} ({len(group)})</div><ol class='notes'>"
+                    + "".join(item(f) for f in shown) + f"</ol>{more}")
+        st.markdown(out, unsafe_allow_html=True)
+
+
+    # ---------------------------------------------------------------- the company: what it does, why it's here
+    with col_d:
+        if not view.empty:
+            c = view[view["org_id"] == st.session_state["selected"]].iloc[0]
+            facts = load_evidence(str(DEFAULT_DB), c["org_id"])
+            res = json.loads(c["result_json"]) if c["checked"] else None
+            with st.container(key="profile"):
+                site = c["website"] or next((v["url"] for v in (res or {}).get("source_map", {}).values()
+                                             if v.get("kind") == "web_home"), "")
+                shown_site = site.split("//")[-1].strip("/").removeprefix("www.")
+                link = f" · <a href='{esc(site)}' target='_blank'>{esc(shown_site)} ↗</a>" if site else ""
+                st.markdown(f"<div class='p-name'>{esc(c['short_name'])}</div>"
+                            f"<div class='p-place'>{esc(c['display_city'])}, "
+                            f"{COUNTRY_NAMES.get(c['country'], c['country'])}{link}</div>", unsafe_allow_html=True)
+                if res:
+                    what = res.get("what_they_do")
+                    body = f"<div class='p-what'>{esc(what['text'])}</div>" if what else ""
+                    heading, items = why_items(res, facts, bool(c["eic_accelerator"]))
+                    lis = "".join(f"<li><span class='m'>{i['mark']}</span><span>{esc(i['text'])}"
+                                  + (f"<a href='{esc(i['url'])}' target='_blank'>source ↗</a>" if i["url"] else "")
+                                  + "</span></li>" for i in items)
+                    body += f"<div class='why-h'>{heading}</div><ul class='why'>{lis}</ul>"
+                else:
+                    body = ("<div class='plain-note'>The AI analyst hasn't checked this company yet, so there's no verdict. "
+                            "What we know so far comes from EU research records, under <i>How we checked this</i>.</div>")
+                founded = (res or {}).get("founded_year") or ""
+                founded = founded if founded not in ("", "unknown") else "–"
+                body += ("<div class='keyfacts'>"
+                         f"<div><div class='k'>Founded</div><div class='v'>{esc(founded)}</div></div>"
+                         f"<div><div class='k'>EU funding</div><div class='v'>{fmt_eur(c['total_ec_contribution'])}</div></div>"
+                         f"<div><div class='k'>In EU research since</div><div class='v'>{esc(c['first_year'] or '–')}</div></div>"
+                         "</div>")
+                st.markdown(body, unsafe_allow_html=True)
+                with st.expander("How we checked this"):
+                    how_we_checked(c, res, facts)
+
+
+shortlist_area()
 
 # ---------------------------------------------------------------- small print
 reports = sorted((ROOT / "reports").glob("data_quality_*.md"))

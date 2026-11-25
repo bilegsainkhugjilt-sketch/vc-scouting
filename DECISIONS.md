@@ -4,6 +4,18 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-11-25: Smoothness
+
+### D43. Make the tool and landing page feel calm, not jittery
+- **Problem (Jun):** switching pages and clicking companies looked "choppy, like the screen is glitching". The cause: when a redraw takes over half a second, Streamlit fades the whole old page to ~33% opacity ("stale"), then pops the new content in. Every click also redrew the whole page, including the headline and top bar.
+- **Fixes:**
+  1. Stale elements stay fully visible until they're replaced (CSS on `[data-stale]`).
+  2. The flickering "Running..." indicator is hidden.
+  3. Filters, list and company panel are a Streamlit **fragment** (`@st.fragment`), so picking a company redraws only that part; the headline and top bar stay still.
+  4. Pages fade in softly (0.45 s); hovers on cards, tabs, buttons and links ease over 0.25 s; the selected company card gets a soft shadow.
+  5. Landing page: sections and tiles rise softly into view as you scroll (IntersectionObserver), with a slight stagger between the two tile columns.
+- **Accessibility:** everything is switched off for visitors whose system asks for reduced motion, and without JavaScript the landing page simply shows everything.
+
 ## 2026-11-25: Screening (almost) all 342
 
 ### D42. Use the expiring API credit to screen every company we can read
