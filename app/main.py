@@ -191,6 +191,10 @@ st.markdown("""
   [class*="st-key-profile"] [data-testid="stExpander"] details { background: transparent; border: none;
       border-top: 1px solid var(--line); border-radius: 0; margin-top: 1rem; }
   [class*="st-key-profile"] [data-testid="stExpander"] summary { padding-left: 0; }
+  [class*="st-key-profile"] [data-testid="stExpander"] summary,
+  [class*="st-key-profile"] [data-testid="stExpander"] summary:hover,
+  [class*="st-key-profile"] [data-testid="stExpander"] summary:focus,
+  [class*="st-key-profile"] [data-testid="stExpander"] details[open] > summary { background: var(--panel) !important; }
   .how-h { font-size: 0.85rem; color: var(--muted); margin: 1rem 0 0.3rem 0; }
   .how-p { font-size: 0.9rem; line-height: 1.55; color: var(--soft); }
   .footer { font-family: var(--sans); }

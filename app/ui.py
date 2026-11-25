@@ -73,6 +73,13 @@ def apply_theme() -> str:
       [data-baseweb="popover"] ul, [data-baseweb="popover"] li { background-color: var(--card) !important; color: var(--text) !important; }
       [data-testid="stExpander"] details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
       [data-testid="stExpander"] summary, [data-testid="stExpander"] summary p { color: var(--text); }
+      /* Streamlit paints an open or hovered expander header with the light theme's grey and keeps it pinned
+         while scrolling: in dark mode that hid the text. Pin it to our palette in every state. */
+      [data-testid="stExpander"] summary, [data-testid="stExpander"] summary:hover,
+      [data-testid="stExpander"] summary:focus, [data-testid="stExpander"] summary:focus-visible,
+      [data-testid="stExpander"] details[open] > summary { background: var(--card) !important; color: var(--text) !important; }
+      [data-testid="stExpander"] summary *, [data-testid="stExpander"] summary:hover * { color: var(--text) !important; }
+      [data-testid="stExpander"] summary:hover p { text-decoration: underline; text-underline-offset: 3px; }
       .stButton > button { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 10px; }
       [data-testid="stButtonGroup"] button { background: var(--card); color: var(--text); border-color: var(--line); }
       [data-testid="stPopover"] button, [data-testid="stPopoverButton"] { background: var(--card) !important;
