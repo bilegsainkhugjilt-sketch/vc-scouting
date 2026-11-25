@@ -105,7 +105,12 @@ def apply_theme() -> str:
       [class*="st-key-topbar"] [data-testid="stPageLink"] a { padding: 0.25rem 0.5rem; border-radius: 8px; }
       [class*="st-key-topbar"] [data-testid="stPageLink"] a span, [class*="st-key-topbar"] [data-testid="stPageLink"] a p {
           color: var(--text); font-weight: 500; }
-      [class*="st-key-topbar"] [data-testid="stPageLink"] a[aria-disabled="true"] { background: var(--panel); }
+      /* the page you're on: a filled tab (ink in light mode, paper in dark mode), not a disabled link */
+      [class*="st-key-topbar"] [data-testid="stPageLink"] a:hover { background: var(--panel); }
+      [class*="st-key-nav-on"] [data-testid="stPageLink"] a,
+      [class*="st-key-nav-on"] [data-testid="stPageLink"] a:hover { background: var(--accent); cursor: default; }
+      [class*="st-key-nav-on"] [data-testid="stPageLink"] a span,
+      [class*="st-key-nav-on"] [data-testid="stPageLink"] a p { color: var(--on-accent) !important; }
       @media (max-width: 1000px) {
         .topbar-tag { display: none; }
         .topbar-cta { font-size: 0.8rem; padding: 0.45rem 0.7rem; }
@@ -253,8 +258,10 @@ def topbar(active: str) -> None:
         b1.markdown(f'<a class="brand" href="{esc(LANDING_URL)}" target="_self" title="About scoured.">'
                     f'<span class="brand-logo">{S_MARK}</span>'  # spans only: a <div> inside a link splits it
                     '<span>scoured<span style="color:var(--brand-dot)">.</span></span></a>', unsafe_allow_html=True)
-        b2.page_link("main.py", label="Shortlist", icon=":material/travel_explore:", disabled=active == "explore")
-        b3.page_link("pages/label.py", label="Label data", icon=":material/fact_check:", disabled=active == "label")
+        for col, page, name, label, icon in ((b2, "main.py", "explore", "Shortlist", ":material/travel_explore:"),
+                                             (b3, "pages/label.py", "label", "Label data", ":material/fact_check:")):
+            with col.container(key=f"nav-{'on' if active == name else 'off'}-{name}"):
+                st.page_link(page, label=label, icon=icon)
         b4.segmented_control("Theme", ["Light", "Dark"], key="theme_choice", label_visibility="collapsed",
                              format_func=lambda t: ":material/light_mode:" if t == "Light" else ":material/dark_mode:")
         b5.markdown('<div style="text-align:right"><span class="topbar-cta">Thesis search · soon</span></div>',
