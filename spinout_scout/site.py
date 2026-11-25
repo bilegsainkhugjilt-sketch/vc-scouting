@@ -215,6 +215,9 @@ def render(data: dict, tool_url: str) -> str:
     .funnel {{ grid-template-columns: 1fr 1fr; }}
     .funnel div:nth-child(3) {{ padding-left: 0; border-left: 0; }}
     .grid {{ grid-template-columns: 1fr; }}
+    /* one column: alternate dark and light tile by tile (the checkerboard only works with two columns) */
+    .grid .tile:nth-child(odd) {{ background: #141414; color: #fff; }}
+    .grid .tile:nth-child(even) {{ background: var(--grey); color: var(--ink); }}
     .tile {{ min-height: 260px; }}
   }}
   @media (prefers-reduced-motion: reduce) {{ .wordmark span {{ animation: none; }} html {{ scroll-behavior: auto; }} }}
