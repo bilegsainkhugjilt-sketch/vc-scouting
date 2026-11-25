@@ -122,6 +122,19 @@ CREATE TABLE IF NOT EXISTS conflicts (
     PRIMARY KEY (org_id, field)
 );
 
+-- Short plain-English one-liners for the app's list (D41): an AI rewording of the verified description.
+-- based_on keeps the description it was made from; if that changes, the app ignores the old one-liner.
+CREATE TABLE IF NOT EXISTS taglines (
+    org_id        TEXT PRIMARY KEY,
+    tagline       TEXT NOT NULL,
+    based_on      TEXT NOT NULL,
+    model         TEXT NOT NULL,
+    made_at       TEXT NOT NULL,
+    input_tokens  INTEGER,
+    output_tokens INTEGER,
+    cost_usd      REAL
+);
+
 -- Records that failed a check. They never reach rankings, memos or the app.
 CREATE TABLE IF NOT EXISTS quarantine (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,

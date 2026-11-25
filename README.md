@@ -50,6 +50,13 @@ Fetch company websites (free, respects robots.txt) and run the AI startup check:
 .venv\Scripts\python.exe -m spinout_scout.check.startup --sample 20 --run       # paid: calls the Claude API
 ```
 
+Short one-liners for the app's list (the AI only rewords the verified description; code rejects new numbers or names):
+
+```bash
+.venv\Scripts\python.exe -m spinout_scout.check.tagline --dry-run   # free: exact token count and cost
+.venv\Scripts\python.exe -m spinout_scout.check.tagline --run       # paid: calls the Claude API
+```
+
 Data quality (runs automatically after every pipeline step; stops on a failed threshold):
 
 ```bash

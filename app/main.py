@@ -50,6 +50,7 @@ def load_companies(db_path: str) -> pd.DataFrame:
                       AND e.claim_type = 'university_partner') AS n_unis,
                    sc.is_startup, sc.ai_core, sc.one_line, sc.result_json, sc.model AS check_model,
                    sc.checked_at,
+                   (SELECT t.tagline FROM taglines t WHERE t.org_id = o.org_id AND t.based_on = sc.one_line) AS tagline,
                    (SELECT GROUP_CONCAT(COALESCE(p.title, '') || ' ' || substr(COALESCE(p.text, ''), 1, 600), ' ')
                       FROM pages p WHERE p.org_id = o.org_id) AS own_text,
                    (SELECT MIN(substr(COALESCE(pr.signature_date, pr.start_date), 1, 4))
@@ -65,7 +66,9 @@ def load_companies(db_path: str) -> pd.DataFrame:
     df["display_name"] = [full_name(n, line, own) for n, line, own in zip(df["name"], df["one_line"], df["own_text"])]
     df["short_name"] = [brand_name(n, line, own) for n, line, own in zip(df["name"], df["one_line"], df["own_text"])]
     df["display_city"] = df["city"].map(pretty_name)
-    df["teaser"] = df["one_line"].map(first_sentence)
+    # the ~10-word one-liner (D41) if one was made from the current description, else its first sentence
+    df["teaser"] = [tl if isinstance(tl, str) and tl else first_sentence(line)
+                    for tl, line in zip(df["tagline"], df["one_line"])]
     return df
 
 
