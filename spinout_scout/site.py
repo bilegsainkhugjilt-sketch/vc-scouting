@@ -19,6 +19,7 @@ from spinout_scout.present import COUNTRY_NAMES, brand_name, pretty_name
 
 SITE_DIR = ROOT / "site"
 FONTS = ROOT / "app" / "static" / "fonts"
+BRAND = ROOT / "brand"  # logo files, made by scripts/make_logo.py
 BLUE = "#2E6BFF"  # the brand's one accent colour, same as in the app
 AUTHOR = "Bilegsain (Jun) Khugjilt · ESCP Business School, Berlin"
 
@@ -100,9 +101,6 @@ def render(data: dict, tool_url: str) -> str:
     letters = "".join(f"<span style='--i:{i}'>{ch}</span>" for i, ch in enumerate("scoured"))
     wordmark = f"{letters}<span class='dot' style='--i:7'>.</span>"
     tiles = "".join(_tile(i, c) for i, c in enumerate(data["companies"]))
-    favicon = (f"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect "
-               f"width='32' height='32' rx='7' fill='%23111'/%3E%3Ccircle cx='22' cy='22' r='5' "
-               f"fill='{BLUE.replace('#', '%23')}'/%3E%3C/svg%3E")
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -110,7 +108,9 @@ def render(data: dict, tool_url: str) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>scoured. · Every startup scoured. Every claim sourced.</title>
 <meta name="description" content="Research-backed AI startups in Germany, Austria and Switzerland, found in EU grant data before they raise. Every claim links to its source.">
-<link rel="icon" href="{favicon}">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
   @font-face {{ font-family: "Geist"; src: url("fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }}
   @font-face {{ font-family: "Geist Mono"; src: url("fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }}
@@ -314,6 +314,9 @@ def build(tool_url: str, out: Path = SITE_DIR, conn=None) -> Path:
     (out / "fonts").mkdir(exist_ok=True)
     for f in ("Geist-Variable.woff2", "GeistMono-Variable.woff2", "Geist-LICENSE.txt"):
         shutil.copy2(FONTS / f, out / "fonts" / f)
+    for src, dest in (("s-mark.svg", "favicon.svg"), ("favicon.ico", "favicon.ico"),
+                      ("apple-touch-icon.png", "apple-touch-icon.png")):
+        shutil.copy2(BRAND / src, out / dest)
     page = out / "index.html"
     page.write_text(render(data, tool_url), encoding="utf-8")
     print(f"Wrote {page} ({data['counts']['shortlisted']} shortlisted of {data['counts']['seed']} tracked)")

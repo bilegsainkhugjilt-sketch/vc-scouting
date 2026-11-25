@@ -4,6 +4,15 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-11-25: Logo
+
+### D39. Two logos from one font: the "scoured." wordmark and the "s." icon
+- **Wordmark "scoured."** (full stop in blue) for headers, the landing page, CV and slides.
+- **The "s." icon**: a white "s" with the blue square full stop, on a black rounded tile. It's used for browser-tab icons (tool and landing page), phone home screens, avatars (`brand/s-mark-512.png` for LinkedIn and GitHub) and the clickable logo in the app's top bar, which leads to the landing page. In dark mode the top-bar icon flips to a white tile with a black "s".
+- **Why:** the wordmark can't be read at 16 pixels, so tiny spaces need a compact mark. "s." is the wordmark cut to its first letter and its full stop, so the two clearly belong together. The blue square is Geist's own full stop: it stands for the end of a claim, the "sourced" in scoured.
+- **Alternatives Jun saw:** the full stop alone (too abstract without the name) and a raised "footnote" dot (clever, but harder to explain).
+- **How it's made:** no design tool. `scripts/make_logo.py` reads the real "s" and "." shapes from the Geist font at weight 500 and writes them as vector paths (SVG), plus PNG and ICO icons. The files look the same on every computer, and the logo matches the site's type exactly. Geist's licence (SIL Open Font License) allows use in logos. Dev-only libraries: fonttools and brotli (`requirements-dev.txt`).
+
 ## 2026-11-25: Monochrome tool
 
 ### D38. The tool goes black and white, like the landing page

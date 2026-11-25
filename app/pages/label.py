@@ -16,9 +16,9 @@ sys.path[:0] = [str(APP.parent), str(APP)]  # project root (spinout_scout packag
 from spinout_scout.present import pretty_name  # noqa: E402
 from spinout_scout.quality.labels import (AUDIT_MIN, GOLDEN, GOLDEN_MIN, audit_done, check_audit,  # noqa: E402
                                           check_golden, golden_done, latest_audit, load, save_row)
-from ui import apply_theme, esc, topbar  # noqa: E402
+from ui import ICON, apply_theme, esc, topbar  # noqa: E402
 
-st.set_page_config(page_title="Label data · scoured.", page_icon="🔭", layout="wide")
+st.set_page_config(page_title="Label data · scoured.", page_icon=str(ICON), layout="wide")
 apply_theme()
 topbar("label")
 

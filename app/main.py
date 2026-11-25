@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT))  # lets this file import the spinout_scout package
 
 from spinout_scout.db import DEFAULT_DB  # noqa: E402
 from spinout_scout.present import COUNTRY_NAMES, fmt_eur, full_name, memo_lede, pretty_fact, pretty_name  # noqa: E402
-from ui import apply_theme, esc, topbar  # noqa: E402  (app/ui.py: shared look)
+from ui import ICON, apply_theme, esc, topbar  # noqa: E402  (app/ui.py: shared look)
 
 PAGE_SIZE = 20
 NOTES_SHOWN = 5  # sources shown per section before "Show more"
@@ -30,7 +30,7 @@ CLAIM_ORDER = {"eic_accelerator": 0, "eu_grant": 1, "university_partner": 2}
 CLAIM_HEADINGS = {"eic_accelerator": "EIC Accelerator", "eu_grant": "EU research grants",
                   "university_partner": "University partners"}
 
-st.set_page_config(page_title="scoured. · Every startup scoured, every claim sourced", page_icon="🔭", layout="wide")
+st.set_page_config(page_title="scoured. · Every startup scoured, every claim sourced", page_icon=str(ICON), layout="wide")
 
 # ---------------------------------------------------------------- styling
 theme = apply_theme()

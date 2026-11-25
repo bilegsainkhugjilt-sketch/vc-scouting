@@ -68,6 +68,8 @@ Landing page (the "front door": one static page in `site/`, built from the datab
 .venv\Scripts\python.exe -m http.server 8600 --directory site                   # preview at http://localhost:8600
 ```
 
+Logo files (the "scoured." wordmark and the "s." icon) live in `brand/`. They are drawn from the Geist font by `.venv\Scripts\python.exe scripts\make_logo.py` (needs `requirements-dev.txt`); rebuild the landing page afterwards so it picks up new icons.
+
 The two are linked: "Open the tool" on the landing page leads to the app, and the "scoured." brand in the app's top bar leads back. Once both are hosted, set `SCOURED_LANDING_URL` (environment variable) for the app and rebuild the page with `--tool-url`.
 
 Run the tests with `.venv\Scripts\python.exe -m pytest`.

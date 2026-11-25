@@ -1,0 +1,4 @@
+# Only needed to rebuild the logo files (scripts/make_logo.py), not to run the app.
+-r requirements.txt
+fonttools==4.68.0
+brotli==1.2.1
