@@ -4,6 +4,14 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-11-25: One-liners
+
+### D41. ~10-word one-liners for the list, reworded by AI from verified text only
+- **Why:** the plain-first list (D40) used the first sentence of each description, and many were still long. Analysts scan names plus one short line.
+- **How:** `spinout_scout.check.tagline` sends Claude only the company description that already passed the source check, and asks for one plain line (at most 10 words, start with a verb, no hype, no new facts). Code then rejects any line with a number or a name not found in the description, or more than 12 words; rejected lines go to quarantine and the app keeps the first sentence. A line is used only while the description it was made from is unchanged (`taglines.based_on`).
+- **Run (2026-11-25):** free count first (47,887 input tokens; estimate $0.12–0.37 on Sonnet 5.5). Jun approved, then asked to use Opus 5.5 because the API credits expire on 4 Dec. **Actual: $0.25 for 92**, with 91 shown and 1 quarantined: Qruise's "MRI-type devices", because the description says "magnetic resonance", not "MRI". The guard is strict on purpose.
+- **Interview point:** the AI is used where it's strong (plain wording), but it's boxed in. It can't add facts, and code, not the model, decides what reaches the screen.
+
 ## 2026-11-25: Plain-first tool
 
 ### D40. The screen shows answers; the AI's work stays in the background

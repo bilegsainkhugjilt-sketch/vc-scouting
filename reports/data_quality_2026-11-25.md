@@ -1,4 +1,4 @@
-# Data quality report, 2026-11-25 15:22
+# Data quality report, 2026-11-25 17:11
 
 **Overall: PASS** (0 failed, 2 pending)
 
@@ -17,7 +17,7 @@
 | Fetched pages without stored text | INFO | 1 | 0 |
 | Web pages older than 90 days | PASS | 0 |  |
 | Open conflicts (all values kept, most frequent shown) | INFO | 0 |  |
-| Quarantined records | INFO | 13 |  |
+| Quarantined records | INFO | 14 |  |
 | Golden set | PENDING | 0/15 companies labelled | minimum 15 |
 | Manual audit error rate | PENDING | 0/20 records checked in audit_2026-11-17.csv | < 5% |
 
@@ -32,7 +32,7 @@
 | websites | 69 |
 | startup_checks | 92 |
 | conflicts | 0 |
-| quarantine | 13 |
+| quarantine | 14 |
 
 ## Completeness (AI seed list)
 
@@ -48,4 +48,4 @@
 - **Possible duplicate companies (for review, not auto-merged):** CYBERGRID GMBH = CYBERGRID GMBH & CO KG; KIELER MEERESFARM GMBH = KIELER MEERESFARM GMBH & CO KG; ATE ANTRIEBSTECHNIK UND ENTWICKLUNGS GMBH = ATE ANTRIEBSTECHNIK UND ENTWICKLUNGS GMBH & CO.KG; UBIMET GMBH = UBIMET GMBH; EUROPEAN RISK & RESILIENCE INSTITUTE (EU-VRI) EWIV = EUROPEAN RISK & RESILIENCE INSTITUTE (EU-VRI) EWIV
 - **Fetched pages without stored text:** a page that is JavaScript-only yields no text; it is simply not used as a source
 - **Open conflicts (all values kept, most frequent shown):** {}
-- **Quarantined records:** {"founded_year": 10, "spinout_of": 2, "startup_reasons": 1}
+- **Quarantined records:** {"founded_year": 10, "spinout_of": 2, "startup_reasons": 1, "name not in the description": 1}

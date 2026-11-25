@@ -42,7 +42,7 @@
 - [x] Tool and landing page linked both ways (brand in the top bar → landing page; "Open the tool" → app).
 - [x] **Logo** (2026-11-25, D39): "scoured." wordmark plus the "s." icon (browser tabs, avatar, clickable top-bar logo → landing page). Files in `brand/`; `brand/s-mark-512.png` is ready as a LinkedIn/GitHub avatar.
 - [x] **Plain-first tool** (2026-11-25, D40): one headline, one filter row, one-sentence list, "Why it's on the list" with source links, details behind "How we checked this". 45 tests passing.
-- [ ] **Waiting for Jun's OK (paid):** ~10-word one-liners for the list (`spinout_scout.check.tagline`, D41). Built and tested; free count 2026-11-25: 92 companies, 47,887 input tokens, **estimate $0.12–0.37 on Sonnet 5.5** (Opus 5.5: $0.25–0.74). The app falls back to the first sentence until then.
+- [x] **One-liners for the list** (2026-11-25, D41): 91 of 92 made on Opus 5.5 for $0.25; 1 quarantined (a term not in its description), which keeps its first sentence.
 - [ ] Launch week: host `site/` for free (GitHub Pages once the repo is public, or Netlify/Cloudflare Pages) and rebuild it with `--tool-url` pointing to the hosted app; set `SCOURED_LANDING_URL` for the app.
 - [ ] Optional, before going public: rename the GitHub repo `vc-scouting` → `scoured`.
 - [ ] **Jun: hand labels on the "Label data" page** (top bar of the app; D33). Do the **audit first** (at least 20 of 30 statements, ~20–30 min), then the **golden set** (at least 15 of 25 companies, ~45–60 min). Label companies *before* looking at their AI verdicts. Everything saves into `reports/audit_2026-11-17.csv` and `golden/golden_set.csv`.
@@ -58,7 +58,8 @@
 |---|---|---|---|---|
 | 2026-11-16 | Startup check trial (sample seed 42) | claude-opus-5-5 | 20 | $0.63 |
 | 2026-11-18 | Startup check: newcomers + EIC winners (approved ~$2.25) | claude-opus-5-5 | 72 | $2.63 |
-| | **Total to date** | | 92 | **$3.26** |
+| 2026-11-25 | One-liners for the list (approved; Opus at Jun's request, est. $0.25–0.74) | claude-opus-5-5 | 92 | $0.25 |
+| | **Total to date** | | | **$3.51** |
 
 ## Upcoming weeks (SPEC §11, revised 2026-11-17)
 | Week | Dates | Goal |
