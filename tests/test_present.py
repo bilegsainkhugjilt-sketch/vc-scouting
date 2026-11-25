@@ -116,3 +116,15 @@ def test_why_items_for_a_rejected_company_show_the_no():
     heading, items = why_items(res, FACTS, eic=False)
     assert heading == "Why it's not on the list"
     assert items == [{"mark": "✕", "text": "AI isn't the product: it sells cryogenic coolers", "url": "https://a.example/"}]
+
+
+def test_wave_keyframes_go_out_and_back_and_end_at_rest():
+    from spinout_scout.present import wave_keyframes
+    css, period = wave_keyframes("w", 8, step=80, half=170, pause=360)
+    assert period == 2 * 7 * 80 + 2 * 170 + 360
+    assert css.count("@keyframes w") == 8
+    # the first and last letters rise once, the middle ones twice (out and back)
+    first, middle = css.split("\n")[0], css.split("\n")[3]
+    assert first.count("translateY(-0.08em)") == 2      # one rise (peak held for 0 ms = 2 frames)
+    assert middle.count("translateY(-0.08em)") == 4     # two rises
+    assert all(line.endswith("100%{transform:translateY(0)}}") for line in css.split("\n"))

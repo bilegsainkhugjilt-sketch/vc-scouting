@@ -4,6 +4,19 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-11-25: Refined forms and the wordmark wave
+
+### D44. Form controls that look finished, and a wordmark that waves on hover
+- **Forms (Jun: "looks very cheaply made"):** Streamlit's defaults on black showed solid white radio dots, a thick white text-field outline and unstyled text buttons.
+  - Yes / No / Unclear are now pill buttons: outlined, with the chosen one filled (ink in light mode, paper in dark mode), the same language as the top-bar tabs.
+  - Text fields and lists have a thin outline in a new per-theme `edge` colour, rounded corners, and a soft ring while typing.
+  - "Save & next" is a filled button; Previous / Next are outlined; the form sits in a framed card.
+  - The rules are shared in `app/ui.py`, so every page gets them.
+- **Wordmark wave:** hovering "scoured." sends a wave over its letters, left to right, back to the left, then a short rest, looping while the mouse stays.
+  - The keyframes are generated in Python (`wave_keyframes` in `present.py`), so each letter's timing is exact and the loop always ends at rest.
+  - On the landing page a few lines of JavaScript let the current loop finish after the mouse leaves, so nothing snaps. The tool's top bar uses the same wave, smaller.
+  - It's off for visitors who ask for reduced motion.
+
 ## 2026-11-25: Smoothness
 
 ### D43. Make the tool and landing page feel calm, not jittery

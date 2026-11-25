@@ -15,7 +15,7 @@ import shutil
 from pathlib import Path
 
 from spinout_scout.db import DEFAULT_DB, ROOT, connect
-from spinout_scout.present import COUNTRY_NAMES, brand_name, pretty_name
+from spinout_scout.present import COUNTRY_NAMES, brand_name, pretty_name, wave_keyframes
 
 SITE_DIR = ROOT / "site"
 FONTS = ROOT / "app" / "static" / "fonts"
@@ -98,8 +98,11 @@ def render(data: dict, tool_url: str) -> str:
     n = data["counts"]
     tool = e(tool_url)
     rate = f"{n['verified'] / n['statements']:.1%}" if n["statements"] else "–"
-    letters = "".join(f"<span style='--i:{i}'>{ch}</span>" for i, ch in enumerate("scoured"))
-    wordmark = f"{letters}<span class='dot' style='--i:7'>.</span>"
+    # outer span: the rise when the page opens; inner span: the hover wave (D44)
+    letters = "".join(f"<span style='--i:{i}'><span class='wv' style='animation-name:hw{i}'>{ch}</span></span>"
+                      for i, ch in enumerate("scoured"))
+    wordmark = f"{letters}<span class='dot' style='--i:7'><span class='wv' style='animation-name:hw7'>.</span></span>"
+    wave_css, wave_ms = wave_keyframes("hw", 8, step=95, half=260, pause=520, lift="-0.07em")
     tiles = "".join(_tile(i, c) for i, c in enumerate(data["companies"]))
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -134,9 +137,15 @@ def render(data: dict, tool_url: str) -> str:
   .hero-mid .lead {{ font-size: clamp(18px, 1.6vw, 24px); line-height: 1.2; letter-spacing: -0.02em; color: #e8e8e8; }}
   .wordmark {{ font-size: 28vw; font-weight: 500; letter-spacing: -0.075em; line-height: 0.74;
                margin: 0 0 -0.035em -0.06em; white-space: nowrap; user-select: none; }}
-  .wordmark span {{ display: inline-block; animation: rise 1.1s cubic-bezier(.2,.8,.2,1) both;
+  .wordmark > span {{ display: inline-block; animation: rise 1.1s cubic-bezier(.2,.8,.2,1) both;
                     animation-delay: calc(var(--i) * 55ms + 150ms); }}
   .wordmark .dot {{ color: var(--blue); }}
+  /* hover: a wave runs over the letters, left to right and back, for as long as the mouse stays (D44) */
+  {wave_css}
+  .wordmark .wv {{ display: inline-block; animation-duration: 0s; }}
+  .wordmark.waving .wv {{ animation-duration: {wave_ms}ms; animation-iteration-count: infinite;
+                          animation-timing-function: cubic-bezier(.45, 0, .55, 1); }}
+  .wordmark {{ cursor: default; }}
   @keyframes rise {{ from {{ transform: translateY(45%); opacity: 0; }} to {{ transform: none; opacity: 1; }} }}
 
   /* ---------- the floating card: the one call to action */
@@ -229,7 +238,7 @@ def render(data: dict, tool_url: str) -> str:
     .grid .tile:nth-child(even) {{ background: var(--grey); color: var(--ink); }}
     .tile {{ min-height: 260px; }}
   }}
-  @media (prefers-reduced-motion: reduce) {{ .wordmark span {{ animation: none; }} html {{ scroll-behavior: auto; }}
+  @media (prefers-reduced-motion: reduce) {{ .wordmark > span, .wordmark .wv {{ animation: none !important; }} html {{ scroll-behavior: auto; }}
     .js .reveal {{ opacity: 1; transform: none; transition: none; }} }}
 </style>
 </head>
@@ -309,6 +318,16 @@ def render(data: dict, tool_url: str) -> str:
   const el = document.getElementById("clock");
   const tick = () => el.textContent = new Date().toLocaleTimeString("de-DE", {{ timeZone: "Europe/Berlin" }});
   tick(); setInterval(tick, 1000);
+  // wordmark wave: starts on hover; when the mouse leaves, the current loop finishes (it ends at rest)
+  const wm = document.querySelector(".wordmark");
+  let stopWave = false;
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {{
+    wm.addEventListener("mouseenter", () => {{ stopWave = false; wm.classList.add("waving"); }});
+    wm.addEventListener("mouseleave", () => {{ stopWave = true; }});
+    wm.addEventListener("animationiteration", e => {{
+      if (stopWave && e.animationName.startsWith("hw")) wm.classList.remove("waving");
+    }});
+  }}
   // reveal sections as they scroll into view (once each)
   const items = document.querySelectorAll(".reveal");
   if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) {{

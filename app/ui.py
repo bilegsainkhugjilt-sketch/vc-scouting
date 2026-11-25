@@ -8,6 +8,8 @@ from pathlib import Path
 
 import streamlit as st
 
+from spinout_scout.present import wave_keyframes
+
 BLUE = "#2E6BFF"  # the brand's one colour: only the full stop in "scoured." (D38)
 SANS = "'Geist', 'Segoe UI', Arial, sans-serif"
 MONO = "'Geist Mono', Consolas, monospace"
@@ -18,6 +20,11 @@ LANDING_URL = os.environ.get("SCOURED_LANDING_URL", "http://localhost:8600")
 BRAND_DIR = Path(__file__).resolve().parent / "static" / "brand"
 ICON = BRAND_DIR / "favicon-64.png"
 S_MARK = (BRAND_DIR / "s-mark-themed.svg").read_text(encoding="utf-8")
+# Hovering the wordmark sends a wave over its letters, left to right and back, while the mouse stays (D44)
+WAVE_CSS, WAVE_MS = wave_keyframes("bw", 8, step=70, half=150, pause=420, lift="-0.2em")
+BRAND_LETTERS = "".join(
+    f'<span class="wl" style="animation-name:bw{i};{"color:var(--brand-dot)" if ch == "." else ""}">{ch}</span>'
+    for i, ch in enumerate("scoured."))
 
 # Two palettes: every colour on the page is a named variable, so switching theme swaps one dictionary.
 # Monochrome (D38): the accent is ink in light mode and paper in dark mode; on_accent is the text on it.
@@ -26,13 +33,13 @@ THEMES = {
                   hover="#C9C9C4", card="#FFFFFF", panel="#F4F4F2", panel_line="transparent", inset="#FFFFFF",
                   bar="#FFFFFF", bar_line="#E4E4E0", t2_bg="#0B0B0C", t2_fg="#FFFFFF", t3_bg="#F4F4F2",
                   t3_fg="#0B0B0C", t3_line="transparent", eic_bg="#0B0B0C", eic_fg="#FFFFFF", link="#0B0B0C",
-                  accent="#0B0B0C", on_accent="#FFFFFF", sel_soft="#BDBDBD",
+                  accent="#0B0B0C", on_accent="#FFFFFF", sel_soft="#BDBDBD", edge="#D6D6D1",
                   footer="#9A9AA0", toggle_off="rgba(11, 11, 12, 0.2)"),
     "Dark": dict(bg="#000000", dot="#1C1C20", text="#F2F2EE", soft="#C9C9C4", muted="#8B8B92", line="#232327",
                  hover="#3A3A40", card="#0E0E10", panel="#0E0E10", panel_line="#232327", inset="#16161A",
                  bar="#0E0E10", bar_line="#232327", t2_bg="#F2F2EE", t2_fg="#000000", t3_bg="#0E0E10",
                  t3_fg="#F2F2EE", t3_line="#232327", eic_bg="#F2F2EE", eic_fg="#000000", link="#F2F2EE",
-                 accent="#F2F2EE", on_accent="#000000", sel_soft="#55555A",
+                 accent="#F2F2EE", on_accent="#000000", sel_soft="#55555A", edge="#38383E",
                  footer="#5E5E66", toggle_off="#3A3A40"),
 }
 
@@ -49,7 +56,8 @@ def apply_theme() -> str:
     pal = THEMES[theme]
     css_vars = ";".join(f"--{k.replace('_', '-')}:{v}" for k, v in pal.items())
 
-    st.markdown(f"<style>:root{{{css_vars};--brand-dot:{BLUE};--sans:{SANS};--mono:{MONO}}}</style>",
+    st.markdown(f"<style>:root{{{css_vars};--brand-dot:{BLUE};--sans:{SANS};--mono:{MONO};"
+                f"--wave-ms:{WAVE_MS}ms}}" + chr(10) + f"{WAVE_CSS}</style>",
                 unsafe_allow_html=True)
     st.markdown("""
     <style>
@@ -97,6 +105,9 @@ def apply_theme() -> str:
                     --mark-tile: var(--text); --mark-ink: var(--bg); }
       .brand-logo svg { width: 100%; height: 100%; }
       a.brand:hover .brand-logo { transform: rotate(-8deg); }
+      .wordmark-sm .wl { display: inline-block; animation-duration: 0s; }
+      a.brand:hover .wordmark-sm .wl { animation-duration: var(--wave-ms); animation-iteration-count: infinite;
+          animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
       .topbar-tag { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); letter-spacing: 0.05em;
                     text-align: right; }
       .topbar-cta { display: inline-block; background: var(--accent); color: var(--on-accent); border-radius: 9px;
@@ -224,6 +235,41 @@ def apply_theme() -> str:
       .quote-inline { font-size: 0.85rem; font-style: italic; color: var(--muted); }
       .check-foot { font-size: 0.78rem; color: var(--muted); margin-top: 1.1rem; line-height: 1.5; }
 
+      /* ---------- refined form controls (D44): thin outlines, soft corners, one filled action ---------- */
+      [data-testid="stForm"] { border: 1px solid var(--edge) !important; border-radius: 16px !important;
+          padding: 1.4rem 1.6rem 1.2rem 1.6rem !important; background: var(--card); }
+      [data-baseweb="input"], [data-baseweb="textarea"], [data-baseweb="select"] > div {
+          border: 1px solid var(--edge) !important; border-radius: 10px !important; box-shadow: none !important; }
+      [data-baseweb="input"] > div, [data-baseweb="textarea"] > div, .stApp textarea { background: transparent !important; }
+      [data-baseweb="input"]:hover, [data-baseweb="textarea"]:hover, [data-baseweb="select"] > div:hover {
+          border-color: var(--hover) !important; }
+      [data-baseweb="input"]:focus-within, [data-baseweb="textarea"]:focus-within,
+      [data-baseweb="select"] > div:focus-within { border-color: var(--soft) !important;
+          box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 8%, transparent) !important; }
+      .stApp input, .stApp textarea { font-size: 0.95rem !important; }
+      /* buttons: outlined by default, the main action filled (ink in light mode, paper in dark mode) */
+      [data-testid^="stBaseButton-secondary"], [data-testid^="stBaseButton-tertiary"] {
+          background: transparent !important; color: var(--text) !important; border: 1px solid var(--edge) !important;
+          border-radius: 10px !important; padding: 0.45rem 1rem !important; font-weight: 500 !important; }
+      [data-testid^="stBaseButton-secondary"]:hover:not(:disabled) { background: var(--panel) !important;
+          border-color: var(--hover) !important; }
+      [data-testid^="stBaseButton-secondary"]:disabled { opacity: 0.35 !important; }
+      [data-testid^="stBaseButton-primary"] { background: var(--accent) !important; color: var(--on-accent) !important;
+          border: 1px solid var(--accent) !important; border-radius: 10px !important; padding: 0.5rem 1.3rem !important;
+          font-weight: 500 !important; }
+      [data-testid^="stBaseButton-primary"] p { color: var(--on-accent) !important; }
+      [data-testid^="stBaseButton-primary"]:hover { opacity: 0.86; transform: translateY(-1px); }
+      /* answer pills (Yes / No / Unclear): outlined, the chosen one filled */
+      [data-testid="stForm"] [data-testid="stButtonGroup"] button {
+          border: 1px solid var(--edge) !important; border-radius: 999px !important; padding: 0.35rem 1.15rem !important;
+          margin-right: 0.4rem !important; background: transparent !important; color: var(--text) !important; }
+      [data-testid="stForm"] [data-testid="stButtonGroup"] button:hover { border-color: var(--hover) !important;
+          background: var(--panel) !important; }
+      [data-testid="stForm"] [data-testid="stButtonGroup"] button[aria-checked="true"] {
+          background: var(--accent) !important; border-color: var(--accent) !important; color: var(--on-accent) !important; }
+      [data-testid="stForm"] [data-testid="stButtonGroup"] button[aria-checked="true"] * { color: var(--on-accent) !important; }
+      [data-testid="stForm"] [data-testid="stWidgetLabel"] p { font-size: 0.92rem; color: var(--soft); }
+
       /* ---------- smoothness (D43) ----------
          1. While a page redraws, Streamlit fades the old content to ~33% ("stale") and pops the new content
             in: that looked like a glitch. Keep everything fully visible until it is replaced. */
@@ -278,9 +324,9 @@ def topbar(active: str) -> None:
     """Brand, page links, light/dark switch and the 'thesis search' teaser."""
     with st.container(key="topbar"):
         b1, b2, b3, b4, b5 = st.columns([2.0, 1.0, 1.15, 1.1, 1.75], vertical_alignment="center")
-        b1.markdown(f'<a class="brand" href="{esc(LANDING_URL)}" target="_self" title="About scoured.">'
+        b1.markdown(f'<a class="brand" href="{esc(LANDING_URL)}" target="_self" title="About scoured." aria-label="scoured. (about this tool)">'
                     f'<span class="brand-logo">{S_MARK}</span>'  # spans only: a <div> inside a link splits it
-                    '<span>scoured<span style="color:var(--brand-dot)">.</span></span></a>', unsafe_allow_html=True)
+                    f'<span class="wordmark-sm" aria-hidden="true">{BRAND_LETTERS}</span></a>', unsafe_allow_html=True)
         for col, page, name, label, icon in ((b2, "main.py", "explore", "Shortlist", ":material/travel_explore:"),
                                              (b3, "pages/label.py", "label", "Label data", ":material/fact_check:")):
             with col.container(key=f"nav-{'on' if active == name else 'off'}-{name}"):

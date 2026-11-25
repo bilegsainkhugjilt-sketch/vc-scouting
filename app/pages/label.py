@@ -83,7 +83,7 @@ def nav(rows, done, key: str, label) -> int:
         st.rerun()
     options = list(range(len(rows)))
     pick = c2.selectbox("Jump to", options, index=st.session_state[key], label_visibility="collapsed",
-                        format_func=lambda i: f"{'✓' if done(rows[i]) else '○'}  {i + 1}. {label(rows[i])}",
+                        format_func=lambda i: f"{i + 1}. {label(rows[i])}{'  ✓' if done(rows[i]) else ''}",
                         key=f"{key}_jump_{st.session_state[key]}")
     if pick != st.session_state[key]:
         st.session_state[key] = pick
@@ -92,8 +92,9 @@ def nav(rows, done, key: str, label) -> int:
 
 
 def radio(label, options, saved, key, help=None):
-    return st.radio(label, options, horizontal=True, key=key, help=help,
-                    index=options.index(saved) if saved in options else None)
+    """One answer as pill buttons (Yes / No / Unclear); returns the stored lower-case value or None."""
+    return st.segmented_control(label, options, key=key, help=help, selection_mode="single",
+                                default=saved if saved in options else None, format_func=str.capitalize)
 
 
 def save(path, key, value, entry, problems, state_key, rows, done):

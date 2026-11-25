@@ -208,3 +208,36 @@ def why_items(res: dict, facts: list[dict], eic: bool) -> tuple[str, list[dict]]
     items = (first(res.get("startup_reasons"), "", "?") if s == "unclear" else []) + \
             (first(res.get("ai_reasons"), "", "?") if a == "unclear" else [])
     return "Not clear yet: the sources don't settle it", items
+
+
+# ---------------------------------------------------------------- wordmark wave (D44)
+def wave_keyframes(prefix: str, n: int, step: int = 80, half: int = 170, pause: int = 360,
+                   lift: str = "-0.08em") -> tuple[str, int]:
+    """CSS keyframes for a wave that runs over n letters left to right, back right to left, then rests.
+
+    Letter i rises at i*step on the way out and at (2(n-1)-i)*step on the way back. The way back stops
+    at letter 1, so the next loop's start at letter 0 continues it smoothly (no double rise at either end). Each rise lasts 2*half ms. The loop ends with `pause` ms of rest, so stopping at the
+    end of a loop never makes a letter jump. Returns (css, loop length in ms); keyframe names are
+    prefix0 .. prefix{n-1}."""
+    period = 2 * (n - 1) * step + 2 * half + pause
+
+    def pct(ms: float) -> str:
+        return f"{ms / period * 100:.2f}%"
+
+    rest, up = "transform:translateY(0)", f"transform:translateY({lift})"
+    css = []
+    for i in range(n):
+        back = {half + (2 * (n - 1) - i) * step} if 0 < i < n - 1 else set()  # the way back stops at letter 1
+        peaks = sorted({half + i * step} | back)
+        spans: list[list[int]] = []
+        for c in peaks:  # two rises close together merge into one longer rise
+            if spans and c - spans[-1][1] < 2 * half:
+                spans[-1][1] = c
+            else:
+                spans.append([c, c])
+        frames = [f"0%{{{rest}}}"]
+        for a, b in spans:
+            frames += [f"{pct(a - half)}{{{rest}}}", f"{pct(a)}{{{up}}}", f"{pct(b)}{{{up}}}", f"{pct(b + half)}{{{rest}}}"]
+        frames.append(f"100%{{{rest}}}")
+        css.append(f"@keyframes {prefix}{i}{{{''.join(frames)}}}")
+    return "\n".join(css), period
