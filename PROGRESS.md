@@ -43,6 +43,7 @@
 - [x] **Logo** (2026-11-25, D39): "scoured." wordmark plus the "s." icon (browser tabs, avatar, clickable top-bar logo → landing page). Files in `brand/`; `brand/s-mark-512.png` is ready as a LinkedIn/GitHub avatar.
 - [x] **Plain-first tool** (2026-11-25, D40): one headline, one filter row, one-sentence list, "Why it's on the list" with source links, details behind "How we checked this". 45 tests passing.
 - [x] **One-liners for the list** (2026-11-25, D41): 91 of 92 made on Opus 5.5 for $0.25; 1 quarantined (a term not in its description), which keeps its first sentence.
+- [x] **Screened (almost) all 342** (2026-11-25, D42): 301 checked, **19 shortlisted**, 42 unclear, 240 not a fit. The last 41 have no readable website (closed, none, or blocking automated visitors). Landing page rebuilt (3,825 → 342 → 301 → 19; 99.4% of AI statements verified).
 - [ ] Launch week: host `site/` for free (GitHub Pages once the repo is public, or Netlify/Cloudflare Pages) and rebuild it with `--tool-url` pointing to the hosted app; set `SCOURED_LANDING_URL` for the app.
 - [ ] Optional, before going public: rename the GitHub repo `vc-scouting` → `scoured`.
 - [ ] **Jun: hand labels on the "Label data" page** (top bar of the app; D33). Do the **audit first** (at least 20 of 30 statements, ~20–30 min), then the **golden set** (at least 15 of 25 companies, ~45–60 min). Label companies *before* looking at their AI verdicts. Everything saves into `reports/audit_2026-11-17.csv` and `golden/golden_set.csv`.
@@ -62,7 +63,10 @@
 | 2026-11-25 | Startup check: 60 remaining with a readable homepage (est. ~$2.30) | claude-opus-5-5 | 60 | $2.12 |
 | 2026-11-25 | Startup check: 73 with websites found by free guessing (est. ~$2.60) | claude-opus-5-5 | 73 | $2.78 |
 | 2026-11-25 | Web-search website finder, pilot (11 searches) | claude-opus-5-5 | 5 | $0.75 |
-| | **Total to date** | | | **$9.16** |
+| 2026-11-25 | Web-search website finder, full run (227 searches; est. ~$17) | claude-opus-5-5 | 111 | $15.77 |
+| 2026-11-25 | Startup check: 76 with websites found by web search | claude-opus-5-5 | 76 | $2.70 |
+| 2026-11-25 | One-liners for the 210 newly checked | claude-opus-5-5 | 210 | $0.57 |
+| | **Total to date** | | | **$28.20** |
 
 ## Upcoming weeks (SPEC §11, revised 2026-11-17)
 | Week | Dates | Goal |

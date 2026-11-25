@@ -4,6 +4,20 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-11-25: Screening (almost) all 342
+
+### D42. Use the expiring API credit to screen every company we can read
+- **Why:** Jun's $100 API credit expires on 4 Dec, so Jun asked to spend it where it adds value. "Every company in the dataset screened" is a far stronger demo claim than "92 of 342".
+- **What ran, in order (free steps first):**
+  1. Startup check on the 60 unchecked companies that already had a readable homepage: **$2.12**, no new shortlist (older firms, mostly consultancies and established companies, which confirms D26).
+  2. Free domain guessing extended to every unchecked company: **72 more websites at $0**.
+  3. Check of those 73: **$2.78**, **4 new shortlisted** (Klepsydra, SynSense, Multiwave, Gridhound).
+  4. A new web-search finder (`enrich/search_website.py`): Claude searches at most 3 times per company and names the homepage, and our own code visits the site (respecting robots.txt) and accepts it only if the company's name is there. Pilot of 5: $0.75 ($0.15 each). Full run of 111: **$15.77**, 227 searches.
+  5. Check of the 76 now readable: **$2.70**, **3 new shortlisted** (Loxo, Bee Produced, cogvis); one-liners for all 210 newly checked: **$0.57**.
+- **A mistake caught and fixed:** the first name check rejected 30 sites that were probably correct, because they use a short brand ("IQM" on meetiqm.com for "IQM Germany GmbH"). The new rule (`brand_evidence`) accepts the first distinctive name word in the page title (whole word for names under 5 letters), or all distinctive words on the page plus one in the web address. A free re-check accepted 23 of 30; renamed or unclear sites (e.g. one now titled "Sparxity") stay rejected. A first version of the whole-word check was broken by a lost backslash, and the tests caught it.
+- **Result:** **301 of 342 screened, 19 shortlisted** (from 12), 42 unclear, 240 not a fit. The remaining 41 have no readable website: closed, none found, or blocking automated visitors, which we respect. Total API spend to date **$28.20**.
+- **Interview point:** free methods first, paid only for what's left, a pilot before every large run, and code (not the AI) decides what counts as found.
+
 ## 2026-11-25: One-liners
 
 ### D41. ~10-word one-liners for the list, reworded by AI from verified text only
