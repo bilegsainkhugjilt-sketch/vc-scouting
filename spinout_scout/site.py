@@ -327,6 +327,10 @@ def render(data: dict, tool_url: str) -> str:
     wm.addEventListener("animationiteration", e => {{
       if (stopWave && e.animationName.startsWith("hw")) wm.classList.remove("waving");
     }});
+    // on arrival: once the letters have risen in, one wave runs left to right and back by itself
+    setTimeout(() => {{
+      if (!wm.classList.contains("waving")) {{ stopWave = !wm.matches(":hover"); wm.classList.add("waving"); }}
+    }}, 1750);
   }}
   // reveal sections as they scroll into view (once each)
   const items = document.querySelectorAll(".reveal");

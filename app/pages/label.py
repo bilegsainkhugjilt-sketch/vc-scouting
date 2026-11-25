@@ -36,6 +36,8 @@ st.markdown("""
   .quote { font-style: italic; color: var(--muted); border-left: 2px solid var(--line); padding-left: 0.7rem; margin-bottom: 0.8rem; }
   .hint { font-size: 0.85rem; color: var(--soft); line-height: 1.55; }
   .hint b { color: var(--text); font-weight: 500; }
+  .form-hint { font-size: 0.88rem; color: var(--text); background: var(--panel); border-left: 2px solid var(--text);
+               border-radius: 0 8px 8px 0; padding: 0.55rem 0.9rem; margin-top: 0.6rem; animation: page-in .25s ease both; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -91,16 +93,19 @@ def nav(rows, done, key: str, label) -> int:
     return st.session_state[key]
 
 
-def radio(label, options, saved, key, help=None):
-    """One answer as pill buttons (Yes / No / Unclear); returns the stored lower-case value or None."""
+CHOICE_WORDS = {"yes": "✓  Yes", "no": "✕  No", "unclear": "?  Unclear"}
+
+
+def radio(label, options, saved, key, help=None, words=None):
+    """One answer as large choice cards (Yes / No / Unclear); returns the stored lower-case value or None."""
+    words = words or CHOICE_WORDS
     return st.segmented_control(label, options, key=key, help=help, selection_mode="single",
-                                default=saved if saved in options else None, format_func=str.capitalize)
+                                default=saved if saved in options else None, format_func=words.get)
 
 
 def save(path, key, value, entry, problems, state_key, rows, done):
     if problems:
-        for p in problems:
-            st.error(p)
+        st.markdown("".join(f"<div class='form-hint'>{esc(p)}</div>" for p in problems), unsafe_allow_html=True)
         return
     try:
         save_row(path, key, value, entry)
@@ -135,9 +140,9 @@ with tab_audit:
                     unsafe_allow_html=True)
         with st.form(f"audit_{r['n']}"):
             correct = radio("Does the source support this statement?", ["yes", "no"], r.get("correct"),
-                            f"a_correct_{r['n']}")
-            note = st.text_input("Note (required if no: what is wrong?)", value=r.get("note", ""),
-                                 key=f"a_note_{r['n']}")
+                            f"a_correct_{r['n']}", words={"yes": "✓  Yes, it does", "no": "✕  No, it doesn't"})
+            note = st.text_input("What's wrong with it? (needed if you chose No)", value=r.get("note", ""),
+                                 key=f"a_note_{r['n']}", placeholder="e.g. the page says 2018, not 2019")
             if st.form_submit_button("Save & next", type="primary"):
                 entry = {"correct": correct or "", "note": note}
                 save(audit_path, "n", r["n"], entry, check_audit(entry), "a_idx", audit_rows, audit_done)

@@ -12,6 +12,11 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
   - Text fields and lists have a thin outline in a new per-theme `edge` colour, rounded corners, and a soft ring while typing.
   - "Save & next" is a filled button; Previous / Next are outlined; the form sits in a framed card.
   - The rules are shared in `app/ui.py`, so every page gets them.
+- **Second pass (same day, Jun: "still looks cheap"):**
+  - Answers are now large choice cards with plain wording ("✓ Yes, it does" / "✕ No, it doesn't").
+  - The note field has a clearer label and an example, and the pink error box became a calm inline hint.
+  - The filled button keeps its colours in every state (hover, focus, busy).
+  - On the landing page the wordmark also plays one wave by itself right after the letters rise in.
 - **Wordmark wave:** hovering "scoured." sends a wave over its letters, left to right, back to the left, then a short rest, looping while the mouse stays.
   - The keyframes are generated in Python (`wave_keyframes` in `present.py`), so each letter's timing is exact and the loop always ends at rest.
   - On the landing page a few lines of JavaScript let the current loop finish after the mouse leaves, so nothing snaps. The tool's top bar uses the same wave, smaller.

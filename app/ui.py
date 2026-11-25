@@ -257,18 +257,30 @@ def apply_theme() -> str:
       [data-testid^="stBaseButton-primary"] { background: var(--accent) !important; color: var(--on-accent) !important;
           border: 1px solid var(--accent) !important; border-radius: 10px !important; padding: 0.5rem 1.3rem !important;
           font-weight: 500 !important; }
-      [data-testid^="stBaseButton-primary"] p { color: var(--on-accent) !important; }
+      [data-testid^="stBaseButton-primary"]:hover, [data-testid^="stBaseButton-primary"]:focus,
+      [data-testid^="stBaseButton-primary"]:focus-visible, [data-testid^="stBaseButton-primary"]:active,
+      [data-testid^="stBaseButton-primary"]:disabled { background: var(--accent) !important;
+          border-color: var(--accent) !important; color: var(--on-accent) !important; }
+      [data-testid^="stBaseButton-primary"] *, [data-testid^="stBaseButton-primary"]:disabled * {
+          color: var(--on-accent) !important; }
       [data-testid^="stBaseButton-primary"]:hover { opacity: 0.86; transform: translateY(-1px); }
+      [data-testid^="stBaseButton-primary"]:disabled { opacity: 0.55; }
       /* answer pills (Yes / No / Unclear): outlined, the chosen one filled */
+      [data-testid="stForm"] [data-testid="stButtonGroup"] [role="radiogroup"] { gap: 0.6rem; flex-wrap: wrap; }
       [data-testid="stForm"] [data-testid="stButtonGroup"] button {
-          border: 1px solid var(--edge) !important; border-radius: 999px !important; padding: 0.35rem 1.15rem !important;
-          margin-right: 0.4rem !important; background: transparent !important; color: var(--text) !important; }
+          border: 1px solid var(--edge) !important; border-radius: 12px !important; min-width: 10rem;
+          min-height: 3rem; padding: 0 1.2rem !important; justify-content: flex-start !important;
+          background: var(--card) !important; color: var(--text) !important; margin: 0 !important; }
+      [data-testid="stForm"] [data-testid="stButtonGroup"] button p { font-size: 0.95rem !important; font-weight: 500; }
       [data-testid="stForm"] [data-testid="stButtonGroup"] button:hover { border-color: var(--hover) !important;
           background: var(--panel) !important; }
       [data-testid="stForm"] [data-testid="stButtonGroup"] button[aria-checked="true"] {
           background: var(--accent) !important; border-color: var(--accent) !important; color: var(--on-accent) !important; }
       [data-testid="stForm"] [data-testid="stButtonGroup"] button[aria-checked="true"] * { color: var(--on-accent) !important; }
-      [data-testid="stForm"] [data-testid="stWidgetLabel"] p { font-size: 0.92rem; color: var(--soft); }
+      [data-testid="stForm"] [data-testid="stWidgetLabel"] p { font-size: 0.95rem; color: var(--text); font-weight: 500; }
+      [data-testid="stForm"] [data-testid="stElementContainer"] { margin-bottom: 0.35rem; }
+      [data-testid="stForm"] [data-baseweb="input"] { min-height: 2.9rem; }
+      [data-testid="stForm"] [data-baseweb="input"] input { padding-left: 0.9rem !important; }
 
       /* ---------- smoothness (D43) ----------
          1. While a page redraws, Streamlit fades the old content to ~33% ("stale") and pops the new content
