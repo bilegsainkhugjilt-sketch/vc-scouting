@@ -138,8 +138,17 @@ def guess_website(org_id: str, name: str, country: str) -> dict | None:
     return None
 
 
-def target_companies(conn) -> list[tuple[str, str, str]]:
-    """Newcomers (first EU project 2020+) and EIC winners in the AI seed list with no website yet."""
+def target_companies(conn, everyone: bool = False) -> list[tuple[str, str, str]]:
+    """Newcomers (first EU project 2020+) and EIC winners in the AI seed list with no website yet.
+    everyone=True (D42): every AI seed-list company we have no readable homepage for, not checked yet."""
+    if everyone:
+        return conn.execute("""
+            SELECT o.org_id, o.name, o.country FROM candidates c JOIN organisations o USING (org_id)
+            WHERE c.university_linked AND c.recent AND c.ai_tagged
+              AND o.org_id NOT IN (SELECT org_id FROM websites)
+              AND o.org_id NOT IN (SELECT org_id FROM startup_checks)
+              AND o.org_id NOT IN (SELECT org_id FROM pages WHERE kind = 'home' AND status = 'ok')
+            ORDER BY o.org_id""").fetchall()
     return conn.execute("""
         SELECT o.org_id, o.name, o.country FROM candidates c JOIN organisations o USING (org_id)
         WHERE c.university_linked AND c.recent AND c.ai_tagged AND o.website = ''
@@ -150,8 +159,11 @@ def target_companies(conn) -> list[tuple[str, str, str]]:
 
 
 def main() -> None:
+    import argparse
+    ap = argparse.ArgumentParser(description="Find websites by domain guessing (free).")
+    ap.add_argument("--all", action="store_true", help="every unchecked seed company without a readable homepage")
     conn = connect(DEFAULT_DB)
-    todo = target_companies(conn)
+    todo = target_companies(conn, everyone=ap.parse_args().all)
     guessable = [t for t in todo if is_guessable(core_tokens(t[1]))]
     print(f"{len(todo)} companies without a website; {len(guessable)} have a distinctive enough name to guess.")
     found = 0

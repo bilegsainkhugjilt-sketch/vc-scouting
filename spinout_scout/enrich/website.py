@@ -153,9 +153,10 @@ def fetch_company(org_id: str, website: str) -> list[dict]:
 
 
 def ai_seed_with_website(conn) -> list[tuple[str, str]]:
-    """AI seed-list companies with a website: from CORDIS, or found by us (find_website.py)."""
+    """AI seed-list companies with a website: found and name-checked by us (find_website.py, search_website.py)
+    first, else the one in CORDIS (which is sometimes out of date)."""
     return conn.execute("""
-        SELECT o.org_id, COALESCE(NULLIF(o.website, ''), w.url)
+        SELECT o.org_id, COALESCE(w.url, NULLIF(o.website, ''))
         FROM candidates c JOIN organisations o USING (org_id) LEFT JOIN websites w USING (org_id)
         WHERE c.university_linked AND c.recent AND c.ai_tagged AND (o.website <> '' OR w.url IS NOT NULL)
         ORDER BY o.org_id""").fetchall()
@@ -166,7 +167,8 @@ def main() -> None:
     ap.add_argument("--refetch", action="store_true", help="fetch again even if already stored")
     args = ap.parse_args()
     conn = connect(DEFAULT_DB)
-    done = {r[0] for r in conn.execute("SELECT DISTINCT org_id FROM pages")}
+    # done = we already have a readable homepage; companies whose site failed get another try (D42)
+    done = {r[0] for r in conn.execute("SELECT DISTINCT org_id FROM pages WHERE kind = 'home' AND status = 'ok'")}
     todo = [(o, w) for o, w in ai_seed_with_website(conn) if args.refetch or o not in done]
     print(f"Fetching {len(todo)} company websites (parallel across different sites, polite per site)...")
     with ThreadPoolExecutor(max_workers=8) as pool:  # 8 *different* sites at once, never 8 hits on one

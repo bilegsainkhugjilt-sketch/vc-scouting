@@ -288,8 +288,15 @@ def pick_sample(conn, n: int, seed: int) -> list[str]:
 
 def pick_group(conn, group: str) -> list[str]:
     """'newcomers': AI seed-list companies with a readable homepage that are newcomers (first EU project
-    2020+) or EIC Accelerator winners and have not been checked yet (DECISIONS D26)."""
-    assert group == "newcomers"
+    2020+) or EIC Accelerator winners and have not been checked yet (DECISIONS D26).
+    'remaining': every AI seed-list company with a readable homepage that has not been checked yet (D42)."""
+    assert group in ("newcomers", "remaining")
+    if group == "remaining":
+        return [r[0] for r in conn.execute("""
+            SELECT DISTINCT c.org_id FROM candidates c JOIN pages p ON p.org_id = c.org_id
+            WHERE c.university_linked AND c.recent AND c.ai_tagged AND p.kind = 'home' AND p.status = 'ok'
+              AND c.org_id NOT IN (SELECT org_id FROM startup_checks)
+            ORDER BY c.org_id""")]
     return [r[0] for r in conn.execute("""
         SELECT DISTINCT c.org_id FROM candidates c JOIN pages p ON p.org_id = c.org_id
         WHERE c.university_linked AND c.recent AND c.ai_tagged AND p.kind = 'home' AND p.status = 'ok'
@@ -303,7 +310,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="AI startup check (see module docstring).")
     ap.add_argument("--sample", type=int, default=20, help="random sample size (ignored with --group)")
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--group", choices=["newcomers"], help="check a defined group instead of a random sample")
+    ap.add_argument("--group", choices=["newcomers", "remaining"], help="check a defined group instead of a random sample")
     ap.add_argument("--model", default=MODEL, choices=sorted(PRICES))
     ap.add_argument("--workers", type=int, default=4, help="companies checked in parallel (same cost)")
     mode = ap.add_mutually_exclusive_group(required=True)
