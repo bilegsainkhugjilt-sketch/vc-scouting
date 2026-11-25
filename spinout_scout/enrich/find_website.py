@@ -93,6 +93,34 @@ def page_matches(name: str, title: str, text: str) -> str | None:
     return None
 
 
+NOT_DISTINCTIVE = GENERIC_WORDS | {"germany", "deutschland", "switzerland", "schweiz", "suisse", "austria",
+                                   "osterreich", "oesterreich", "dipl", "phys", "ing", "dr", "prof"}
+
+
+def distinctive_tokens(name: str) -> list[str]:
+    """Name words that identify the company: 'IQM GERMANY GMBH' -> ['iqm'], 'HELMUT HUND GMBH' -> ['helmut', 'hund']."""
+    return [t for t in core_tokens(name) if t not in NOT_DISTINCTIVE and len(t) >= 3]
+
+
+def brand_evidence(name: str, final_url: str, title: str, text: str) -> str | None:
+    """A looser but still strict name check for sites found by web search (D42), where the brand is often
+    shorter than the legal name ('IQM' for 'IQM Germany GmbH'). Accept when the first distinctive name word
+    is in the page title, or when every distinctive word is on the page AND one is in the web address."""
+    tokens = distinctive_tokens(name)
+    if not tokens or any(h in (title + " " + text).lower() for h in PARKED_HINTS):
+        return None
+    host = squash(urlparse(final_url).netloc.lower().removeprefix("www."))
+    page = squash(title + " " + text[:20000])
+    # short names must be a whole word ('AST' in "AST — Flow control", not inside "fastest")
+    in_title = (tokens[0] in squash(title) if len(tokens[0]) >= 5 else
+                re.search("(?<![a-z0-9])" + re.escape(tokens[0]) + "(?![a-z0-9])", _ascii(title.lower(), True)) is not None)
+    if in_title:
+        return f"page title carries the name '{tokens[0]}'"
+    if all(t in page for t in tokens) and any(t in host for t in tokens):
+        return f"page and web address carry the name ({', '.join(tokens)})"
+    return None
+
+
 def same_brand(final_url: str, name: str) -> bool:
     """A guessed domain may redirect elsewhere (an award page, a new owner). Accept only if the final
     web address still carries the company's name, e.g. abberior-instruments.de -> abberior.rocks is fine,

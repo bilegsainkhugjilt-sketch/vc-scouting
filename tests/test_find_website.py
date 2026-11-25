@@ -36,3 +36,19 @@ def test_page_must_contain_the_full_name_and_not_be_parked():
     assert page_matches("Kiutra GmbH", "kiutra.de", "This domain is for sale! kiutra" + LONG_TEXT) is None
     assert page_matches("Alpine Quantum Technologies GmbH", "AQT",
                         "Alpine Quantum Technologies builds ion-trap computers." + LONG_TEXT)
+
+
+def test_brand_evidence_accepts_short_brands_but_not_strangers():
+    from spinout_scout.enrich.find_website import brand_evidence, distinctive_tokens
+    assert distinctive_tokens("IQM GERMANY GMBH") == ["iqm"]
+    assert distinctive_tokens("DIPL. PHYS. PEER STRITZINGER GMBH") == ["peer", "stritzinger"]
+    long_text = "x " * 200
+    assert brand_evidence("IQM GERMANY GMBH", "https://www.meetiqm.com/", "IQM Quantum Computers", long_text)
+    assert brand_evidence("HELMUT HUND GMBH", "http://www.hund.de/", "Entwicklungspartner",
+                          "Helmut Hund GmbH, Wetzlar. " + long_text)
+    assert brand_evidence("AST ADVANCED SPACE GMBH", "https://x.com/", "AST — Flow control", long_text)
+    assert brand_evidence("AST ADVANCED SPACE GMBH", "https://x.com/", "The fastest pumps", long_text) is None
+    # a renamed or different company: the name is in the address only, not on the page
+    assert brand_evidence("SPINNCLOUD SYSTEMS GMBH", "https://spinncloud.com/", "Sparxity", long_text) is None
+    # a common word on the page is not enough without the address
+    assert brand_evidence("CONTACT SOFTWARE GROUP GMBH", "https://example.com/", "PLM", "Contact us " + long_text) is None

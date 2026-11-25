@@ -8,8 +8,9 @@ Why it can be trusted:
    3 searches per company), and names the official homepage, or "NONE" if it isn't sure.
 2. Code then visits the page itself (respecting robots.txt) and accepts it only if the page shows the
    company's name or the web address carries it: the same checks as the free finder (find_website.py).
-   If the address wasn't among the search results we can see (the tool may filter them first), BOTH
-   checks must pass.
+   A shorter brand counts if it's in the page title, or on the page and in the web address
+   (brand_evidence). If the address wasn't among the search results we can see (the tool may filter them
+   first), the web address must carry the name as well.
 3. Everything else goes to quarantine. Accepted sites go to the `websites` table (method "search"); the
    free website reader and the startup check then take over as for any other site.
 Cost: tokens plus $10 per 1,000 searches; each company's cost is printed and summed.
@@ -26,7 +27,7 @@ from dotenv import load_dotenv
 
 from spinout_scout.check.startup import PRICES
 from spinout_scout.db import DEFAULT_DB, ROOT, connect
-from spinout_scout.enrich.find_website import page_matches, same_brand
+from spinout_scout.enrich.find_website import brand_evidence, distinctive_tokens, page_matches, squash
 from spinout_scout.enrich.website import USER_AGENT, html_to_text, robots_for
 from spinout_scout.present import COUNTRY_NAMES, pretty_name
 from spinout_scout.quality import quarantine
@@ -110,11 +111,9 @@ def verify_site(url: str, name: str) -> tuple[str | None, str]:
         if r.status_code != 200 or "html" not in r.headers.get("content-type", ""):
             return None, f"site answered {r.status_code}"
         title, text, _ = html_to_text(r.text)
-        why = page_matches(name, title, text)
+        why = page_matches(name, title, text) or brand_evidence(name, str(r.url), title, text)
         if why:
             return str(r.url), why
-        if same_brand(str(r.url), name) and len(text) >= 200:
-            return str(r.url), "web address carries the company name"
         return None, "page doesn't show the company name"
 
 
@@ -148,7 +147,7 @@ def find_one(client: anthropic.Anthropic, c: dict, model: str) -> dict:
     if final and host(url) not in search_urls(content):
         # The search tool can filter its results before we see them, so an address may be real yet missing
         # from the visible list. Then demand both signals: name on the page AND in the web address.
-        if not (why.startswith("page contains") and same_brand(final, c["name"])):
+        if not any(t in squash(host(final)) for t in distinctive_tokens(c["name"])):
             final, why = None, "address not in the visible search results, and only one name check passed"
         else:
             why += "; web address carries the name too (address not in the visible search results)"
