@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))  # lets this file import the spinout_scout package
 
 from spinout_scout.db import DEFAULT_DB  # noqa: E402
-from spinout_scout.present import COUNTRY_NAMES, fmt_eur, memo_lede, pretty_fact, pretty_name  # noqa: E402
+from spinout_scout.present import COUNTRY_NAMES, fmt_eur, full_name, memo_lede, pretty_fact, pretty_name  # noqa: E402
 from ui import apply_theme, esc, topbar  # noqa: E402  (app/ui.py: shared look)
 
 PAGE_SIZE = 20
@@ -48,6 +48,8 @@ def load_companies(db_path: str) -> pd.DataFrame:
                       AND e.claim_type = 'university_partner') AS n_unis,
                    sc.is_startup, sc.ai_core, sc.one_line, sc.result_json, sc.model AS check_model,
                    sc.checked_at,
+                   (SELECT GROUP_CONCAT(COALESCE(p.title, '') || ' ' || substr(COALESCE(p.text, ''), 1, 600), ' ')
+                      FROM pages p WHERE p.org_id = o.org_id) AS own_text,
                    (SELECT MIN(substr(COALESCE(pr.signature_date, pr.start_date), 1, 4))
                       FROM participations pa JOIN projects pr USING (project_id)
                       WHERE pa.org_id = o.org_id) AS first_year
@@ -57,7 +59,8 @@ def load_companies(db_path: str) -> pd.DataFrame:
         """, conn)
     df["checked"] = df["is_startup"].notna()
     df["passes"] = (df["is_startup"] == "yes") & (df["ai_core"] == "yes")
-    df["display_name"] = df["name"].map(pretty_name)
+    # the company's own spelling ("QuantPi GmbH") where its website shows it, else the tidied CORDIS name
+    df["display_name"] = [full_name(n, line, own) for n, line, own in zip(df["name"], df["one_line"], df["own_text"])]
     df["display_city"] = df["city"].map(pretty_name)
     return df
 
@@ -157,8 +160,8 @@ st.markdown("""
   .chip { font-size: 0.86rem; color: var(--soft); background: var(--card); border: 1px solid var(--line);
           border-radius: 9px; padding: 0.3rem 0.7rem; }
   .chip b { font-family: var(--mono); color: var(--text); font-weight: 500; margin-right: 0.2rem; }
-  .chip-blue { background: var(--blue); border-color: var(--blue); color: #fff; }
-  .chip-blue b { color: #fff; }
+  .chip-blue { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .chip-blue b { color: var(--on-accent); }
   [class*="st-key-filters"] { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 14px;
       padding: 1rem 1rem 0.6rem 1rem; position: sticky; top: 1rem; }
   .f-h { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase;
@@ -166,15 +169,15 @@ st.markdown("""
   .list-head { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); letter-spacing: 0.03em; margin: 0.2rem 0 0.6rem 0; }
   .card-desc { font-size: 0.9rem; line-height: 1.45; color: var(--soft); margin: 0.05rem 0 0.15rem 0; }
   .card-desc.wait { color: var(--muted); font-style: italic; }
-  [class*="st-key-card-sel-"] .card-desc { color: #EEF3FF; }
+  [class*="st-key-card-sel-"] .card-desc { color: var(--on-accent); opacity: .85; }
   .tag-wait { border: 1px solid var(--line); color: var(--muted); }
-  [class*="st-key-card-sel-"] .tag-wait { border-color: #9DB8FF; color: #fff; }
+  [class*="st-key-card-sel-"] .tag-wait { border-color: var(--sel-soft); color: var(--on-accent); }
   .p-name { font-size: 2rem; }
   .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem 1.2rem; margin: 1rem 0 0.4rem 0; }
   .fact .k { font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
   .fact .v { font-size: 0.98rem; color: var(--text); }
   .lede-small { font-size: 0.92rem; line-height: 1.6; color: var(--soft); margin-top: 0.8rem; }
-  .lede-small sup { font-family: var(--mono); color: var(--blue); font-size: 0.65em; white-space: nowrap; }
+  .lede-small sup { font-family: var(--mono); color: var(--accent); font-size: 0.65em; white-space: nowrap; }
   .howto h4 { font-size: 0.95rem; margin: 0.6rem 0 0.15rem 0; }
 </style>
 """, unsafe_allow_html=True)

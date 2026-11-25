@@ -1,5 +1,5 @@
 """Tests for the presentation helpers (name casing, money, footnotes, memo sentences)."""
-from spinout_scout.present import brand_name, cite, fmt_eur, memo_lede, pretty_fact, pretty_name
+from spinout_scout.present import brand_name, cite, full_name, fmt_eur, memo_lede, pretty_fact, pretty_name
 
 
 def test_brand_name_drops_legal_form_and_borrows_spelling_from_description():
@@ -11,6 +11,13 @@ def test_brand_name_drops_legal_form_and_borrows_spelling_from_description():
     assert brand_name("APHERIS AI GMBH", "APHERIS Foundry") == "Apheris AI"
     assert brand_name("Swisens AG") == "Swisens"
     assert brand_name("ENLITEAI GMBH") == "Enliteai"
+
+
+def test_full_name_keeps_the_legal_form():
+    assert full_name("QUANTPI GMBH", "QuantPi sells a software platform.") == "QuantPi GmbH"
+    assert full_name("CODASIP GMBH") == "Codasip GmbH"
+    assert full_name("CODASIP GMBH", float("nan"), None) == "Codasip GmbH"  # missing text from pandas
+    assert full_name("RealWear Switzerland AG") == "RealWear Switzerland AG"
 
 
 def test_pretty_fact_fixes_university_names_only():

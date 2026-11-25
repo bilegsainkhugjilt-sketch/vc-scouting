@@ -49,11 +49,18 @@ def brand_name(raw: str | None, *texts: str | None) -> str:
         return ""
     words = r"[\s:\-]?".join(re.escape(w) for w in short.split())
     pattern = re.compile(rf"(?<![\w./@]){words}(?![\w]|\.\w)", re.IGNORECASE)
-    seen = Counter(m.group(0) for t in texts if t for m in pattern.finditer(t))
+    # isinstance: pandas passes missing text as NaN (a float), not None
+    seen = Counter(m.group(0) for t in texts if isinstance(t, str) for m in pattern.finditer(t))
     for spelling, _ in seen.most_common():
         if spelling != spelling.upper():
             return spelling
     return short
+
+
+def full_name(raw: str | None, *texts: str | None) -> str:
+    """Like brand_name, but keeps the legal form: 'QUANTPI GMBH' -> 'QuantPi GmbH' (for the analyst tool)."""
+    legal = _LEGAL_TAIL.search(pretty_name(raw))
+    return brand_name(raw, *texts) + (legal.group(0) if legal else "")
 
 
 def fmt_eur(amount: float | None) -> str:

@@ -12,11 +12,11 @@ showSidebarNavigation = false
 [server]
 enableStaticServing = true
 
-# Futuristic light theme: white canvas, electric-blue accent, Geist type.
+# Monochrome theme (D38): white canvas, ink accent, Geist type. app/ui.py recolours widgets in dark mode.
 # Fonts are self-hosted (app/static/fonts, SIL Open Font License), so no visitor data goes to a font CDN.
 [theme]
 base = "light"
-primaryColor = "#2E6BFF"
+primaryColor = "#0B0B0C"
 backgroundColor = "#FFFFFF"
 secondaryBackgroundColor = "#F3F3F1"
 textColor = "#0B0B0C"

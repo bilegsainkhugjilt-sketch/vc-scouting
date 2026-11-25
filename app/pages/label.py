@@ -31,7 +31,7 @@ st.markdown("""
   .links a { display: inline-block; font-family: var(--mono); font-size: 0.78rem; color: var(--link);
              border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 0.3rem 0.7rem;
              margin: 0 0.4rem 0.4rem 0; text-decoration: none; }
-  .links a:hover { border-color: var(--blue); }
+  .links a:hover { border-color: var(--accent); }
   .claim { font-size: 1.1rem; line-height: 1.6; color: var(--text); margin: 0.4rem 0 0.6rem 0; }
   .quote { font-style: italic; color: var(--muted); border-left: 2px solid var(--line); padding-left: 0.7rem; margin-bottom: 0.8rem; }
   .hint { font-size: 0.85rem; color: var(--soft); line-height: 1.55; }

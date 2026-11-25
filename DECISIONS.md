@@ -4,6 +4,15 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-11-25: Monochrome tool
+
+### D38. The tool goes black and white, like the landing page
+- **What:** the blue accent is gone. Highlights are ink (black) in light mode and paper (white) in dark mode: the selected company, the "12 shortlisted" chip, "yes" verdicts, buttons and Streamlit's own checkboxes, radio buttons and tabs. The only colour left is the blue full stop in "scoured.". The dotted background is gone too.
+- **Why:** Jun compared both looks side by side (a temporary `?look=mono` preview) and chose monochrome. The tool and the landing page now read as one product, and a calm look suits a tool sold on care and transparency.
+- **The cost, stated honestly:** blue made shortlisted companies jump out a little faster when scanning. To keep them distinct with a single accent colour, "yes" badges are filled and "no" badges are outlined, so they differ by shape, not by colour.
+- **How it's built:** the accent is a variable in each palette (`accent`, `on_accent` in `app/ui.py`), not a hard-coded blue. Streamlit's own widgets take `primaryColor` (ink) from `.streamlit/config.toml`, and a small dark-mode stylesheet flips them to white on black.
+- **Also:** the tool now shows each company's own spelling ("QuantPi GmbH", not "Quantpi GmbH"), using the same helper as the landing page (`full_name` in `present.py`).
+
 ## 2026-11-24: Landing page
 
 ### D37. A static landing page, built from the database, in the monochrome studio style
@@ -20,7 +29,7 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
   - It separates marketing (first impression, 10 seconds) from product (the analyst tool, which stays clear and dense).
 - **Why generated, not hand-written:** every number and company comes from the database when `python -m spinout_scout.site` runs, after the quality gate passes, so the page can't drift from the data or show made-up figures. Company names take their real spelling from the company's own pages ("EnliteAI", "ki:elements") instead of CORDIS's capitals (`brand_name` in `present.py`).
 - **Honesty on the page:** the descriptions are labelled as AI summaries of each company's own website (linked on every tile), the backtest is marked "in progress", and the page says "a first screen, not an investment recommendation".
-- **Not decided yet:** whether the tool itself goes monochrome to match (it keeps its blue accent and analyst-first layout for now).
+- **Follow-up:** the tool went monochrome to match the next day (D38).
 
 ## 2026-11-24: New name
 

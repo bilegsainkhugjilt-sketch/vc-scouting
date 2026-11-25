@@ -6,21 +6,24 @@ import html
 
 import streamlit as st
 
-BLUE = "#2E6BFF"
+BLUE = "#2E6BFF"  # the brand's one colour: only the full stop in "scoured." (D38)
 SANS = "'Geist', 'Segoe UI', Arial, sans-serif"
 MONO = "'Geist Mono', Consolas, monospace"
 
 # Two palettes: every colour on the page is a named variable, so switching theme swaps one dictionary.
+# Monochrome (D38): the accent is ink in light mode and paper in dark mode; on_accent is the text on it.
 THEMES = {
     "Light": dict(bg="#FFFFFF", dot="#ECECE8", text="#0B0B0C", soft="#3A3A3F", muted="#6E6E74", line="#E4E4E0",
                   hover="#C9C9C4", card="#FFFFFF", panel="#F4F4F2", panel_line="transparent", inset="#FFFFFF",
                   bar="#FFFFFF", bar_line="#E4E4E0", t2_bg="#0B0B0C", t2_fg="#FFFFFF", t3_bg="#F4F4F2",
-                  t3_fg="#0B0B0C", t3_line="transparent", eic_bg="#0B0B0C", eic_fg="#FFFFFF", link="#2E6BFF",
+                  t3_fg="#0B0B0C", t3_line="transparent", eic_bg="#0B0B0C", eic_fg="#FFFFFF", link="#0B0B0C",
+                  accent="#0B0B0C", on_accent="#FFFFFF", sel_soft="#BDBDBD",
                   footer="#9A9AA0", toggle_off="rgba(11, 11, 12, 0.2)"),
     "Dark": dict(bg="#000000", dot="#1C1C20", text="#F2F2EE", soft="#C9C9C4", muted="#8B8B92", line="#232327",
                  hover="#3A3A40", card="#0E0E10", panel="#0E0E10", panel_line="#232327", inset="#16161A",
                  bar="#0E0E10", bar_line="#232327", t2_bg="#F2F2EE", t2_fg="#000000", t3_bg="#0E0E10",
-                 t3_fg="#F2F2EE", t3_line="#232327", eic_bg="#F2F2EE", eic_fg="#000000", link="#9DB8FF",
+                 t3_fg="#F2F2EE", t3_line="#232327", eic_bg="#F2F2EE", eic_fg="#000000", link="#F2F2EE",
+                 accent="#F2F2EE", on_accent="#000000", sel_soft="#55555A",
                  footer="#5E5E66", toggle_off="#3A3A40"),
 }
 
@@ -37,7 +40,7 @@ def apply_theme() -> str:
     pal = THEMES[theme]
     css_vars = ";".join(f"--{k.replace('_', '-')}:{v}" for k, v in pal.items())
 
-    st.markdown(f"<style>:root{{{css_vars};--blue:{BLUE};--sans:{SANS};--mono:{MONO}}}</style>",
+    st.markdown(f"<style>:root{{{css_vars};--brand-dot:{BLUE};--sans:{SANS};--mono:{MONO}}}</style>",
                 unsafe_allow_html=True)
     st.markdown("""
     <style>
@@ -46,8 +49,7 @@ def apply_theme() -> str:
       @font-face { font-family: 'Geist Mono'; src: url('/app/static/fonts/GeistMono-Variable.woff2') format('woff2');
                    font-weight: 100 900; font-display: swap; }
       html, body, [class*="css"], .stApp, button, input, textarea { font-family: var(--sans); }
-      .stApp { background-color: var(--bg); color: var(--text);
-               background-image: radial-gradient(var(--dot) 1px, transparent 1px); background-size: 28px 28px; }
+      .stApp { background-color: var(--bg); color: var(--text); }
       header[data-testid="stHeader"] { background: transparent; }
       .block-container { padding-top: 1.6rem; padding-bottom: 4rem; max-width: 1200px; }
 
@@ -75,11 +77,11 @@ def apply_theme() -> str:
           padding: 0.55rem 0.7rem 0.55rem 1.1rem; }
       .brand { display: flex; align-items: center; gap: 0.65rem; font-size: 1.25rem; font-weight: 500;
                letter-spacing: -0.03em; color: var(--text); }
-      .brand-mark { width: 22px; height: 22px; border-radius: 6px; background: var(--blue);
+      .brand-mark { width: 22px; height: 22px; border-radius: 6px; background: var(--text);
                     box-shadow: inset -7px -7px 0 0 var(--bar); }
       .topbar-tag { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); letter-spacing: 0.05em;
                     text-align: right; }
-      .topbar-cta { display: inline-block; background: var(--blue); color: #fff; border-radius: 9px;
+      .topbar-cta { display: inline-block; background: var(--accent); color: var(--on-accent); border-radius: 9px;
                     padding: 0.5rem 1rem; font-weight: 500; font-size: 0.9rem; white-space: nowrap; }
       [class*="st-key-topbar"] [data-testid="stButtonGroup"] { justify-content: flex-end; }
       [class*="st-key-topbar"] [data-testid="stPageLink"] a { padding: 0.25rem 0.5rem; border-radius: 8px; }
@@ -93,7 +95,7 @@ def apply_theme() -> str:
 
       /* hero */
       .eyebrow { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase;
-                 color: var(--blue); margin: 4rem 0 1rem 0; }
+                 color: var(--accent); margin: 4rem 0 1rem 0; }
       .hero { font-size: clamp(2.6rem, 5.2vw, 4.6rem); line-height: 1; font-weight: 500;
               letter-spacing: -0.045em; color: var(--text); margin: 0; max-width: 15ch; }
       .sub { font-size: 1.2rem; line-height: 1.55; color: var(--soft); letter-spacing: -0.015em; max-width: 38rem;
@@ -103,7 +105,7 @@ def apply_theme() -> str:
               flex-direction: column; justify-content: space-between; }
       .tile .num { font-family: var(--mono); font-size: clamp(2.2rem, 4vw, 3.3rem); line-height: 1; letter-spacing: -0.04em; }
       .tile .lab { font-size: 0.95rem; letter-spacing: -0.01em; line-height: 1.4; }
-      .tile-blue { background: var(--blue); color: #fff; }
+      .tile-blue { background: var(--accent); color: var(--on-accent); }
       .tile-black { background: var(--t2-bg); color: var(--t2-fg); }
       .tile-grey { background: var(--t3-bg); color: var(--t3-fg); border: 1px solid var(--t3-line); }
       .tile-grey .lab { color: var(--muted); }
@@ -119,7 +121,7 @@ def apply_theme() -> str:
           padding: 1rem 1.2rem 1.05rem 1.2rem; gap: 0.35rem;
           height: auto !important; min-height: 0 !important; flex: 0 0 auto !important; }
       [class*="st-key-card-"]:hover { border-color: var(--hover); }
-      [class*="st-key-card-sel-"] { background: var(--blue); border-color: var(--blue); }
+      [class*="st-key-card-sel-"] { background: var(--accent); border-color: var(--accent); }
       [class*="st-key-card-"] [data-testid="stElementContainer"],
       [class*="st-key-card-"] [data-testid="stMarkdown"],
       [class*="st-key-card-"] [data-testid="stMarkdown"] > div { height: auto !important; margin: 0 !important; }
@@ -131,16 +133,16 @@ def apply_theme() -> str:
       [class*="st-key-card-"] button p { white-space: normal; text-align: left; width: 100%; color: var(--text);
           font-size: 1.1rem; font-weight: 500; letter-spacing: -0.02em; line-height: 1.3; }
       [class*="st-key-card-"] button:hover, [class*="st-key-card-"] button:focus,
-      [class*="st-key-card-"] button:hover p { background: transparent; color: var(--blue); }
+      [class*="st-key-card-"] button:hover p { background: transparent; color: var(--accent); }
       [class*="st-key-card-sel-"] button, [class*="st-key-card-sel-"] button p,
-      [class*="st-key-card-sel-"] button:hover p { color: #fff; }
+      [class*="st-key-card-sel-"] button:hover p { color: var(--on-accent); }
       .card-meta { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); letter-spacing: 0.01em; line-height: 1.7; }
-      [class*="st-key-card-sel-"] .card-meta { color: #DCE6FF; }
+      [class*="st-key-card-sel-"] .card-meta { color: var(--sel-soft); }
       .tag { display: inline-block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.06em;
              text-transform: uppercase; padding: 0 0.45rem; border-radius: 5px; margin-left: 0.45rem; line-height: 1.7; }
-      .tag-eic { background: var(--eic-bg); color: var(--eic-fg); }
-      .tag-ai { background: var(--blue); color: #fff; }
-      [class*="st-key-card-sel-"] .tag-eic { background: #fff; color: #0B0B0C; }
+      .tag-eic { color: var(--text); border: 1px solid var(--text); }
+      .tag-ai { background: var(--accent); color: var(--on-accent); }
+      [class*="st-key-card-sel-"] .tag-eic { color: var(--on-accent); border-color: var(--on-accent); }
 
       /* profile (right column) */
       [class*="st-key-profile"] { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 18px;
@@ -152,13 +154,13 @@ def apply_theme() -> str:
       .p-place { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); margin-bottom: 1.6rem; }
       .p-place a { color: var(--link); text-decoration: none; }
       .p-lede { font-size: 1.14rem; line-height: 1.7; color: var(--text); letter-spacing: -0.015em; }
-      .p-lede sup, .notes sup { font-family: var(--mono); color: var(--blue); font-size: 0.62em; margin-left: 2px;
+      .p-lede sup, .notes sup { font-family: var(--mono); color: var(--accent); font-size: 0.62em; margin-left: 2px;
                                 white-space: nowrap; }
       .p-status { font-size: 0.86rem; line-height: 1.5; color: var(--soft); background: var(--inset); border-radius: 12px;
                   padding: 0.8rem 1rem; margin: 1.6rem 0 0.6rem 0; }
       .p-status b { color: var(--text); font-weight: 500; }
       .notes-h { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase;
-                 color: var(--blue); margin: 2rem 0 0.6rem 0; }
+                 color: var(--accent); margin: 2rem 0 0.6rem 0; }
       .notes { list-style: none; padding: 0; margin: 0; font-size: 0.88rem; line-height: 1.5; color: var(--soft); }
       .notes li { padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
       .notes .n { display: inline-block; min-width: 2.2rem; font-family: var(--mono); color: var(--muted); }
@@ -166,18 +168,18 @@ def apply_theme() -> str:
       .notes a:hover { text-decoration: underline; }
       details.more summary { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); cursor: pointer;
                              padding: 0.6rem 0; list-style: none; }
-      details.more summary:hover { color: var(--blue); }
+      details.more summary:hover { color: var(--accent); }
       .footer { font-family: var(--mono); font-size: 0.72rem; color: var(--footer); margin-top: 2.4rem; }
 
       /* AI startup check */
       .tag-no { border: 1px solid var(--hover); color: var(--muted); }
       .tag-unclear { border: 1px dashed var(--hover); color: var(--muted); }
-      [class*="st-key-card-sel-"] .tag-no, [class*="st-key-card-sel-"] .tag-unclear { border-color: #9DB8FF; color: #fff; }
+      [class*="st-key-card-sel-"] .tag-no, [class*="st-key-card-sel-"] .tag-unclear { border-color: var(--sel-soft); color: var(--on-accent); }
       .check { background: var(--inset); border-radius: 14px; padding: 1.3rem 1.4rem 1.1rem 1.4rem; margin: 1.8rem 0 0.4rem 0; }
       .verdict { display: inline-block; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em;
                  text-transform: uppercase; padding: 0.3rem 0.65rem; border-radius: 7px; margin: 0.6rem 0.4rem 0 0; }
-      .v-yes { background: var(--blue); color: #fff; }
-      .v-no { background: var(--t2-bg); color: var(--t2-fg); }
+      .v-yes { background: var(--accent); color: var(--on-accent); }
+      .v-no { color: var(--soft); border: 1px solid var(--hover); }  /* one accent: yes = filled, no = outlined */
       .v-unclear { border: 1px dashed var(--hover); color: var(--soft); }
       .check-what { font-size: 1.02rem; line-height: 1.6; color: var(--text); margin: 1rem 0 0.4rem 0; }
       .check-fact { font-size: 0.9rem; color: var(--soft); margin: 0.2rem 0; }
@@ -187,10 +189,11 @@ def apply_theme() -> str:
       .reasons li { margin: 0.45rem 0; }
       .src { font-family: var(--mono); font-size: 0.68rem; color: var(--link); text-decoration: none; white-space: nowrap;
              border: 1px solid var(--line); border-radius: 5px; padding: 0 0.35rem; margin-left: 0.2rem; }
-      .src:hover { border-color: var(--blue); }
+      .src:hover { border-color: var(--accent); }
       .quote { font-size: 0.85rem; font-style: italic; color: var(--muted); margin-top: 0.2rem;
                border-left: 2px solid var(--line); padding-left: 0.6rem; }
       .src b { font-weight: 600; margin-right: 0.15rem; }
+      .stApp a.src, .stApp .notes a, .stApp .p-place a { color: var(--link) !important; }
       .basis { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase;
                padding: 0 0.35rem; border-radius: 4px; margin-right: 0.3rem; vertical-align: 1px; }
       .basis-stated { background: var(--panel); color: var(--soft); border: 1px solid var(--line); }
@@ -199,6 +202,24 @@ def apply_theme() -> str:
       .check-foot { font-size: 0.78rem; color: var(--muted); margin-top: 1.1rem; line-height: 1.5; }
     </style>
     """, unsafe_allow_html=True)
+    if theme == "Dark":
+        # Streamlit draws its own widgets in the config's primaryColor (ink), which vanishes on black:
+        # flip them to paper on black here.
+        st.markdown("""
+        <style>
+          [data-testid="stCheckbox"] label[data-selected="true"] > div:first-of-type {
+              background: var(--accent) !important; border-color: var(--accent) !important; }
+          [data-testid="stCheckbox"] label[data-selected="true"] svg polyline { stroke: var(--on-accent) !important; }
+          [data-testid="stRadioOption"] > div > div:first-child {
+              background: transparent !important; border: 1px solid var(--muted) !important; }
+          [data-testid="stRadioOption"][data-selected="true"] > div > div:first-child {
+              background: var(--accent) !important; border-color: var(--accent) !important; }
+          [data-testid="stRadioOption"][data-selected="true"] > div > div:first-child > div {
+              background: var(--on-accent) !important; }
+          [data-testid="stButtonGroup"] button[aria-checked="true"] { background: var(--hover) !important;
+              color: var(--text) !important; }
+          .react-aria-SelectionIndicator { background: var(--accent) !important; }
+        </style>""", unsafe_allow_html=True)
     return theme
 
 
@@ -212,7 +233,7 @@ def topbar(active: str) -> None:
     with st.container(key="topbar"):
         b1, b2, b3, b4, b5 = st.columns([2.0, 1.0, 1.15, 1.1, 1.75], vertical_alignment="center")
         b1.markdown('<div class="brand"><div class="brand-mark"></div>'
-                    '<span>scoured<span style="color:var(--blue)">.</span></span></div>', unsafe_allow_html=True)
+                    '<span>scoured<span style="color:var(--brand-dot)">.</span></span></div>', unsafe_allow_html=True)
         b2.page_link("main.py", label="Shortlist", icon=":material/travel_explore:", disabled=active == "explore")
         b3.page_link("pages/label.py", label="Label data", icon=":material/fact_check:", disabled=active == "label")
         b4.segmented_control("Theme", ["Light", "Dark"], key="theme_choice", label_visibility="collapsed",
