@@ -59,7 +59,10 @@
 | 2026-11-16 | Startup check trial (sample seed 42) | claude-opus-5-5 | 20 | $0.63 |
 | 2026-11-18 | Startup check: newcomers + EIC winners (approved ~$2.25) | claude-opus-5-5 | 72 | $2.63 |
 | 2026-11-25 | One-liners for the list (approved; Opus at Jun's request, est. $0.25–0.74) | claude-opus-5-5 | 92 | $0.25 |
-| | **Total to date** | | | **$3.51** |
+| 2026-11-25 | Startup check: 60 remaining with a readable homepage (est. ~$2.30) | claude-opus-5-5 | 60 | $2.12 |
+| 2026-11-25 | Startup check: 73 with websites found by free guessing (est. ~$2.60) | claude-opus-5-5 | 73 | $2.78 |
+| 2026-11-25 | Web-search website finder, pilot (11 searches) | claude-opus-5-5 | 5 | $0.75 |
+| | **Total to date** | | | **$9.16** |
 
 ## Upcoming weeks (SPEC §11, revised 2026-11-17)
 | Week | Dates | Goal |
