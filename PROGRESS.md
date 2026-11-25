@@ -39,7 +39,8 @@
 - [x] **Renamed to "scoured."** (2026-11-24, D36). Tagline: *Every startup scoured. Every claim sourced.* The internal package name stays `spinout_scout`.
 - [x] **Landing page built** (2026-11-24, D37): `site/index.html`, generated from the database by `python -m spinout_scout.site`. Monochrome studio style, giant wordmark, funnel numbers, the 12 shortlisted startups, phone layout. 40 tests passing.
 - [x] **Tool goes monochrome** (2026-11-25, D38), matching the landing page; real company spellings in the tool ("QuantPi GmbH"). 41 tests passing.
-- [ ] Launch week: host `site/` for free (GitHub Pages once the repo is public, or Netlify/Cloudflare Pages) and rebuild it with `--tool-url` pointing to the hosted app.
+- [x] Tool and landing page linked both ways (brand in the top bar → landing page; "Open the tool" → app).
+- [ ] Launch week: host `site/` for free (GitHub Pages once the repo is public, or Netlify/Cloudflare Pages) and rebuild it with `--tool-url` pointing to the hosted app; set `SCOURED_LANDING_URL` for the app.
 - [ ] Optional, before going public: rename the GitHub repo `vc-scouting` → `scoured`.
 - [ ] **Jun: hand labels on the "Label data" page** (top bar of the app; D33). Do the **audit first** (at least 20 of 30 statements, ~20–30 min), then the **golden set** (at least 15 of 25 companies, ~45–60 min). Label companies *before* looking at their AI verdicts. Everything saves into `reports/audit_2026-11-17.csv` and `golden/golden_set.csv`.
 - [x] **72-company check done** (2026-11-18, D35): $2.63; **12 shortlisted**, 15 unclear, 45 rejected; quote pass rate 99.8% (470/471). Quality report PASS.

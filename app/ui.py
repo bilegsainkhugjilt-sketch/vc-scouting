@@ -3,12 +3,15 @@
 Used by app/main.py (explore companies) and app/pages/label.py (hand-labelling).
 """
 import html
+import os
 
 import streamlit as st
 
 BLUE = "#2E6BFF"  # the brand's one colour: only the full stop in "scoured." (D38)
 SANS = "'Geist', 'Segoe UI', Arial, sans-serif"
 MONO = "'Geist Mono', Consolas, monospace"
+# Where the brand in the top bar leads: the landing page (site/). Set SCOURED_LANDING_URL once it is hosted.
+LANDING_URL = os.environ.get("SCOURED_LANDING_URL", "http://localhost:8600")
 
 # Two palettes: every colour on the page is a named variable, so switching theme swaps one dictionary.
 # Monochrome (D38): the accent is ink in light mode and paper in dark mode; on_accent is the text on it.
@@ -76,8 +79,10 @@ def apply_theme() -> str:
       [class*="st-key-topbar"] { background: var(--bar); border: 1px solid var(--bar-line); border-radius: 14px;
           padding: 0.55rem 0.7rem 0.55rem 1.1rem; }
       .brand { display: flex; align-items: center; gap: 0.65rem; font-size: 1.25rem; font-weight: 500;
-               letter-spacing: -0.03em; color: var(--text); }
-      .brand-mark { width: 22px; height: 22px; border-radius: 6px; background: var(--text);
+               letter-spacing: -0.03em; color: var(--text) !important; text-decoration: none !important; }
+      a.brand:hover .brand-mark { transform: rotate(-8deg); }
+      .brand-mark { transition: transform .2s; }
+      .brand-mark { display: inline-block; flex: 0 0 auto; width: 22px; height: 22px; border-radius: 6px; background: var(--text);
                     box-shadow: inset -7px -7px 0 0 var(--bar); }
       .topbar-tag { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); letter-spacing: 0.05em;
                     text-align: right; }
@@ -232,8 +237,9 @@ def topbar(active: str) -> None:
     """Brand, page links, light/dark switch and the 'thesis search' teaser."""
     with st.container(key="topbar"):
         b1, b2, b3, b4, b5 = st.columns([2.0, 1.0, 1.15, 1.1, 1.75], vertical_alignment="center")
-        b1.markdown('<div class="brand"><div class="brand-mark"></div>'
-                    '<span>scoured<span style="color:var(--brand-dot)">.</span></span></div>', unsafe_allow_html=True)
+        b1.markdown(f'<a class="brand" href="{esc(LANDING_URL)}" target="_self" title="About scoured.">'
+                    '<span class="brand-mark"></span>'  # spans only: a <div> inside a link splits it
+                    '<span>scoured<span style="color:var(--brand-dot)">.</span></span></a>', unsafe_allow_html=True)
         b2.page_link("main.py", label="Shortlist", icon=":material/travel_explore:", disabled=active == "explore")
         b3.page_link("pages/label.py", label="Label data", icon=":material/fact_check:", disabled=active == "label")
         b4.segmented_control("Theme", ["Light", "Dark"], key="theme_choice", label_visibility="collapsed",
