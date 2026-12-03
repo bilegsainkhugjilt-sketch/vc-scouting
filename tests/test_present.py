@@ -128,3 +128,12 @@ def test_wave_keyframes_go_out_and_back_and_end_at_rest():
     assert first.count("translateY(-0.08em)") == 2      # one rise (peak held for 0 ms = 2 frames)
     assert middle.count("translateY(-0.08em)") == 4     # two rises
     assert all(line.endswith("100%{transform:translateY(0)}}") for line in css.split("\n"))
+
+
+def test_why_items_explain_an_unconfirmed_age():
+    from spinout_scout.present import why_items
+    res = dict(RES, is_startup="unclear", age_check={"year": "", "verified": False})
+    heading, items = why_items(res, FACTS, eic=False)
+    assert heading == "Not clear yet: age not confirmed"
+    assert items[0]["mark"] == "?" and "founding year couldn't be verified" in items[0]["text"]
+    assert items[1]["text"].startswith("AI is the product")

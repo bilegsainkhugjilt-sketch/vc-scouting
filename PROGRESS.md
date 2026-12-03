@@ -45,8 +45,8 @@
 - [x] **One-liners for the list** (2026-11-25, D41): 91 of 92 made on Opus 5.5 for $0.25; 1 quarantined (a term not in its description), which keeps its first sentence.
 - [x] **Screened (almost) all 342** (2026-11-25, D42): 301 checked, **19 shortlisted**, 42 unclear, 240 not a fit. The last 41 have no readable website (closed, none, or blocking automated visitors). Landing page rebuilt (3,825 → 342 → 301 → 19; 99.4% of AI statements verified).
 - [x] **Independent blind check** (2026-12-03, D45–D46): 0 of 30 statements unsupported; shortlist decision agreed on 14 of 15; 1 false positive (cogvis, founded 2007); 4 of 15 websites wrong (same-name matches, all left 'unclear').
-- [ ] Fix: city/postcode check for guessed websites (free re-check of ~140), then re-run checks where a site changes.
-- [ ] Fix: founding-year (age) check before 'startup: yes', starting with the 19 shortlisted.
+- [x] Fix: websites checked for city + identity (D47); 15 wrong ones withdrawn, 7 real sites found and re-checked.
+- [x] Fix: age check (D48): 13 shortlisted with verified years; cogvis (2007) and SimScale (2012) removed; 4 unclear.
 - [ ] Launch week: host `site/` for free (GitHub Pages once the repo is public, or Netlify/Cloudflare Pages) and rebuild it with `--tool-url` pointing to the hosted app; set `SCOURED_LANDING_URL` for the app.
 - [ ] Optional, before going public: rename the GitHub repo `vc-scouting` → `scoured`.
 - [ ] **Jun: hand labels on the "Label data" page** (top bar of the app; D33). Do the **audit first** (at least 20 of 30 statements, ~20–30 min), then the **golden set** (at least 15 of 25 companies, ~45–60 min). Label companies *before* looking at their AI verdicts. Everything saves into `reports/audit_2026-11-17.csv` and `golden/golden_set.csv`.
@@ -69,7 +69,11 @@
 | 2026-11-25 | Web-search website finder, full run (227 searches; est. ~$17) | claude-opus-5-5 | 111 | $15.77 |
 | 2026-11-25 | Startup check: 76 with websites found by web search | claude-opus-5-5 | 76 | $2.70 |
 | 2026-11-25 | One-liners for the 210 newly checked | claude-opus-5-5 | 210 | $0.57 |
-| | **Total to date** | | | **$28.20** |
+| 2026-12-03 | Website identity check (D47) | claude-opus-5-5 | 59 | $0.68 |
+| 2026-12-03 | Web search for the 15 withdrawn companies (city required) | claude-opus-5-5 | 15 | $2.31 |
+| 2026-12-03 | Startup check + one-liners for the 7 found | claude-opus-5-5 | 7 | $0.32 |
+| 2026-12-03 | Age check: founding years for the shortlist (D48), two tries | claude-opus-5-5 | 19 | $3.12 |
+| | **Total to date** | | | **$34.63** |
 
 ## Upcoming weeks (SPEC §11, revised 2026-11-17)
 | Week | Dates | Goal |

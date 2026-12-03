@@ -4,6 +4,28 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-12-03: Fixing what the blind test found
+
+### D47. Websites must match the company, not just its name
+- **City check (free, `enrich/verify_location.py`):** the homepage is read in full, plus its Impressum or contact page, looking for the city from the EU record (also Munich/München and similar spellings). 242 of 301 sites passed.
+- **"No city" alone is not proof.** Four of the five shortlisted sites without a city were confirmed correct by the blind checker; their address sits in an image or behind scripts.
+- **Identity check, for the 59 that failed (`enrich/verify_identity.py`, $0.68):** Claude compares the EU record (name, city, project titles) with the site's own text: same company, different, or unsure, with a verified quote.
+  - 38 same, 6 unsure, 15 different: same-named firms in other businesses, three domains for sale, a personal blog, and the EU record's own typo.
+- **A site is rejected only when both checks fail.** `enrich/apply_site_checks.py` moved the 15 verdicts, pages and website records to quarantine and blocked those addresses for good (`site_rejected`).
+- **New web search for the 15 ($2.31)**, now also requiring the city on the page: 7 real sites found (e.g. par-tec.com, digital-worx.de, lead-discovery.de). Checked again ($0.29): none is a startup, which matches the blind checker. The other 8 stay "not checked yet" rather than guessed.
+
+### D48. "Startup: yes" needs a verified founding year (2014 or later)
+- **Rule (`check/age.py`, `YOUNG_FROM = 2014`):** about 12 years, since deep-tech spin-outs take longer than software startups. Founded earlier: "no" (an established company). No verifiable year: "unclear".
+- **How the year is found:**
+  - The year comes from the company's own site when the startup check already verified it (7 companies, free).
+  - Otherwise Claude searches the web and must give a page and an exact quote with the year. Our own code then opens the page and checks the quote ($1.97).
+  - A second try ($1.15) asked for public pages, because LinkedIn, Tracxn and similar sites block us.
+- **Outcome for the 19 shortlisted:**
+  - 13 confirmed young.
+  - 2 removed as established: **cogvis (2007, Austrian business register)** and **SimScale (2012, its own site)**. SimScale is VC-backed, so that one is a rule decision rather than an error.
+  - 4 unclear: Gridhound, Multiwave and Klepsydra have young years, but only on register-copy sites we can't read; for StratifAI no year was found.
+- **Transparency:** the AI's original answer is kept as `is_startup_ai`, and the year's source is stored as R1, so the panel shows "✕ Not a startup: founded in 2007" with a link to the register.
+
 ## 2026-12-03: What the independent check found
 
 ### D46. The blind test (D45): 0 unsupported statements, 14 of 15 shortlist decisions agreed, two real weaknesses

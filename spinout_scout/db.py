@@ -135,6 +135,17 @@ CREATE TABLE IF NOT EXISTS taglines (
     cost_usd      REAL
 );
 
+-- Website checks (D47): does the site show the company's city, and is it the same company as the EU record?
+CREATE TABLE IF NOT EXISTS site_location (
+    org_id TEXT PRIMARY KEY, url TEXT NOT NULL, status TEXT NOT NULL, matched TEXT, checked_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS site_identity (
+    org_id TEXT PRIMARY KEY, url TEXT NOT NULL, verdict TEXT NOT NULL, reason TEXT, quote TEXT,
+    quote_ok INTEGER, model TEXT, cost_usd REAL, checked_at TEXT NOT NULL);
+-- Web addresses proven to belong to someone else: never used again for that company.
+CREATE TABLE IF NOT EXISTS site_rejected (
+    org_id TEXT NOT NULL, url TEXT NOT NULL, reason TEXT NOT NULL, rejected_at TEXT NOT NULL,
+    PRIMARY KEY (org_id, url));
+
 -- Records that failed a check. They never reach rankings, memos or the app.
 CREATE TABLE IF NOT EXISTS quarantine (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,

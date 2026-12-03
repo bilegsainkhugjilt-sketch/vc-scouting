@@ -175,6 +175,7 @@ def target_companies(conn, everyone: bool = False) -> list[tuple[str, str, str]]
             WHERE c.university_linked AND c.recent AND c.ai_tagged
               AND o.org_id NOT IN (SELECT org_id FROM websites)
               AND o.org_id NOT IN (SELECT org_id FROM startup_checks)
+              AND o.org_id NOT IN (SELECT org_id FROM site_rejected)  -- a guess already proved wrong (D47)
               AND o.org_id NOT IN (SELECT org_id FROM pages WHERE kind = 'home' AND status = 'ok')
             ORDER BY o.org_id""").fetchall()
     return conn.execute("""

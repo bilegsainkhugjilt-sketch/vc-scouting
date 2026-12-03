@@ -28,6 +28,7 @@ from dotenv import load_dotenv
 from spinout_scout.check.startup import PRICES
 from spinout_scout.db import DEFAULT_DB, ROOT, connect
 from spinout_scout.enrich.find_website import brand_evidence, distinctive_tokens, page_matches, squash
+from spinout_scout.enrich.verify_location import check_site
 from spinout_scout.enrich.website import USER_AGENT, html_to_text, robots_for
 from spinout_scout.present import COUNTRY_NAMES, pretty_name
 from spinout_scout.quality import quarantine
@@ -66,14 +67,17 @@ def target_companies(conn, limit: int | None = None) -> list[dict]:
         titles = [t[0] for t in conn.execute("""
             SELECT DISTINCT pr.title FROM participations pa JOIN projects pr USING (project_id)
             WHERE pa.org_id = ? ORDER BY pr.start_date DESC LIMIT 3""", (r["org_id"],))]
-        out.append(dict(org_id=r["org_id"], name=r["name"], city=pretty_name(r["city"]),
-                        country=COUNTRY_NAMES.get(r["country"], r["country"]), titles=titles))
+        rejected = [u[0] for u in conn.execute("SELECT url FROM site_rejected WHERE org_id = ?", (r["org_id"],))]
+        out.append(dict(org_id=r["org_id"], name=r["name"], city=pretty_name(r["city"]), raw_city=r["city"],
+                        country=COUNTRY_NAMES.get(r["country"], r["country"]), titles=titles, rejected=rejected))
     return out
 
 
 def user_message(c: dict) -> str:
     projects = "; ".join(c["titles"]) or "none listed"
-    return (f"Company: {c['name']}\nCity: {c['city']}, {c['country']}\n"
+    avoid = ("\nThese addresses are NOT its website (a same-named company or a parked domain): "
+             + ", ".join(c["rejected"])) if c.get("rejected") else ""
+    return (f"Company: {c['name']}\nCity: {c['city']}, {c['country']}{avoid}\n"
             f"EU research projects it took part in: {projects}")
 
 
@@ -151,6 +155,14 @@ def find_one(client: anthropic.Anthropic, c: dict, model: str) -> dict:
             final, why = None, "address not in the visible search results, and only one name check passed"
         else:
             why += "; web address carries the name too (address not in the visible search results)"
+    if final and host(final) in {host(u) for u in c.get("rejected", [])}:
+        final, why = None, "this address was already proved wrong"
+    if final and c.get("raw_city"):  # D47: the real site must also show the company's city
+        loc = check_site(c["org_id"], final, c["raw_city"])
+        if loc["status"] != "ok":
+            final, why = None, f"site doesn't show the city {c['city']} ({loc['status']})"
+        else:
+            why += f"; city found: {loc['matched']}"
     rec.update(result="found" if final else "rejected", why=why, final_url=final)
     return rec
 

@@ -54,3 +54,13 @@ Every disagreement below was reviewed by hand against the sources before countin
 
 *Honest caveat:* the checker is also an AI model and can be wrong (see A18, A25). This is a strong signal,
 not ground truth; Jun's own hand labels (golden set) remain the reference.
+
+## Fixes applied the same day (D47, D48)
+
+- **Websites:** every site behind a verdict was re-checked for the company's city, and the 59 without one were compared
+  with the EU record by an identity check. 15 belonged to someone else (including all 4 found here); their verdicts were
+  withdrawn and the addresses blocked. A new search found 7 real sites; the re-checks agree with this checker
+  (ParTec, Digital Worx, Lead Discovery Center: not startups).
+- **Age:** "startup: yes" now needs a verified founding year of 2014 or later. cogvis (2007) and SimScale (2012) left
+  the shortlist; 13 remain, each with a verified year; 4 are "unclear" because their year couldn't be verified.
+- **Totals now:** 293 checked, 13 shortlisted, 34 unclear, 246 not a fit. Cost of the fixes: $6.43.

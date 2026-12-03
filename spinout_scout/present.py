@@ -205,6 +205,12 @@ def why_items(res: dict, facts: list[dict], eic: bool) -> tuple[str, list[dict]]
         items = (first(res.get("startup_reasons"), "Not a startup: ", "✕") if s == "no" else []) + \
                 (first(res.get("ai_reasons"), "AI isn't the product: ", "✕") if a == "no" else [])
         return "Why it's not on the list", items
+    age = res.get("age_check") or {}
+    if s == "unclear" and age and not age.get("year"):  # D48: shortlisted by the AI, but its age isn't proven
+        items = [{"mark": "?", "text": "Its founding year couldn't be verified on a public page, so we can't "
+                                      "confirm it's a young company", "url": ""}]
+        items += first(res.get("ai_reasons"), "AI is the product: ", "✓")
+        return "Not clear yet: age not confirmed", items
     items = (first(res.get("startup_reasons"), "", "?") if s == "unclear" else []) + \
             (first(res.get("ai_reasons"), "", "?") if a == "unclear" else [])
     return "Not clear yet: the sources don't settle it", items
