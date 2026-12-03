@@ -47,6 +47,7 @@
 - [x] **Independent blind check** (2026-12-03, D45–D46): 0 of 30 statements unsupported; shortlist decision agreed on 14 of 15; 1 false positive (cogvis, founded 2007); 4 of 15 websites wrong (same-name matches, all left 'unclear').
 - [x] Fix: websites checked for city + identity (D47); 15 wrong ones withdrawn, 7 real sites found and re-checked.
 - [x] Fix: age check (D48): 13 shortlisted with verified years; cogvis (2007) and SimScale (2012) removed; 4 unclear.
+- [x] **Analyst features** (2026-12-03, D49–D52): verified funding round per shortlisted company, sector filter, CSV export, one-page memo download. 67 tests passing.
 - [ ] Launch week: host `site/` for free (GitHub Pages once the repo is public, or Netlify/Cloudflare Pages) and rebuild it with `--tool-url` pointing to the hosted app; set `SCOURED_LANDING_URL` for the app.
 - [ ] Optional, before going public: rename the GitHub repo `vc-scouting` → `scoured`.
 - [ ] **Jun: hand labels on the "Label data" page** (top bar of the app; D33). Do the **audit first** (at least 20 of 30 statements, ~20–30 min), then the **golden set** (at least 15 of 25 companies, ~45–60 min). Label companies *before* looking at their AI verdicts. Everything saves into `reports/audit_2026-11-17.csv` and `golden/golden_set.csv`.
@@ -73,7 +74,10 @@
 | 2026-12-03 | Web search for the 15 withdrawn companies (city required) | claude-opus-5-5 | 15 | $2.31 |
 | 2026-12-03 | Startup check + one-liners for the 7 found | claude-opus-5-5 | 7 | $0.32 |
 | 2026-12-03 | Age check: founding years for the shortlist (D48), two tries | claude-opus-5-5 | 19 | $3.12 |
-| | **Total to date** | | | **$34.63** |
+| 2026-12-03 | Re-check of the 20 legacy answers (D49) + one-liners | claude-opus-5-5 | 20 | $0.74 |
+| 2026-12-03 | Funding snapshot (D50; ~$1 more lost in a database collision, not recorded) | claude-opus-5-5 | 19 | $4.12 |
+| 2026-12-03 | Sector tags (D51) | claude-opus-5-5 | 292 | $0.96 |
+| | **Total to date** | | | **$40.45** (+ ~$1 unrecorded) |
 
 ## Upcoming weeks (SPEC §11, revised 2026-11-17)
 | Week | Dates | Goal |

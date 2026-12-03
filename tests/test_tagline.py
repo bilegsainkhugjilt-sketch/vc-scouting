@@ -21,3 +21,9 @@ def test_new_numbers_names_and_long_lines_are_caught():
 
 def test_numbers_that_are_in_the_description_are_fine():
     assert tagline_problems("Reports AI risk with 95% confidence", DESC) == []
+
+
+def test_compounds_with_an_allowed_acronym_pass():
+    assert tagline_problems("Runs EU-funded research projects", "Coordinates research projects.") == []
+    assert tagline_problems("Runs Siemens-backed projects", "Coordinates research projects.") == [
+        "name not in the description: Siemens-backed"]

@@ -22,8 +22,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))  # lets this file import the spinout_scout package
 
 from spinout_scout.db import DEFAULT_DB  # noqa: E402
+from spinout_scout.check.sectors import SECTORS  # noqa: E402
 from spinout_scout.present import (COUNTRY_NAMES, brand_name, first_sentence, fmt_eur, full_name,  # noqa: E402
-                                   pretty_fact, pretty_name, why_items)
+                                   funding_line, memo_markdown, pretty_fact, pretty_name, why_items)
 from ui import ICON, apply_theme, esc, topbar  # noqa: E402  (app/ui.py: shared look)
 
 PAGE_SIZE = 20
@@ -51,6 +52,9 @@ def load_companies(db_path: str) -> pd.DataFrame:
                    sc.is_startup, sc.ai_core, sc.one_line, sc.result_json, sc.model AS check_model,
                    sc.checked_at,
                    (SELECT t.tagline FROM taglines t WHERE t.org_id = o.org_id AND t.based_on = sc.one_line) AS tagline,
+                   (SELECT s.sectors FROM sectors s WHERE s.org_id = o.org_id) AS sectors,
+                   f.round AS f_round, f.amount AS f_amount, f.date AS f_date, f.investors AS f_investors,
+                   f.source_url AS f_source, f.verified AS f_verified,
                    (SELECT GROUP_CONCAT(COALESCE(p.title, '') || ' ' || substr(COALESCE(p.text, ''), 1, 600), ' ')
                       FROM pages p WHERE p.org_id = o.org_id) AS own_text,
                    (SELECT MIN(substr(COALESCE(pr.signature_date, pr.start_date), 1, 4))
@@ -59,7 +63,11 @@ def load_companies(db_path: str) -> pd.DataFrame:
             FROM candidates c JOIN organisations o USING (org_id)
             LEFT JOIN startup_checks sc ON sc.org_id = o.org_id AND sc.checked_at =
                  (SELECT MAX(checked_at) FROM startup_checks s2 WHERE s2.org_id = o.org_id)
+            LEFT JOIN funding f ON f.org_id = o.org_id
         """, conn)
+    df["sectors"] = df["sectors"].fillna("")
+    df["funding"] = [funding_line(r, a, d, i, v) for r, a, d, i, v in
+                     zip(df["f_round"], df["f_amount"], df["f_date"], df["f_investors"], df["f_verified"])]
     df["checked"] = df["is_startup"].notna()
     df["passes"] = (df["is_startup"] == "yes") & (df["ai_core"] == "yes")
     # the company's own spelling ("QuantPi GmbH") where its website shows it, else the tidied CORDIS name
@@ -191,6 +199,11 @@ st.markdown("""
   .keyfacts .k { font-size: 0.8rem; color: var(--muted); }
   .keyfacts .v { font-family: var(--mono); font-size: 1.15rem; color: var(--text); letter-spacing: -0.02em; }
   .plain-note { font-size: 0.95rem; line-height: 1.55; color: var(--soft); }
+  .fund { margin: 0.9rem 0 0.3rem 0; }
+  .fund .k { font-size: 0.8rem; color: var(--muted); }
+  .fund .fv { font-size: 1rem; line-height: 1.45; color: var(--text); }
+  .fund a { font-size: 0.8rem; color: var(--muted) !important; text-decoration: none; margin-left: 0.3rem; white-space: nowrap; }
+  .fund a:hover { color: var(--text) !important; text-decoration: underline; }
   [class*="st-key-profile"] [data-testid="stExpander"] details { background: transparent; border: none;
       border-top: 1px solid var(--line); border-radius: 0; margin-top: 1rem; }
   [class*="st-key-profile"] [data-testid="stExpander"] summary { padding-left: 0; }
@@ -221,14 +234,19 @@ def shortlist_area() -> None:
             "rejected": f"Not a fit ({counts.get('rejected', 0)})",
             "unchecked": f"Not checked yet ({counts.get('unchecked', 0)})",
             "all": f"All {len(seed)} companies"}
-    f1, f2, f3 = st.columns([2.4, 1, 1])
+    f1, f2, f3, f4 = st.columns([2.1, 1.25, 0.95, 1])
     search = f1.text_input("Search", placeholder="Search a company or topic, e.g. drug discovery, energy, chips",
                            label_visibility="collapsed")
-    country = f2.selectbox("Country", ["All countries", "DE", "AT", "CH"], label_visibility="collapsed",
+    # D51: a fund's focus in one click (sector tags made once from the verified descriptions)
+    sector = f2.selectbox("Sector", ["any"] + [k for k in SECTORS if k != "other"], label_visibility="collapsed",
+                          format_func=lambda k: "Any sector" if k == "any" else SECTORS[k])
+    country = f3.selectbox("Country", ["All countries", "DE", "AT", "CH"], label_visibility="collapsed",
                            format_func=lambda cc: COUNTRY_NAMES.get(cc, cc))
-    show = f3.selectbox("Show", list(SHOW), format_func=SHOW.get, label_visibility="collapsed")
+    show = f4.selectbox("Show", list(SHOW), format_func=SHOW.get, label_visibility="collapsed")
 
     view = seed if show == "all" else seed[seed["verdict"] == show]
+    if sector != "any":
+        view = view[view["sectors"].str.split(",").map(lambda ks: sector in ks)]
     if country != "All countries":
         view = view[view["country"] == country]
     if search:
@@ -245,8 +263,26 @@ def shortlist_area() -> None:
     # ---------------------------------------------------------------- the list: name, one sentence, place
     STATUS_WORD = {"unclear": "Unclear", "rejected": "Not a fit", "unchecked": "Not checked yet"}
     with col_l:
-        st.markdown(f"<div class='list-head'>{len(view)} {'company' if len(view) == 1 else 'companies'}</div>",
-                    unsafe_allow_html=True)
+        lh1, lh2 = st.columns([1, 1.2], vertical_alignment="center")
+        lh1.markdown(f"<div class='list-head'>{len(view)} {'company' if len(view) == 1 else 'companies'}</div>",
+                     unsafe_allow_html=True)
+        if not view.empty:  # D52: the list as a spreadsheet, e.g. for a CRM
+            export = pd.DataFrame({
+                "Company": view["short_name"], "Legal name": view["display_name"],
+                "City": view["display_city"], "Country": view["country"].map(lambda cc: COUNTRY_NAMES.get(cc, cc)),
+                "Verdict": view["verdict"].map({"shortlisted": "Shortlisted", "unclear": "Unclear",
+                                                "rejected": "Not a fit", "unchecked": "Not checked yet"}),
+                "What it does": view["teaser"],
+                "Sector": view["sectors"].map(lambda s: "; ".join(SECTORS.get(k, k) for k in s.split(",") if k)),
+                "Latest funding round (verified)": view["funding"],
+                "Funding source": [s if v == 1 else "" for s, v in zip(view["f_source"], view["f_verified"])],
+                "EU research funding (EUR)": view["total_ec_contribution"].round(0),
+                "In EU research since": view["first_year"], "EIC Accelerator winner": view["eic_accelerator"].map({1: "yes", 0: "no"}),
+                "Website": view["website"],
+            })
+            lh2.download_button("Download list (CSV)", export.to_csv(index=False).encode("utf-8-sig"),
+                                file_name="scoured_shortlist.csv", mime="text/csv", on_click="ignore",
+                                icon=":material/download:", use_container_width=True)
         if view.empty:
             st.info("Nothing matches. Try another word, or show all companies.")
         else:
@@ -318,9 +354,12 @@ def shortlist_area() -> None:
                                              if v.get("kind") == "web_home"), "")
                 shown_site = site.split("//")[-1].strip("/").removeprefix("www.")
                 link = f" · <a href='{esc(site)}' target='_blank'>{esc(shown_site)} ↗</a>" if site else ""
+                sector_names = [SECTORS[k] for k in c["sectors"].split(",") if k in SECTORS and k != "other"]
+                sector_html = f" · {esc(' / '.join(sector_names))}" if sector_names else ""
                 st.markdown(f"<div class='p-name'>{esc(c['short_name'])}</div>"
                             f"<div class='p-place'>{esc(c['display_city'])}, "
-                            f"{COUNTRY_NAMES.get(c['country'], c['country'])}{link}</div>", unsafe_allow_html=True)
+                            f"{COUNTRY_NAMES.get(c['country'], c['country'])}{link}{sector_html}</div>",
+                            unsafe_allow_html=True)
                 if res:
                     what = res.get("what_they_do")
                     body = f"<div class='p-what'>{esc(what['text'])}</div>" if what else ""
@@ -339,9 +378,36 @@ def shortlist_area() -> None:
                          f"<div><div class='k'>EU funding</div><div class='v'>{fmt_eur(c['total_ec_contribution'])}</div></div>"
                          f"<div><div class='k'>In EU research since</div><div class='v'>{esc(c['first_year'] or '–')}</div></div>"
                          "</div>")
+                if c["funding"]:  # D50: shown only when a round was verified on its source page
+                    fsrc = (f"<a href='{esc(c['f_source'])}' target='_blank'>source ↗</a>"
+                            if c["f_verified"] == 1 and c["f_source"] else "")
+                    body += (f"<div class='fund'><div class='k'>Latest funding round</div>"
+                             f"<div class='fv'>{esc(c['funding'])} {fsrc}</div></div>")
                 st.markdown(body, unsafe_allow_html=True)
                 with st.expander("How we checked this"):
                     how_we_checked(c, res, facts)
+                # D52: a one-page first-screen memo, built only from what this panel shows
+                smap = (res or {}).get("source_map", {})
+                f_src = next((smap[s]["url"] for s in (res or {}).get("founded_sources", []) if s in smap), "")
+                web = [(("homepage" if v.get("kind") == "web_home" else "about page"), v["url"])
+                       for v in smap.values() if str(v.get("kind", "")).startswith("web_")]
+                eu = [("EU record", f["source_url"]) for f in facts if f["claim_type"] in ("eic_accelerator", "eu_grant")][:8]
+                memo = memo_markdown(dict(
+                    name=c["short_name"], legal=c["display_name"],
+                    place=f"{c['display_city']}, {COUNTRY_NAMES.get(c['country'], c['country'])}", website=site,
+                    sector=" / ".join(sector_names), verdict={"shortlisted": "Shortlisted", "unclear": "Unclear",
+                                                             "rejected": "Not a fit", "unchecked": "Not checked yet"}[c["verdict"]],
+                    one_liner=c["teaser"], what=(res or {}).get("what_they_do", {}).get("text", ""),
+                    what_sources=[smap[s]["url"] for s in (res or {}).get("what_they_do", {}).get("sources", []) if s in smap],
+                    why_heading=heading if res else "", why_items=items if res else [],
+                    founded=founded if founded != "–" else "", founded_source=f_src,
+                    funding=c["funding"], funding_source=c["f_source"] if c["f_verified"] == 1 else "",
+                    eu_funding=fmt_eur(c["total_ec_contribution"]), eu_since=c["first_year"],
+                    eic=bool(c["eic_accelerator"]), sources=web + eu, checked_on=str(c["checked_at"] or "")[:10],
+                    today=pd.Timestamp.today().strftime("%Y-%m-%d")))
+                st.download_button("Download first-screen memo", memo.encode("utf-8"),
+                                   file_name=f"{c['short_name'].replace(' ', '_')}_memo.md", mime="text/markdown",
+                                   on_click="ignore", icon=":material/description:", key=f"memo-{c['org_id']}")
 
 
 shortlist_area()

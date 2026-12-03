@@ -290,7 +290,14 @@ def pick_group(conn, group: str) -> list[str]:
     """'newcomers': AI seed-list companies with a readable homepage that are newcomers (first EU project
     2020+) or EIC Accelerator winners and have not been checked yet (DECISIONS D26).
     'remaining': every AI seed-list company with a readable homepage that has not been checked yet (D42)."""
-    assert group in ("newcomers", "remaining")
+    assert group in ("newcomers", "remaining", "legacy")
+    if group == "legacy":  # D49: answers made under the first, looser rules, checked again under today's
+        return [r[0] for r in conn.execute("""
+            SELECT sc.org_id FROM startup_checks sc
+            JOIN pages p ON p.org_id = sc.org_id AND p.kind = 'home' AND p.status = 'ok'
+            WHERE sc.checked_at = (SELECT MAX(checked_at) FROM startup_checks s2 WHERE s2.org_id = sc.org_id)
+              AND COALESCE(json_extract(sc.result_json, '$.verification.rules'), 1) < 2
+            GROUP BY sc.org_id ORDER BY sc.org_id""")]
     if group == "remaining":
         return [r[0] for r in conn.execute("""
             SELECT DISTINCT c.org_id FROM candidates c JOIN pages p ON p.org_id = c.org_id
@@ -310,7 +317,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="AI startup check (see module docstring).")
     ap.add_argument("--sample", type=int, default=20, help="random sample size (ignored with --group)")
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--group", choices=["newcomers", "remaining"], help="check a defined group instead of a random sample")
+    ap.add_argument("--group", choices=["newcomers", "remaining", "legacy"],
+                    help="check a defined group instead of a random sample")
     ap.add_argument("--model", default=MODEL, choices=sorted(PRICES))
     ap.add_argument("--workers", type=int, default=4, help="companies checked in parallel (same cost)")
     mode = ap.add_mutually_exclusive_group(required=True)

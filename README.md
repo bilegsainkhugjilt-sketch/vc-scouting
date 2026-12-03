@@ -57,6 +57,14 @@ Short one-liners for the app's list (the AI only rewords the verified descriptio
 .venv\Scripts\python.exe -m spinout_scout.check.tagline --run       # paid: calls the Claude API
 ```
 
+Shortlist extras (paid, run after new checks; each step verifies its sources by code):
+
+```bash
+.venv\Scripts\python.exe -m spinout_scout.check.age --run        # founding year before "startup: yes" (D48)
+.venv\Scripts\python.exe -m spinout_scout.check.funding --run    # latest verified funding round (D50)
+.venv\Scripts\python.exe -m spinout_scout.check.sectors --run    # sector tags for the filter (D51)
+```
+
 Data quality (runs automatically after every pipeline step; stops on a failed threshold):
 
 ```bash

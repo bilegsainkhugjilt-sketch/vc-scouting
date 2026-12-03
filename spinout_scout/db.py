@@ -141,6 +141,14 @@ CREATE TABLE IF NOT EXISTS site_location (
 CREATE TABLE IF NOT EXISTS site_identity (
     org_id TEXT PRIMARY KEY, url TEXT NOT NULL, verdict TEXT NOT NULL, reason TEXT, quote TEXT,
     quote_ok INTEGER, model TEXT, cost_usd REAL, checked_at TEXT NOT NULL);
+-- Latest equity round per shortlisted company (D50): shown only when its quote was verified on the source page.
+CREATE TABLE IF NOT EXISTS funding (
+    org_id TEXT PRIMARY KEY, round TEXT, amount TEXT, date TEXT, investors TEXT, source_url TEXT, quote TEXT,
+    verified INTEGER NOT NULL, cost_usd REAL, checked_at TEXT NOT NULL);
+-- Sector tags (D51) from a fixed list, made from the verified description (based_on).
+CREATE TABLE IF NOT EXISTS sectors (
+    org_id TEXT PRIMARY KEY, sectors TEXT NOT NULL, based_on TEXT NOT NULL, model TEXT, cost_usd REAL,
+    tagged_at TEXT NOT NULL);
 -- Web addresses proven to belong to someone else: never used again for that company.
 CREATE TABLE IF NOT EXISTS site_rejected (
     org_id TEXT NOT NULL, url TEXT NOT NULL, reason TEXT NOT NULL, rejected_at TEXT NOT NULL,

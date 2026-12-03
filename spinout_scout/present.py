@@ -247,3 +247,63 @@ def wave_keyframes(prefix: str, n: int, step: int = 80, half: int = 170, pause: 
         frames.append(f"100%{{{rest}}}")
         css.append(f"@keyframes {prefix}{i}{{{''.join(frames)}}}")
     return "\n".join(css), period
+
+
+# ---------------------------------------------------------------- funding line and memo (D50, D52)
+_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def nice_date(value: str | None) -> str:
+    """'2024-10' -> 'Oct 2024'; '2023' -> '2023'; anything else unchanged."""
+    m = re.fullmatch(r"(\d{4})-(\d{2})(?:-\d{2})?", (value or "").strip())
+    return f"{_MONTHS[int(m.group(2)) - 1]} {m.group(1)}" if m and 1 <= int(m.group(2)) <= 12 else (value or "")
+
+
+def funding_line(round_: str | None, amount: str | None, date: str | None, investors: str | None,
+                 verified) -> str:
+    """The panel's funding text. Only a verified round shows details; never a guess.
+    verified is None when the company wasn't researched (returns '')."""
+    def clean(v):
+        return v.strip() if isinstance(v, str) else ""
+    round_, amount, date, investors = clean(round_), clean(amount), clean(date), clean(investors)
+    if verified is None or (isinstance(verified, float) and verified != verified):  # not researched (NaN)
+        return ""
+    if not round_:
+        return "No public funding round found"
+    if not int(verified):
+        return "A round was reported, but we couldn't confirm it on a public page"
+    return " · ".join(p for p in (round_, amount, nice_date(date), investors) if p)
+
+
+def memo_markdown(c: dict) -> str:
+    """A one-page first-screen memo for one company, built only from what the app already shows (no new
+    claims). c: name, legal, place, website, sector, verdict, one_liner, what, what_sources, why_heading,
+    why_items [{mark, text, url}], founded, founded_source, funding, funding_source, eu_funding, eu_since,
+    eic, sources [(label, url)], checked_on, today."""
+    lines = [f"# {c['name']}: first-screen memo", "",
+             f"*scoured. · {c['today']} · A first screen from public sources, not an investment recommendation.*", "",
+             f"**Verdict:** {c['verdict']}  ", f"**In one line:** {c['one_liner'] or '–'}  ",
+             f"**Legal name:** {c['legal']} · **Location:** {c['place']}  "]
+    if c.get("website"):
+        lines.append(f"**Website:** {c['website']}  ")
+    if c.get("sector"):
+        lines.append(f"**Sector:** {c['sector']}  ")
+    lines += ["", "## What it does", c["what"] or "Not checked by the AI yet."]
+    if c.get("what_sources"):
+        lines.append("Sources: " + ", ".join(c["what_sources"]))
+    if c.get("why_items"):
+        lines += ["", f"## {c['why_heading']}"]
+        lines += [f"- {i['mark']} {i['text']}" + (f" ({i['url']})" if i["url"] else "") for i in c["why_items"]]
+    lines += ["", "## Key facts",
+              f"- Founded: {c['founded'] or 'not confirmed'}" + (f" ({c['founded_source']})" if c.get("founded_source") else ""),
+              f"- Latest funding round: {c['funding'] or 'not researched'}"
+              + (f" ({c['funding_source']})" if c.get("funding_source") else ""),
+              f"- EU research funding received: {c['eu_funding']} · in EU research since {c['eu_since'] or '–'}",
+              f"- EIC Accelerator winner: {'yes' if c['eic'] else 'no'}"]
+    if c.get("sources"):
+        lines += ["", "## Sources"] + [f"- {label}: {url}" for label, url in c["sources"]]
+    lines += ["", "## How this was made",
+              f"An AI analyst (Claude) read the company's EU research records and its own website on {c['checked_on']}. "
+              "Every statement cites a source; word-for-word quotes, founding years and funding rounds were checked "
+              "by code against the source page, and anything that failed was withheld. Verify before relying on it.", ""]
+    return "\n".join(lines)

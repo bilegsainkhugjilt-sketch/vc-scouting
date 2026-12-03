@@ -4,6 +4,31 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-12-03: Using the last credits for analyst value
+
+### D49. One rule set for every verdict
+The 20 first trial answers (made under the looser rules v1) were checked again under today's rules ($0.68). None became a startup. Every verdict in the tool now comes from the same rules.
+
+### D50. Funding snapshot for the shortlist: "are we early?"
+- **What:** `check/funding.py` finds each AI-shortlisted company's most recent equity round (stage, amount, date, investors) by web search.
+- **Rules:**
+  - Investors are named as organisations only, never people (GDPR).
+  - The source must be a public page; our code opens it and keeps the round only if the quote is there.
+- **Result for 19 companies:**
+  - 6 rounds verified and shown (e.g. Aignostics, Series B, USD 34 million, Oct 2024).
+  - 5 found but unconfirmable (paywalled or blocked pages), so not shown.
+  - 8 with no public round, shown as "No public funding round found", a hint that they may not have raised yet.
+- **Cost:** $4.12 recorded, plus roughly $1 lost when two jobs collided on the database. Fixed: jobs now wait for each other (`busy_timeout`).
+
+### D51. A sector filter instead of a live thesis search
+- **What:** every checked company got one or two sectors from a fixed list of eight, made once from its verified description (`check/sectors.py`, $0.96). The tool has an "Any sector" menu, and landing-page tiles show the sector.
+- **Why not a live "type your thesis" search:** the API credit expires on 4 Dec. A live AI feature in a public demo would cost money on every visit; precomputed tags cost nothing to use. A free-text thesis search stays on the v2 list.
+
+### D52. Export for analysts
+- **"Download list (CSV)"** exports exactly the filtered list (company, legal name, place, verdict, one-liner, sector, verified funding with source, EU funding, website), ready for a CRM or Excel.
+- **"Download first-screen memo"** exports a one-page Markdown memo per company, built only from what the panel shows, with every source listed and a "not an investment recommendation" note.
+- **Also fixed:** the outlined-button style from D44 had turned the company names in the list into boxed buttons; it now skips them.
+
 ## 2026-12-03: Fixing what the blind test found
 
 ### D47. Websites must match the company, not just its name

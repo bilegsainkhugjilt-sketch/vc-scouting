@@ -14,6 +14,7 @@ import json
 import shutil
 from pathlib import Path
 
+from spinout_scout.check.sectors import SECTORS
 from spinout_scout.db import DEFAULT_DB, ROOT, connect
 from spinout_scout.present import COUNTRY_NAMES, brand_name, pretty_name, wave_keyframes
 
@@ -48,6 +49,7 @@ def gather(conn) -> dict:
 
     rows = conn.execute(f"""
         SELECT o.org_id, o.name, o.city, o.country, c.eic_accelerator, sc.one_line,
+               (SELECT s.sectors FROM sectors s WHERE s.org_id = o.org_id) AS sectors,
                COALESCE(NULLIF(o.website, ''), w.url) AS site,
                (SELECT GROUP_CONCAT(COALESCE(p.title, '') || ' ' || substr(COALESCE(p.text, ''), 1, 600), ' ')
                   FROM pages p WHERE p.org_id = o.org_id) AS own_text,
@@ -66,6 +68,7 @@ def gather(conn) -> dict:
         "since": r["since"] or "",
         "line": r["one_line"] or "",
         "site": r["site"] or "",
+        "sector": next((SECTORS[k] for k in (r["sectors"] or "").split(",") if k in SECTORS and k != "other"), ""),
     } for r in rows]
     counts["shortlisted"] = len(companies)
     return {"counts": counts, "companies": companies, "built": dt.date.today().isoformat()}
@@ -78,6 +81,7 @@ def _tile(i: int, c: dict) -> str:
     tags = "".join([
         "<span class='tag'>EIC Accelerator winner</span>" if c["eic"] else "",
         f"<span class='tag'>EU research since {e(c['since'])}</span>" if c["since"] else "",
+        f"<span class='tag'>{e(c['sector'])}</span>" if c.get("sector") else "",
     ])
     site = (f"<a class='tile-link' href='{e(c['site'])}' target='_blank' rel='noopener'>"
             f"Website ↗</a>") if c["site"] else ""

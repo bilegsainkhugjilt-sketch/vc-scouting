@@ -254,6 +254,12 @@ def apply_theme() -> str:
       [data-testid^="stBaseButton-secondary"]:hover:not(:disabled) { background: var(--panel) !important;
           border-color: var(--hover) !important; }
       [data-testid^="stBaseButton-secondary"]:disabled { opacity: 0.35 !important; }
+      /* ...but the company names in the list are links, not buttons: no outline, no padding */
+      [class*="st-key-card-"] [data-testid^="stBaseButton-secondary"],
+      [class*="st-key-card-"] [data-testid^="stBaseButton-secondary"]:hover {
+          border: none !important; padding: 0 !important; background: transparent !important; min-height: 0 !important; }
+      [class*="st-key-card-sel-"] [data-testid^="stBaseButton-secondary"],
+      [class*="st-key-card-sel-"] [data-testid^="stBaseButton-secondary"] * { color: var(--on-accent) !important; }
       [data-testid^="stBaseButton-primary"] { background: var(--accent) !important; color: var(--on-accent) !important;
           border: 1px solid var(--accent) !important; border-radius: 10px !important; padding: 0.5rem 1.3rem !important;
           font-weight: 500 !important; }

@@ -137,3 +137,31 @@ def test_why_items_explain_an_unconfirmed_age():
     assert heading == "Not clear yet: age not confirmed"
     assert items[0]["mark"] == "?" and "founding year couldn't be verified" in items[0]["text"]
     assert items[1]["text"].startswith("AI is the product")
+
+
+def test_funding_line_shows_only_verified_details():
+    from spinout_scout.present import funding_line, nice_date
+    assert nice_date("2024-10") == "Oct 2024" and nice_date("2023") == "2023"
+    assert funding_line("Series B", "USD 34 million", "2024-10", "Fund A, Fund B", 1) == \
+        "Series B · USD 34 million · Oct 2024 · Fund A, Fund B"
+    assert funding_line("Series A", "USD 20.8 million", "2025-01", "X", 0).startswith("A round was reported")
+    assert funding_line("", "", "", "", 0) == "No public funding round found"
+    assert funding_line(None, None, None, None, None) == ""
+    assert funding_line(None, None, None, None, float("nan")) == ""
+
+
+def test_memo_has_the_key_sections_and_no_empty_claims():
+    from spinout_scout.present import memo_markdown
+    memo = memo_markdown(dict(name="QuantPi", legal="QuantPi GmbH", place="Saarbrücken, Germany",
+                              website="https://www.quantpi.com", sector="Enterprise software & AI infrastructure",
+                              verdict="Shortlisted", one_liner="Tests business AI systems", what="Sells AI testing.",
+                              what_sources=["https://www.quantpi.com"], why_heading="Why it's on the list",
+                              why_items=[{"mark": "✓", "text": "A real startup: founded 2020", "url": "https://q/about"}],
+                              founded="2020", founded_source="https://q/about", funding="Pre-Seed · EUR 2.5 million · 2021",
+                              funding_source="https://news/x", eu_funding="€2.5M", eu_since="2024", eic=True,
+                              sources=[("homepage", "https://www.quantpi.com")], checked_on="2026-11-18",
+                              today="2026-12-03"))
+    for part in ("# QuantPi: first-screen memo", "**Verdict:** Shortlisted", "## Why it's on the list",
+                 "- ✓ A real startup: founded 2020 (https://q/about)", "Latest funding round: Pre-Seed",
+                 "## Sources", "not an investment recommendation"):
+        assert part in memo
