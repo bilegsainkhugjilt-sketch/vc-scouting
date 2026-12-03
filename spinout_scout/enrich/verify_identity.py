@@ -25,7 +25,8 @@ from spinout_scout.present import COUNTRY_NAMES, pretty_name
 MODEL = "claude-opus-5-5"
 PAGE_CHARS = 2500
 
-SYSTEM_PROMPT = """You check whether a website belongs to the company described in an EU research record.
+SYSTEM_PROMPT = """You check whether a website belongs to the company described in a record (EU research projects
+and/or a university's spin-off register).
 
 Compare the record (company name, city, country, and the EU research projects it took part in) with what the
 website says about itself. Same-named companies exist: a website that matches the name but describes a clearly
@@ -60,15 +61,23 @@ def targets(conn) -> list[dict]:
         pages = conn.execute("SELECT kind, title, text FROM pages WHERE org_id = ? AND status = 'ok' "
                              "ORDER BY CASE kind WHEN 'home' THEN 0 ELSE 1 END", (r["org_id"],)).fetchall()
         web = "\n\n".join(f"[{p['kind']} page] {p['title']}\n{(p['text'] or '')[:PAGE_CHARS]}" for p in pages)
+        # D53: for university spin-offs, the register's own description is the record to compare with
+        register = None
+        if conn.execute("SELECT name FROM sqlite_master WHERE name = 'outside_companies'").fetchone():
+            register = conn.execute("""SELECT description, sectors, year FROM outside_companies
+                WHERE matched_org_id = ? OR 'epfl:' || ext_id = ?""", (r["org_id"], r["org_id"])).fetchone()
         out.append(dict(org_id=r["org_id"], url=r["url"], name=pretty_name(r["name"]), city=pretty_name(r["city"]),
-                        country=COUNTRY_NAMES.get(r["country"], r["country"]), projects=projects, web=web))
+                        country=COUNTRY_NAMES.get(r["country"], r["country"]), projects=projects, web=web,
+                        register=(f"{register['description'] or ''} (sectors: {register['sectors'] or 'n/a'}; "
+                                  f"founded {register['year']})") if register else ""))
     return out
 
 
 def message(t: dict) -> str:
     projects = "\n".join(f"- {p}" for p in t["projects"]) or "- (none listed)"
-    return (f"EU RECORD\nCompany: {t['name']}\nCity: {t['city']}, {t['country']}\nEU research projects:\n{projects}\n\n"
-            f"WEBSITE {t['url']}\n{t['web']}")
+    register = f"University spin-off register (EPFL) describes it as: {t['register']}\n" if t.get("register") else ""
+    return (f"RECORD\nCompany: {t['name']}\nCity: {t['city'] or 'not given'}, {t['country']}\n{register}"
+            f"EU research projects:\n{projects}\n\nWEBSITE {t['url']}\n{t['web']}")
 
 
 def check_one(client, t: dict, model: str) -> dict:
