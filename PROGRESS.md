@@ -48,6 +48,9 @@
 - [x] Fix: websites checked for city + identity (D47); 15 wrong ones withdrawn, 7 real sites found and re-checked.
 - [x] Fix: age check (D48): 13 shortlisted with verified years; cogvis (2007) and SimScale (2012) removed; 4 unclear.
 - [x] **Analyst features** (2026-12-03, D49–D52): verified funding round per shortlisted company, sector filter, CSV export, one-page memo download. 67 tests passing.
+- [x] **Second source: EPFL spin-off register** (2026-12-03, D53): 440 tracked, 49 shortlisted (36 from EPFL), 15 verified funding rounds; fintech, edtech and cybersecurity AI now covered.
+- [ ] Next sources: ETH Zurich (its data service was down on 3 Dec), TUM, other DACH universities.
+- [ ] Optional: a second blind check covering the EPFL additions (`verify_pack build`).
 - [ ] Launch week: host `site/` for free (GitHub Pages once the repo is public, or Netlify/Cloudflare Pages) and rebuild it with `--tool-url` pointing to the hosted app; set `SCOURED_LANDING_URL` for the app.
 - [ ] Optional, before going public: rename the GitHub repo `vc-scouting` → `scoured`.
 - [ ] **Jun: hand labels on the "Label data" page** (top bar of the app; D33). Do the **audit first** (at least 20 of 30 statements, ~20–30 min), then the **golden set** (at least 15 of 25 companies, ~45–60 min). Label companies *before* looking at their AI verdicts. Everything saves into `reports/audit_2026-11-17.csv` and `golden/golden_set.csv`.
@@ -77,7 +80,11 @@
 | 2026-12-03 | Re-check of the 20 legacy answers (D49) + one-liners | claude-opus-5-5 | 20 | $0.74 |
 | 2026-12-03 | Funding snapshot (D50; ~$1 more lost in a database collision, not recorded) | claude-opus-5-5 | 19 | $4.12 |
 | 2026-12-03 | Sector tags (D51) | claude-opus-5-5 | 292 | $0.96 |
-| | **Total to date** | | | **$40.45** (+ ~$1 unrecorded) |
+| 2026-12-03 | EPFL newcomers: startup check (D53) | claude-opus-5-5 | 76 | $2.41 |
+| 2026-12-03 | EPFL newcomers: sectors + one-liners | claude-opus-5-5 | 76 | $0.45 |
+| 2026-12-03 | EPFL newcomers: funding snapshot | claude-opus-5-5 | 36 | $7.56 |
+| 2026-12-03 | Website identity checks for the newcomers | claude-opus-5-5 | 54 | $0.51 |
+| | **Total to date** | | | **$51.38** (+ ~$1 unrecorded) |
 
 ## Upcoming weeks (SPEC §11, revised 2026-11-17)
 | Week | Dates | Goal |

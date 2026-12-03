@@ -111,7 +111,7 @@ def apply(conn, c: dict, found: dict) -> str:
     res = c["res"]
     res.setdefault("is_startup_ai", res["is_startup"])
     year = found["year"] if found["verified"] else ""
-    if found["verified"] and found["method"] == "web search":
+    if found["verified"] and found["method"] != "website":  # web search or a university register: cite it as R1
         res["source_map"]["R1"] = {"url": found["url"], "kind": "age_source"}
         res["founded_year"], res["founded_sources"], res["founded_quote"] = year, ["R1"], found["quote"]
     if year and int(year) >= YOUNG_FROM:
@@ -166,6 +166,17 @@ def main() -> None:
         print(f"\nWeb search cost (second try): ${spent:.2f}")
         return
     todo = [c for c in shortlisted(conn) if "age_check" not in c["res"]]
+    # D53: a founding year from a university's own spin-off register counts as verified (no web search needed)
+    register = {}
+    if conn.execute("SELECT name FROM sqlite_master WHERE name = 'outside_companies'").fetchone():
+        for r in conn.execute("SELECT ext_id, matched_org_id, year, source_url FROM outside_companies WHERE year"):
+            register[r["matched_org_id"] or f"epfl:{r['ext_id']}"] = (str(r["year"]), r["source_url"])
+    for c in [c for c in todo if c["org_id"] in register]:
+        y, url = register[c["org_id"]]
+        # no quote: the year comes from EPFL's structured data, not a sentence on a page we could quote
+        new = apply(conn, c, dict(year=y, url=url, quote="", verified=True, method="university register"))
+        print(f"  {new:8} {pretty_name(c['name'])[:40]:40} founded {y} (EPFL register)")
+    todo = [c for c in todo if c["org_id"] not in register]
     known = [c for c in todo if c["res"].get("founded_year") not in (None, "", "unknown") and c["res"].get("founded_quote")]
     unknown = [c for c in todo if c not in known]
     print(f"{len(todo)} shortlisted: {len(known)} with a verified year on their website, {len(unknown)} to search")

@@ -35,10 +35,11 @@ Download the two CORDIS files into `data/raw/cordis/` and unzip each into its ow
 - https://cordis.europa.eu/data/cordis-HORIZONprojects-csv.zip
 - https://cordis.europa.eu/data/cordis-h2020projects-csv.zip
 
-Then build the database (about 10 seconds) and start the app:
+Then build the database (about 10 seconds), add the university spin-off register (D53), and start the app:
 
 ```bash
 .venv\Scripts\python.exe -m spinout_scout.ingest.cordis
+.venv\Scripts\python.exe -m spinout_scout.ingest.universities   # EPFL Startup Compass (free)
 .venv\Scripts\python.exe -m streamlit run app/main.py
 ```
 
@@ -107,6 +108,8 @@ Check that your keys are set and working (prints no secrets) with `.venv\Scripts
 - Removal requests: open an issue on this repository.
 
 ## Data attribution
+
+- University spin-offs: EPFL Startup Compass (public directory of EPFL startups, read politely per robots.txt; company-level data only).
 
 Company and grant data: Source: CORDIS, © European Union, CC BY 4.0 (https://cordis.europa.eu). Changes: filtered, merged and annotated by this project.
 

@@ -4,6 +4,32 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-12-03 (evening): A second source of companies
+
+### D53. University spin-off registers, starting with EPFL
+- **Why (Jun):** analysts should be able to pick an industry, but the EU grant data held no AI startups in finance, edtech, retail or similar (checked: 0). Those startups rarely apply for EU research grants.
+- **Option chosen:** university spin-off registers. They stay "research-backed" (the niche), they're free and public, and they cover fields EU grants miss. Paid databases (Dealroom, Crunchbase) were rejected: they cost money, have restrictive terms, and are the Harmonic-clone trap.
+- **Sources checked:**
+  - **EPFL Startup Compass:** public, robots.txt allows it, ~660 startups as structured data with founding year, status, website, sector and lab. **Used.**
+  - **ETH Zurich's list:** its own data service returned a server error, so the page is empty even for people. Retry later.
+  - **TUM:** the gallery address had moved. Not pursued tonight.
+- **Import (`ingest/universities.py`):**
+  - Kept startups founded 2014 or later, still incorporated (not stopped, liquidated or acquired), Swiss, with a website and AI in their sectors, keywords or description: **101 of 659**.
+  - 13 were already in our EU data and gained the EPFL fact instead of becoming duplicates; some of them join the shown list because EPFL lists them as AI spin-offs.
+  - 88 are new.
+  - The data lives in `outside_companies`, which survives EU-data rebuilds (the loader puts it back). The EPFL fact is tier 2 (the university's own register).
+- **Pipeline on the newcomers:**
+  - Website reading (free), startup check on 76 readable sites ($2.41).
+  - Age check: **the founding year from EPFL's register counts as verified**, so it cost nothing; no quote is stored, because the year comes from structured data, not a sentence.
+  - Sector tags and one-liners ($0.45), funding snapshot for 36 ($7.56: 9 rounds verified, e.g. SmartHelio Seed USD 5M with Y Combinator).
+  - City and identity checks ($0.51): one wrong website caught (Fidexpert's domain now belongs to a crypto service).
+- **Result:** **440 companies tracked** (was 342), 368 checked, **49 shortlisted** (was 13; 36 from EPFL), 55 unclear, **15 verified funding rounds**. New fields now in the tool include fintech, edtech and cybersecurity AI.
+- **Fixed along the way:**
+  - The one-liner guard rejected "Swiss", "IT's" and "IDs".
+  - The website-withdrawal step could, in theory, have acted on a company's new correct site because of an old verdict; verdicts are now tied to the exact address.
+  - "nan" was shown instead of "–" for companies with no EU research.
+- **Honest caveat:** the blind test (D45–D46) covered the EU-sourced companies only. The EPFL additions haven't been checked by an outside checker yet; a new verification pack takes one command.
+
 ## 2026-12-03: Using the last credits for analyst value
 
 ### D49. One rule set for every verdict

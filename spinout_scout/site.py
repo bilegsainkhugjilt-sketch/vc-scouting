@@ -115,7 +115,7 @@ def render(data: dict, tool_url: str) -> str:
 <script>document.documentElement.classList.add("js")</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>scoured. · Every startup scoured. Every claim sourced.</title>
-<meta name="description" content="Research-backed AI startups in Germany, Austria and Switzerland, found in EU grant data before they raise. Every claim links to its source.">
+<meta name="description" content="Research-backed AI startups in Germany, Austria and Switzerland, found in EU research grants and university spin-off registers before they raise. Every claim links to its source.">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -256,7 +256,7 @@ def render(data: dict, tool_url: str) -> str:
 <header class="hero">
   <div class="hero-top">
     <div class="small">Research-backed AI startups<br>Germany · Austria · Switzerland</div>
-    <div class="small">Found in EU grant data<br>Every claim sourced</div>
+    <div class="small">EU grants &amp; university registers<br>Every claim sourced</div>
     <div class="small hide-sm">Berlin<br><span id="clock">&nbsp;</span></div>
   </div>
   <div class="hero-mid">
@@ -272,8 +272,8 @@ def render(data: dict, tool_url: str) -> str:
     <div>
       <p class="statement">The first trace of a deep-tech startup is rarely a funding round. It is a research grant, years earlier.</p>
       <div class="cols">
-        <p>scoured. reads every EU-funded research project in Germany, Austria and Switzerland, and keeps the
-           small companies that work with universities on AI.</p>
+        <p>scoured. reads every EU-funded research project in Germany, Austria and Switzerland, plus university
+           spin-off registers (starting with EPFL), and keeps the young companies that work on AI.</p>
         <p>An AI analyst then checks each one: is it a real startup, and is AI at the core? Every answer quotes its
            source, and code verifies the quote before it is shown.</p>
       </div>
@@ -282,7 +282,7 @@ def render(data: dict, tool_url: str) -> str:
 
   <section class="funnel reveal" aria-label="From all companies to the shortlist">
     <div><div class="num">{n['dach']:,}</div><p>small private companies in DACH that took part in EU research</p></div>
-    <div><div class="num">{n['seed']:,}</div><p>worked with a university on AI topics, active since 2021</p></div>
+    <div><div class="num">{n['seed']:,}</div><p>research-backed AI companies: EU projects with a university partner, or AI spin-offs from EPFL's register</p></div>
     <div><div class="num">{n['checked']:,}</div><p>checked by the AI analyst so far</p></div>
     <div><div class="num blue">{n['shortlisted']:,}</div><p>shortlisted: a real startup, with AI at the core</p></div>
   </section>
@@ -314,7 +314,7 @@ def render(data: dict, tool_url: str) -> str:
 
 <footer>
   <div class="small">scoured.<br>Every startup scoured. Every claim sourced.</div>
-  <div class="small">Data: CORDIS, © European Union, CC BY 4.0.<br>Font: Geist (SIL Open Font License).<br>Built {e(data['built'])}.</div>
+  <div class="small">Data: CORDIS, © European Union, CC BY 4.0; EPFL Startup Compass.<br>Font: Geist (SIL Open Font License).<br>Built {e(data['built'])}.</div>
   <div class="small">{e(AUTHOR)}<br><a href="{tool}">Open the tool ↗</a></div>
 </footer>
 

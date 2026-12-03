@@ -165,3 +165,19 @@ def test_memo_has_the_key_sections_and_no_empty_claims():
                  "- ✓ A real startup: founded 2020 (https://q/about)", "Latest funding round: Pre-Seed",
                  "## Sources", "not an investment recommendation"):
         assert part in memo
+
+
+def test_why_items_name_a_university_spinoff():
+    from spinout_scout.present import why_items
+    facts = [{"claim_type": "university_spinoff", "value": "Listed by EPFL ...", "source_url": "https://epfl.example"}]
+    _, items = why_items(RES, facts, eic=False)
+    assert items[-1] == {"mark": "✓", "text": "Spun out of EPFL (the university's own startup register)",
+                         "url": "https://epfl.example"}
+
+
+def test_epfl_is_not_named_twice():
+    from spinout_scout.present import why_items
+    facts = [{"claim_type": "university_spinoff", "value": "Listed by EPFL ...", "source_url": "https://epfl.example"}]
+    res = dict(RES, spinout_of="EPFL (lab LESO-PB)")
+    _, items = why_items(res, facts, eic=False)
+    assert sum("EPFL" in i["text"] for i in items) == 1

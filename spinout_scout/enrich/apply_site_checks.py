@@ -24,19 +24,25 @@ def main() -> None:
         SELECT si.org_id, si.url, si.reason, o.name, o.website AS cordis_site, w.url AS found_site
         FROM site_identity si JOIN site_location sl USING (org_id) JOIN organisations o USING (org_id)
         LEFT JOIN websites w USING (org_id)
-        WHERE si.verdict = 'different' AND sl.status <> 'ok'""").fetchall()
+        WHERE si.verdict = 'different' AND sl.status <> 'ok'
+          AND si.url = sl.url  -- the verdict must be about the address the company uses NOW""").fetchall()
+    moved = 0
     for b in bad:
         org = b["org_id"]
         for url in {b["url"], b["cordis_site"], b["found_site"]} - {None, ""}:
             conn.execute("INSERT OR IGNORE INTO site_rejected VALUES (?, ?, ?, ?)", (org, url, b["reason"], now))
+        acted = False
         for table in ("startup_checks", "taglines", "pages", "websites"):
             rows = [dict(r) for r in conn.execute(f"SELECT * FROM {table} WHERE org_id = ?", (org,))]
             if rows:
                 quarantine(conn, table, org, REASON, rows)
                 conn.execute(f"DELETE FROM {table} WHERE org_id = ?", (org,))
-        print(f"  withdrawn: {b['name'][:45]:45} {b['url']}")
+                acted = True
+        if acted:
+            moved += 1
+            print(f"  withdrawn: {b['name'][:45]:45} {b['url']}")
     conn.commit()
-    print(f"{len(bad)} companies set back to 'not checked yet'; their wrong websites are blocked.")
+    print(f"{moved} companies set back to 'not checked yet'; {len(bad)} wrong websites stay blocked.")
     enforce(conn, "website checks")
 
 

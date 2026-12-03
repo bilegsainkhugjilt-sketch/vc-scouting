@@ -41,7 +41,11 @@ Rules:
 SCHEMA = {"type": "object", "properties": {"tagline": {"type": "string"}},
           "required": ["tagline"], "additionalProperties": False}
 
-ALLOWED_CAPS = {"AI", "EU", "IT", "IoT", "ML", "3D", "2D", "CO2", "B2B", "SaaS", "API", "APIs", "LLM", "LLMs"}
+ALLOWED_CAPS = {"ID", "IT", "UI", "AR", "VR", "IoT", "SaaS", "AI", "EU", "IT", "IoT", "ML", "3D", "2D", "CO2", "B2B", "SaaS", "API", "APIs", "LLM", "LLMs"}
+
+# a country adjective is fine when the description names the country
+DEMONYMS = {"Swiss": ("switzerland", "swiss"), "German": ("germany", "german"), "Austrian": ("austria", "austrian"),
+            "European": ("europe", "european"), "Zurich": ("zurich", "zürich")}
 
 
 def tagline_problems(tagline: str, description: str) -> list[str]:
@@ -57,7 +61,11 @@ def tagline_problems(tagline: str, description: str) -> list[str]:
         if num.rstrip(".,") not in description:
             problems.append(f"number not in the description: {num}")
     for word in words[1:]:  # the first word is capitalised anyway
-        w = word.strip(".,;:()\"'’")
+        w = re.sub(r"['’]s$", "", word.strip(".,;:()\"'’–-"))  # IT's -> IT
+        if not w or w in ALLOWED_CAPS or (w.endswith("s") and w[:-1] in ALLOWED_CAPS):  # IDs, APIs
+            continue
+        if any(alt in source for alt in DEMONYMS.get(w, ())):  # Swiss <- Switzerland
+            continue
         # 'EU-funded' is 'EU' + 'funded': judge each part, so an allowed acronym in a compound passes
         if w[:1].isupper() and w not in ALLOWED_CAPS and w.lower() not in source and \
                 not all(p in ALLOWED_CAPS or not p[:1].isupper() or p.lower() in source for p in w.split("-")):

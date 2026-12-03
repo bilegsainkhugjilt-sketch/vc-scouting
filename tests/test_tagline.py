@@ -27,3 +27,11 @@ def test_compounds_with_an_allowed_acronym_pass():
     assert tagline_problems("Runs EU-funded research projects", "Coordinates research projects.") == []
     assert tagline_problems("Runs Siemens-backed projects", "Coordinates research projects.") == [
         "name not in the description: Siemens-backed"]
+
+
+def test_plurals_possessives_and_country_adjectives():
+    desc = "A Zurich company that sells loyalty cards to shops in Switzerland and prints secure IDs."
+    assert tagline_problems("Sells digital loyalty cards to Swiss shops", desc) == []
+    assert tagline_problems("Shrinks IT's environmental footprint", "Green IT consulting.") == []
+    assert tagline_problems("Makes anti-counterfeit printing for IDs", desc) == []
+    assert tagline_problems("Sells loyalty cards to Swiss shops", "Sells loyalty cards.") == ["name not in the description: Swiss"]

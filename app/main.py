@@ -29,8 +29,9 @@ from ui import ICON, apply_theme, esc, topbar  # noqa: E402  (app/ui.py: shared 
 
 PAGE_SIZE = 20
 NOTES_SHOWN = 5  # sources shown per section before "Show more"
-CLAIM_ORDER = {"eic_accelerator": 0, "eu_grant": 1, "university_partner": 2}
-CLAIM_HEADINGS = {"eic_accelerator": "EIC Accelerator", "eu_grant": "EU research grants",
+CLAIM_ORDER = {"university_spinoff": 0, "eic_accelerator": 1, "eu_grant": 2, "university_partner": 3}
+CLAIM_HEADINGS = {"university_spinoff": "University spin-off register", "eic_accelerator": "EIC Accelerator",
+                  "eu_grant": "EU research grants",
                   "university_partner": "University partners"}
 
 st.set_page_config(page_title="scoured. · Every startup scoured, every claim sourced", page_icon=str(ICON), layout="wide")
@@ -222,7 +223,8 @@ topbar("explore")
 # ---------------------------------------------------------------- one headline, one sentence
 st.markdown(f"<div class='headline'>{counts.get('shortlisted', 0)} AI startups worth a first call</div>"
             f"<div class='subline'>Picked by an AI analyst from {len(seed)} research-backed AI companies in Germany, "
-            f"Austria and Switzerland. Every reason links to its source.</div>", unsafe_allow_html=True)
+            f"Austria and Switzerland, found in EU research grants and university spin-off registers. "
+            f"Every reason links to its source.</div>", unsafe_allow_html=True)
 
 # Filters, list and company panel redraw on their own when you click (a Streamlit "fragment"), so the
 # headline and top bar stay still instead of flickering (D43).
@@ -315,10 +317,12 @@ def shortlist_area() -> None:
         smap = (res or {}).get("source_map", {})
         out = ""
         if res:
-            out += ("<div class='how-p'>An AI analyst (Claude) read this company's EU research records and its own "
+            out += ("<div class='how-p'>An AI analyst (Claude) read this company's records (EU research grants, or a "
+                    "university's spin-off register) and its own "
                     "website, then answered two questions: is it a real startup, and is AI at the core of its product? "
                     "Every reason must cite a source; word-for-word quotes are checked by code, and anything that fails "
-                    "is withheld. <b>T1</b> = official EU records, <b>T2</b> = the company's website. "
+                    "is withheld. <b>T1</b> = official EU records, <b>T2</b> = the company's website or a university's "
+                    "register. "
                     "<i>Stated</i> = the source says it; <i>inferred</i> = the AI's judgement.</div>")
             for title, key, verdict in (("Is it a startup?", "startup_reasons", res["is_startup"]),
                                         ("Is AI at the core?", "ai_reasons", res["ai_core"])):
@@ -376,7 +380,7 @@ def shortlist_area() -> None:
                 body += ("<div class='keyfacts'>"
                          f"<div><div class='k'>Founded</div><div class='v'>{esc(founded)}</div></div>"
                          f"<div><div class='k'>EU funding</div><div class='v'>{fmt_eur(c['total_ec_contribution'])}</div></div>"
-                         f"<div><div class='k'>In EU research since</div><div class='v'>{esc(c['first_year'] or '–')}</div></div>"
+                         f"<div><div class='k'>In EU research since</div><div class='v'>{esc(c['first_year'] if isinstance(c['first_year'], str) and c['first_year'] else '–')}</div></div>"
                          "</div>")
                 if c["funding"]:  # D50: shown only when a round was verified on its source page
                     fsrc = (f"<a href='{esc(c['f_source'])}' target='_blank'>source ↗</a>"
@@ -402,7 +406,7 @@ def shortlist_area() -> None:
                     why_heading=heading if res else "", why_items=items if res else [],
                     founded=founded if founded != "–" else "", founded_source=f_src,
                     funding=c["funding"], funding_source=c["f_source"] if c["f_verified"] == 1 else "",
-                    eu_funding=fmt_eur(c["total_ec_contribution"]), eu_since=c["first_year"],
+                    eu_funding=fmt_eur(c["total_ec_contribution"]), eu_since=c["first_year"] if isinstance(c["first_year"], str) else "",
                     eic=bool(c["eic_accelerator"]), sources=web + eu, checked_on=str(c["checked_at"] or "")[:10],
                     today=pd.Timestamp.today().strftime("%Y-%m-%d")))
                 st.download_button("Download first-screen memo", memo.encode("utf-8"),
@@ -420,4 +424,5 @@ if reports and reports[-1].stat().st_size:
     quality = (" · Automated data-quality checks: " + ("passed" if "Overall: PASS" in first else "see report")
                + f" ({esc(reports[-1].stem.removeprefix('data_quality_'))})")
 st.markdown("<div class='footer'>A first screen, not an investment recommendation. Data: CORDIS, © European Union, "
-            f"CC BY 4.0. Company-level data only{quality}.</div>", unsafe_allow_html=True)
+            "CC BY 4.0; EPFL Startup Compass (public directory). "
+            f"Company-level data only{quality}.</div>", unsafe_allow_html=True)

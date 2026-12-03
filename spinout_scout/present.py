@@ -194,9 +194,13 @@ def why_items(res: dict, facts: list[dict], eic: bool) -> tuple[str, list[dict]]
         items += first(res.get("ai_reasons"), "AI is the product: ", "✓")
         eic_fact = next((f for f in facts if f["claim_type"] == "eic_accelerator"), None)
         uni_fact = next((f for f in facts if f["claim_type"] == "university_partner"), None)
+        spin_fact = next((f for f in facts if f["claim_type"] == "university_spinoff"), None)
         if eic and eic_fact:
             items.append({"mark": "✓", "text": "Won the EU's top startup programme (EIC Accelerator)",
                           "url": eic_fact["source_url"]})
+        elif spin_fact and "EPFL" not in (parent or ""):  # D53: listed in a university's spin-off register
+            items.append({"mark": "✓", "text": "Spun out of EPFL (the university's own startup register)",
+                          "url": spin_fact["source_url"]})
         elif uni_fact and (m := _UNI_RE.search(uni_fact["value"])):
             items.append({"mark": "✓", "text": f"Does EU research with {short_org(pretty_name(m.group(1)))}",
                           "url": uni_fact["source_url"]})
