@@ -138,13 +138,31 @@ def apply(conn, c: dict, found: dict) -> str:
     return new
 
 
+def mentioned_years(res: dict) -> set[str]:
+    """Founding years the AI's own reasons mention ("founded in 2011"), sourced or not."""
+    text = " ".join(r.get("text", "") for r in res.get("startup_reasons", []) + res.get("ai_reasons", []))
+    return set(re.findall(r"(?:founded|established|since|incorporated)[^.]{0,25}?((?:19|20)\d\d)", text, re.I))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", action="store_true", required=True, help="PAID for companies without a known year")
     ap.add_argument("--retry", action="store_true",
                     help="second try for companies whose year couldn't be verified (a public page this time)")
+    ap.add_argument("--org", help="check this one company again with a web search (e.g. after a year conflict)")
     args = ap.parse_args()
     conn = connect(DEFAULT_DB)
+    if args.org:  # forced second opinion for one company: a public page we can verify decides
+        row = conn.execute("""SELECT sc.rowid AS rid, o.org_id, o.name, o.city, o.country, sc.result_json
+            FROM startup_checks sc JOIN organisations o USING (org_id) WHERE sc.org_id = ?
+            ORDER BY sc.checked_at DESC LIMIT 1""", (args.org,)).fetchone()
+        c = dict(row) | {"res": json.loads(row["result_json"])}
+        load_dotenv(ROOT / ".env")
+        found = search_year(anthropic.Anthropic(), c, retry=True)
+        new = apply(conn, c, found)
+        print(f"  {new:8} {pretty_name(c['name'])[:40]:40} {found['year'] or 'no year'} "
+              f"({'verified' if found['verified'] else 'NOT verified'}: {found['url'][:60]})  ${found['cost']:.3f}")
+        return
     if args.retry:
         rows = conn.execute("""SELECT sc.rowid AS rid, o.org_id, o.name, o.city, o.country, sc.result_json
             FROM startup_checks sc JOIN organisations o USING (org_id)
@@ -169,13 +187,19 @@ def main() -> None:
     # D53: a founding year from a university's own spin-off register counts as verified (no web search needed)
     register = {}
     if conn.execute("SELECT name FROM sqlite_master WHERE name = 'outside_companies'").fetchone():
-        for r in conn.execute("SELECT ext_id, matched_org_id, year, source_url FROM outside_companies WHERE year"):
-            register[r["matched_org_id"] or f"epfl:{r['ext_id']}"] = (str(r["year"]), r["source_url"])
+        for r in conn.execute("SELECT source, ext_id, matched_org_id, year, source_url FROM outside_companies WHERE year"):
+            register[r["matched_org_id"] or f"{r['source']}:{r['ext_id']}"] = (str(r["year"]), r["source_url"])
+    # a register year is trusted unless the AI's reading names a different founding year: then a web search
+    # with a quote we verify ourselves decides (D54: Ecorobotix, register 2016 vs "founded in 2011")
+    for c in [c for c in todo if c["org_id"] in register and mentioned_years(c["res"]) - {register[c["org_id"]][0]}]:
+        print(f"  conflict {pretty_name(c['name'])[:40]:40} register {register[c['org_id']][0]} vs "
+              f"{', '.join(sorted(mentioned_years(c['res'])))}: web search decides")
+        del register[c["org_id"]]
     for c in [c for c in todo if c["org_id"] in register]:
         y, url = register[c["org_id"]]
-        # no quote: the year comes from EPFL's structured data, not a sentence on a page we could quote
+        # no quote: the year comes from the register's structured data, not a sentence on a page we could quote
         new = apply(conn, c, dict(year=y, url=url, quote="", verified=True, method="university register"))
-        print(f"  {new:8} {pretty_name(c['name'])[:40]:40} founded {y} (EPFL register)")
+        print(f"  {new:8} {pretty_name(c['name'])[:40]:40} founded {y} (university register)")
     todo = [c for c in todo if c["org_id"] not in register]
     known = [c for c in todo if c["res"].get("founded_year") not in (None, "", "unknown") and c["res"].get("founded_quote")]
     unknown = [c for c in todo if c not in known]

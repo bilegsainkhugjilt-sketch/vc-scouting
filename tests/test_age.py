@@ -31,3 +31,10 @@ def test_the_age_rule():
     assert apply(conn, _company(conn), young) == "yes"
     unverified = dict(old, verified=False)
     assert apply(conn, _company(conn), unverified) == "unclear"
+
+
+def test_mentioned_years_finds_founding_years_in_reasons():
+    from spinout_scout.check.age import mentioned_years
+    res = {"startup_reasons": [{"text": "It was founded in 2011, so it is fairly mature."}],
+           "ai_reasons": [{"text": "Uses 2024 models since launch."}]}
+    assert mentioned_years(res) == {"2011"}

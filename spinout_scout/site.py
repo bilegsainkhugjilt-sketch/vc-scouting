@@ -33,7 +33,7 @@ def gather(conn) -> dict:
     """Everything the page shows, read from the database."""
     q = lambda sql: conn.execute(sql).fetchone()[0]  # noqa: E731
     counts = {
-        "dach": q("SELECT COUNT(*) FROM candidates WHERE org_id NOT LIKE 'epfl:%'"),  # EU-research companies only
+        "dach": q("SELECT COUNT(*) FROM candidates WHERE org_id NOT LIKE '%:%'"),  # EU-research companies only
         "seed": q(f"SELECT COUNT(*) FROM candidates c WHERE {SEED}"),
         "checked": q(f"SELECT COUNT(*) FROM candidates c JOIN organisations o USING (org_id) {LATEST_CHECK} "
                      f"WHERE {SEED} AND sc.org_id IS NOT NULL"),
@@ -273,7 +273,7 @@ def render(data: dict, tool_url: str) -> str:
       <p class="statement">The first trace of a deep-tech startup is rarely a funding round. It is a research grant, years earlier.</p>
       <div class="cols">
         <p>scoured. reads every EU-funded research project in Germany, Austria and Switzerland, plus university
-           spin-off registers (starting with EPFL), and keeps the young companies that work on AI.</p>
+           spin-off registers (EPFL and TU Wien), and keeps the young companies that work on AI.</p>
         <p>An AI analyst then checks each one: is it a real startup, and is AI at the core? Every answer quotes its
            source, and code verifies the quote before it is shown.</p>
       </div>
@@ -282,7 +282,7 @@ def render(data: dict, tool_url: str) -> str:
 
   <section class="funnel reveal" aria-label="From all companies to the shortlist">
     <div><div class="num">{n['dach']:,}</div><p>small private companies in DACH that took part in EU research</p></div>
-    <div><div class="num">{n['seed']:,}</div><p>research-backed AI companies: EU projects with a university partner, or AI spin-offs from EPFL's register</p></div>
+    <div><div class="num">{n['seed']:,}</div><p>research-backed AI companies: EU projects with a university partner, or AI spin-offs from EPFL's and TU Wien's registers</p></div>
     <div><div class="num">{n['checked']:,}</div><p>checked by the AI analyst so far</p></div>
     <div><div class="num blue">{n['shortlisted']:,}</div><p>shortlisted: a real startup, with AI at the core</p></div>
   </section>
@@ -314,7 +314,7 @@ def render(data: dict, tool_url: str) -> str:
 
 <footer>
   <div class="small">scoured.<br>Every startup scoured. Every claim sourced.</div>
-  <div class="small">Data: CORDIS, © European Union, CC BY 4.0; EPFL Startup Compass.<br>Font: Geist (SIL Open Font License).<br>Built {e(data['built'])}.</div>
+  <div class="small">Data: CORDIS, © European Union, CC BY 4.0; EPFL Startup Compass; TU Wien Informatics.<br>Font: Geist (SIL Open Font License).<br>Built {e(data['built'])}.</div>
   <div class="small">{e(AUTHOR)}<br><a href="{tool}">Open the tool ↗</a></div>
 </footer>
 

@@ -75,6 +75,9 @@ def load_companies(db_path: str) -> pd.DataFrame:
     df["display_name"] = [full_name(n, line, own) for n, line, own in zip(df["name"], df["one_line"], df["own_text"])]
     df["short_name"] = [brand_name(n, line, own) for n, line, own in zip(df["name"], df["one_line"], df["own_text"])]
     df["display_city"] = df["city"].map(pretty_name)
+    # "Lausanne, Switzerland", or just "Austria" when the source gives no city
+    df["place"] = [", ".join(p for p in (city, COUNTRY_NAMES.get(cc, cc)) if p)
+                   for city, cc in zip(df["display_city"].fillna(""), df["country"])]
     # the ~10-word one-liner (D41) if one was made from the current description, else its first sentence
     df["teaser"] = [tl if isinstance(tl, str) and tl else first_sentence(line)
                     for tl, line in zip(df["tagline"], df["one_line"])]
@@ -303,8 +306,7 @@ def shortlist_area() -> None:
                         signal = " · EIC winner" if c["eic_accelerator"] else ""
                         status = (f"<span class='status'>{STATUS_WORD[c['verdict']]}</span>"
                                   if c["verdict"] in STATUS_WORD and show == "all" else "")
-                        st.markdown(f"{desc}<div class='card-meta'>{esc(c['display_city'])}, "
-                                    f"{COUNTRY_NAMES.get(c['country'], c['country'])}{signal}{status}</div>",
+                        st.markdown(f"{desc}<div class='card-meta'>{esc(c['place'])}{signal}{status}</div>",
                                     unsafe_allow_html=True)
                 if len(view) > st.session_state["limit"]:
                     if st.button(f"Show more ({len(view) - st.session_state['limit']} left)"):
@@ -361,8 +363,7 @@ def shortlist_area() -> None:
                 sector_names = [SECTORS[k] for k in c["sectors"].split(",") if k in SECTORS and k != "other"]
                 sector_html = f" · {esc(' / '.join(sector_names))}" if sector_names else ""
                 st.markdown(f"<div class='p-name'>{esc(c['short_name'])}</div>"
-                            f"<div class='p-place'>{esc(c['display_city'])}, "
-                            f"{COUNTRY_NAMES.get(c['country'], c['country'])}{link}{sector_html}</div>",
+                            f"<div class='p-place'>{esc(c['place'])}{link}{sector_html}</div>",
                             unsafe_allow_html=True)
                 if res:
                     what = res.get("what_they_do")
@@ -398,7 +399,7 @@ def shortlist_area() -> None:
                 eu = [("EU record", f["source_url"]) for f in facts if f["claim_type"] in ("eic_accelerator", "eu_grant")][:8]
                 memo = memo_markdown(dict(
                     name=c["short_name"], legal=c["display_name"],
-                    place=f"{c['display_city']}, {COUNTRY_NAMES.get(c['country'], c['country'])}", website=site,
+                    place=c["place"], website=site,
                     sector=" / ".join(sector_names), verdict={"shortlisted": "Shortlisted", "unclear": "Unclear",
                                                              "rejected": "Not a fit", "unchecked": "Not checked yet"}[c["verdict"]],
                     one_liner=c["teaser"], what=(res or {}).get("what_they_do", {}).get("text", ""),
@@ -424,5 +425,5 @@ if reports and reports[-1].stat().st_size:
     quality = (" · Automated data-quality checks: " + ("passed" if "Overall: PASS" in first else "see report")
                + f" ({esc(reports[-1].stem.removeprefix('data_quality_'))})")
 st.markdown("<div class='footer'>A first screen, not an investment recommendation. Data: CORDIS, © European Union, "
-            "CC BY 4.0; EPFL Startup Compass (public directory). "
+            "CC BY 4.0; EPFL Startup Compass and TU Wien Informatics spin-offs (public lists). "
             f"Company-level data only{quality}.</div>", unsafe_allow_html=True)

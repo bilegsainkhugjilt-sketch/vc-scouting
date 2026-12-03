@@ -49,7 +49,8 @@
 - [x] Fix: age check (D48): 13 shortlisted with verified years; cogvis (2007) and SimScale (2012) removed; 4 unclear.
 - [x] **Analyst features** (2026-12-03, D49–D52): verified funding round per shortlisted company, sector filter, CSV export, one-page memo download. 67 tests passing.
 - [x] **Second source: EPFL spin-off register** (2026-12-03, D53): 440 tracked, 49 shortlisted (36 from EPFL), 15 verified funding rounds; fintech, edtech and cybersecurity AI now covered.
-- [ ] Next sources: ETH Zurich (its data service was down on 3 Dec), TUM, other DACH universities.
+- [x] **Third source: TU Wien Informatics spin-offs** (2026-12-03 night, D54): 445 tracked, 381 checked, **53 shortlisted**, 60 unclear, 16 verified funding rounds. Prewave and ImageTwin AI added; C2RO excluded (Canada). Year-conflict rule (Ecorobotix) and honest "no funding found" wording. 75 tests passing.
+- [ ] Next sources: ETH Zurich (its data service was down on 3 Dec). TUM's wall is logos only and KIT has no public list, so both are dropped.
 - [ ] Optional: a second blind check covering the EPFL additions (`verify_pack build`).
 - [ ] Launch week: host `site/` for free (GitHub Pages once the repo is public, or Netlify/Cloudflare Pages) and rebuild it with `--tool-url` pointing to the hosted app; set `SCOURED_LANDING_URL` for the app.
 - [ ] Optional, before going public: rename the GitHub repo `vc-scouting` → `scoured`.
@@ -84,7 +85,12 @@
 | 2026-12-03 | EPFL newcomers: sectors + one-liners | claude-opus-5-5 | 76 | $0.45 |
 | 2026-12-03 | EPFL newcomers: funding snapshot | claude-opus-5-5 | 36 | $7.56 |
 | 2026-12-03 | Website identity checks for the newcomers | claude-opus-5-5 | 54 | $0.51 |
-| | **Total to date** | | | **$51.38** (+ ~$1 unrecorded) |
+| 2026-12-03 | EPFL identity re-check with the register description | claude-opus-5-5 | 13 | $0.10 |
+| 2026-12-03 | TU Wien + newly readable sites: startup check (D54) | claude-opus-5-5 | 14 | $0.53 |
+| 2026-12-03 | Age checks incl. second tries and the Ecorobotix conflict | claude-opus-5-5 | 9 | $1.36 |
+| 2026-12-03 | Identity checks, sectors, one-liners | claude-opus-5-5 / sonnet-5-5 | 13 | $0.16 |
+| 2026-12-03 | Funding snapshot for the new shortlist | claude-opus-5-5 | 4 | $0.73 |
+| | **Total to date** | | | **$54.25** (+ ~$1 unrecorded) |
 
 ## Upcoming weeks (SPEC §11, revised 2026-11-17)
 | Week | Dates | Goal |

@@ -20,3 +20,24 @@ def test_relevance_filter():
 def test_fact_and_host():
     assert fact(BASE) == "Listed by EPFL as an EPFL spin-off, founded in 2018 (status: incorporated)."
     assert host("https://www.Alquant.com/en/") == "alquant.com"
+
+
+TUWIEN_HTML = """<div class="card w18-card-company mb-5"><div class="card-header"><a href="https://prewave.example/">
+<img alt="Prewave logo"></a></div><div class="card-body"><p class="card-text"><a href="https://prewave.example/">Prewave</a>
+ provides AI risk monitoring &amp; more.</p></div></div>"""
+
+
+def test_parse_tuwien_reads_name_site_and_text():
+    from spinout_scout.ingest.universities import is_relevant_tuwien, parse_tuwien
+    rows = parse_tuwien(TUWIEN_HTML)
+    assert rows == [{"Id": "prewave", "Name": "Prewave", "Website": "https://prewave.example/",
+                     "Description": "Prewave provides AI risk monitoring & more."}]
+    assert is_relevant_tuwien(rows[0])
+    assert not is_relevant_tuwien(dict(rows[0], Website="https://github.com/x/y"))
+
+
+def test_tuwien_fact_and_why_text():
+    from spinout_scout.present import _register_uni
+    text = fact({}, "tuwien")
+    assert "TU Wien" in text and _register_uni(text) == "TU Wien"
+    assert _register_uni(fact(BASE)) == "EPFL"

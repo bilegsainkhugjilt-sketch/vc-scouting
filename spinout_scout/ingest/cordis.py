@@ -226,7 +226,8 @@ def main() -> None:
     # D53: put the university spin-offs back (they live in outside_companies, which a rebuild keeps)
     if conn.execute("SELECT name FROM sqlite_master WHERE name = 'outside_companies'").fetchone():
         from spinout_scout.ingest.universities import sync
-        sync(conn)
+        for source in ("epfl", "tuwien"):
+            sync(conn, source)
 
     q = lambda sql: conn.execute(sql).fetchone()[0]  # noqa: E731
     print(f"Database written to {args.db}")

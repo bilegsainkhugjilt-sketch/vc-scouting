@@ -145,7 +145,7 @@ def test_funding_line_shows_only_verified_details():
     assert funding_line("Series B", "USD 34 million", "2024-10", "Fund A, Fund B", 1) == \
         "Series B · USD 34 million · Oct 2024 · Fund A, Fund B"
     assert funding_line("Series A", "USD 20.8 million", "2025-01", "X", 0).startswith("A round was reported")
-    assert funding_line("", "", "", "", 0) == "No public funding round found"
+    assert funding_line("", "", "", "", 0).startswith("None found in our web search")
     assert funding_line(None, None, None, None, None) == ""
     assert funding_line(None, None, None, None, float("nan")) == ""
 

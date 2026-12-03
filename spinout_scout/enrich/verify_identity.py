@@ -64,18 +64,20 @@ def targets(conn) -> list[dict]:
         # D53: for university spin-offs, the register's own description is the record to compare with
         register = None
         if conn.execute("SELECT name FROM sqlite_master WHERE name = 'outside_companies'").fetchone():
-            register = conn.execute("""SELECT description, sectors, year FROM outside_companies
-                WHERE matched_org_id = ? OR 'epfl:' || ext_id = ?""", (r["org_id"], r["org_id"])).fetchone()
+            register = conn.execute("""SELECT source, description, sectors, year FROM outside_companies
+                WHERE matched_org_id = ? OR source || ':' || ext_id = ?""", (r["org_id"], r["org_id"])).fetchone()
         out.append(dict(org_id=r["org_id"], url=r["url"], name=pretty_name(r["name"]), city=pretty_name(r["city"]),
                         country=COUNTRY_NAMES.get(r["country"], r["country"]), projects=projects, web=web,
                         register=(f"{register['description'] or ''} (sectors: {register['sectors'] or 'n/a'}; "
-                                  f"founded {register['year']})") if register else ""))
+                                  f"founded {register['year'] or 'not given'})") if register else "",
+                        register_uni={"epfl": "EPFL", "tuwien": "TU Wien"}.get(register["source"], "")
+                        if register else ""))
     return out
 
 
 def message(t: dict) -> str:
     projects = "\n".join(f"- {p}" for p in t["projects"]) or "- (none listed)"
-    register = f"University spin-off register (EPFL) describes it as: {t['register']}\n" if t.get("register") else ""
+    register = f"University spin-off register ({t.get('register_uni') or 'university'}) describes it as: {t['register']}\n" if t.get("register") else ""
     return (f"RECORD\nCompany: {t['name']}\nCity: {t['city'] or 'not given'}, {t['country']}\n{register}"
             f"EU research projects:\n{projects}\n\nWEBSITE {t['url']}\n{t['web']}")
 

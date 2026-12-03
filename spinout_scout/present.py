@@ -166,6 +166,11 @@ def _lower_first(text: str) -> str:
     return text[:1].lower() + text[1:] if text[:2] != text[:2].upper() else text
 
 
+def _register_uni(fact_value: str) -> str:
+    """Which university's spin-off register a 'university_spinoff' fact comes from."""
+    return "TU Wien" if "TU Wien" in fact_value else "EPFL" if "EPFL" in fact_value else "a university"
+
+
 def why_items(res: dict, facts: list[dict], eic: bool) -> tuple[str, list[dict]]:
     """The panel's plain answer: a heading and 1-3 short items, each with a source link.
 
@@ -198,8 +203,8 @@ def why_items(res: dict, facts: list[dict], eic: bool) -> tuple[str, list[dict]]
         if eic and eic_fact:
             items.append({"mark": "✓", "text": "Won the EU's top startup programme (EIC Accelerator)",
                           "url": eic_fact["source_url"]})
-        elif spin_fact and "EPFL" not in (parent or ""):  # D53: listed in a university's spin-off register
-            items.append({"mark": "✓", "text": "Spun out of EPFL (the university's own startup register)",
+        elif spin_fact and (uni := _register_uni(spin_fact["value"])) not in (parent or ""):  # D53, D54
+            items.append({"mark": "✓", "text": f"Spun out of {uni} (the university's own startup register)",
                           "url": spin_fact["source_url"]})
         elif uni_fact and (m := _UNI_RE.search(uni_fact["value"])):
             items.append({"mark": "✓", "text": f"Does EU research with {short_org(pretty_name(m.group(1)))}",
@@ -273,7 +278,7 @@ def funding_line(round_: str | None, amount: str | None, date: str | None, inves
     if verified is None or (isinstance(verified, float) and verified != verified):  # not researched (NaN)
         return ""
     if not round_:
-        return "No public funding round found"
+        return "None found in our web search (a round may still exist: check before the call)"
     if not int(verified):
         return "A round was reported, but we couldn't confirm it on a public page"
     return " · ".join(p for p in (round_, amount, nice_date(date), investors) if p)
