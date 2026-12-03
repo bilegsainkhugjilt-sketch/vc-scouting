@@ -4,6 +4,21 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-12-03: What the independent check found
+
+### D46. The blind test (D45): 0 unsupported statements, 14 of 15 shortlist decisions agreed, two real weaknesses
+- **Result** (another AI model as checker, full write-up in `reports/verification/2026-12-03/RESULTS.md`):
+  - 26 of 30 statements fully supported, 4 partly, 0 unsupported. After review, 2 were real wording issues and 2 were checker misreads.
+  - The shortlist decision agreed on 14 of 15 companies; 0 rejected companies would have been shortlisted by the checker.
+  - Websites were correct for 11 of 15.
+- **Real problem 1, a false positive:** cogvis is on the shortlist, but the company register shows it was founded in 2007. The AI said "startup: yes" although its own reasoning noted that no founding date was found.
+- **Real problem 2, wrong websites:** free domain guessing matched same-named companies elsewhere (3 of 9 guessed sites in the sample); one EU record has a typo in its web address. The tool answered "unclear" for all four, so none reached the shortlist.
+- **Fixes proposed:**
+  1. A city or postcode check for websites, with a free re-check of all guessed sites.
+  2. An age check (founding year) before "startup: yes", starting with the 19 shortlisted companies.
+  3. Statements mixing fact and judgement get labelled "inferred".
+- **Interview point:** we tested the tool blind, published the misses, and traced each one to a specific step in the pipeline.
+
 ## 2026-12-03: Independent verification pack
 
 ### D45. A blind test of the tool by an outside checker (a person or another AI model)
