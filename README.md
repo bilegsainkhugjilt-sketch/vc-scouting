@@ -67,6 +67,13 @@ Data quality (runs automatically after every pipeline step; stops on a failed th
 
 Hand labels (golden set and audit) are entered on the app's **Label data** page (top bar).
 
+Independent check by an outside person or AI model (random sample; the answer key stays separate):
+
+```bash
+.venv\Scripts\python.exe -m spinout_scout.quality.verify_pack build              # writes reports/verification/<date>/
+.venv\Scripts\python.exe -m spinout_scout.quality.verify_pack score answers.csv  # compares the checker's answers
+```
+
 Landing page (the "front door": one static page in `site/`, built from the database, so re-run it after a new check):
 
 ```bash

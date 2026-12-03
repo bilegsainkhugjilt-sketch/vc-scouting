@@ -1,0 +1,46 @@
+id,org_id,company,tool_claim,tool_is_startup,tool_ai_core,tool_verdict,tool_website
+A01,881271967,Smart Textiles Hub,supported,,,,
+A02,897856542,Eutema Research Services,supported,,,,
+A03,899593715,Ceus,supported,,,,
+A04,950316276,EurA,supported,,,,
+A05,999421168,Balance Technology Consulting,supported,,,,
+A06,897384443,MSAID,supported,,,,
+A07,889340136,Bee Produced,supported,,,,
+A08,986598447,Phytowelt Greentechnologies,supported,,,,
+A09,895497696,Iboss,supported,,,,
+A10,997511626,HENSOLDT Austria GMBH,supported,,,,
+A11,997511626,HENSOLDT Austria GMBH,supported,,,,
+A12,996390306,Videantis,supported,,,,
+A13,899652012,Esc Aerospace,supported,,,,
+A14,881118319,Raaam Memory Technologies,supported,,,,
+A15,887780279,IndiScale,supported,,,,
+A16,890114681,Atd Ingenieurgesellschaft für Abwasserwirtschaft und Technische Dienstleistungen,supported,,,,
+A17,881118319,Raaam Memory Technologies,supported,,,,
+A18,913369364,Preventicus,supported,,,,
+A19,999614295,Nanoplus Nanosystems and Technologies,supported,,,,
+A20,986627935,Fabmatics,supported,,,,
+A21,996031115,Heliatek,supported,,,,
+A22,968700007,Tissuegnostics,supported,,,,
+A23,922934631,Infrastructure Management Consultants,supported,,,,
+A24,999801990,Empirica Gesellschaft für Kommunikations und Technologieforschung,supported,,,,
+A25,889553730,Mondaic,supported,,,,
+A26,901161041,Envelio,supported,,,,
+A27,991495880,Zurich Instruments,supported,,,,
+A28,902645626,Micro-Sensys,supported,,,,
+A29,970650386,Ambrosys,supported,,,,
+A30,995658053,Concentris Research Management,supported,,,,
+B01,969470478,Synyo,,no,no,rejected,https://www.synyo.com
+B02,994416065,Quantis Sarl,,unclear,unclear,unclear,https://quantis.ch/
+B03,927487811,Gridhound,,yes,yes,shortlisted,https://www.gridhound.de/
+B04,927705188,Onlim,,yes,yes,shortlisted,https://onlim.com/
+B05,984891926,Pessl Instruments,,no,unclear,rejected,https://metos.global/en/
+B06,972434119,Partec,,unclear,unclear,unclear,https://www.partec.de/
+B07,941561735,Digital Worx,,unclear,unclear,unclear,https://digitalworx.com/
+B08,990776043,Lead Discovery Center,,unclear,unclear,unclear,http://www.lead-disocvery.de
+B09,919189267,Multiwave Technologies,,yes,yes,shortlisted,https://multiwave.ch/
+B10,998813657,Multi Channel Systems Mcs,,no,no,rejected,https://www.multichannelsystems.com
+B11,899425517,Synthara,,yes,yes,shortlisted,https://synthara.ai/
+B12,947021671,Amorph Systems,,no,unclear,rejected,https://amorphsys.com/
+B13,882017412,QuantPi,,yes,yes,shortlisted,https://www.quantpi.com/
+B14,998316532,Cogvis Software und Consulting,,yes,yes,shortlisted,https://cogvis.ai
+B15,986597283,C-Lecta,,no,no,rejected,https://www.c-lecta.com/

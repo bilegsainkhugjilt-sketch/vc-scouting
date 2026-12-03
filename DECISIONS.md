@@ -4,6 +4,21 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-12-03: Independent verification pack
+
+### D45. A blind test of the tool by an outside checker (a person or another AI model)
+- **Why:** Jun wants to test how credible the tool is by having a different AI model check its output. The same pack works for a human checker.
+- **What:** `python -m spinout_scout.quality.verify_pack build` writes `reports/verification/<date>/verification_pack.md`.
+  - **Part A**: 30 statements the tool shows, with their quotes, source links and the date we read each page. Question: does the source support it?
+  - **Part B**: 15 companies (6 shortlisted, 5 rejected, 4 unclear) **without** our verdicts. The checker judges, using the same definitions the AI used: startup? AI at the core? correct website?
+  - The checker returns one CSV block; `... verify_pack score answers.csv` compares it with `answer_key_DO_NOT_SHARE.csv` and lists every disagreement.
+- **Fairness:**
+  - The sample is random with a fixed seed (2026), so anyone can reproduce it.
+  - It's drawn only from the 281 answers made under the current rules.
+  - No Part B company appears in Part A, so Part A can't give away a Part B verdict.
+  - The checker is told that "couldn't open" beats a guess, and that websites may have changed since we read them.
+- **Reading the result honestly:** a second AI model can be wrong too, so every disagreement gets reviewed by hand before anything is counted against the tool. This complements Jun's own hand labels (D33) rather than replacing them.
+
 ## 2026-11-25: Refined forms and the wordmark wave
 
 ### D44. Form controls that look finished, and a wordmark that waves on hover
