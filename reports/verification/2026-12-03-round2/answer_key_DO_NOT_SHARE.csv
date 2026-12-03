@@ -1,0 +1,46 @@
+id,org_id,company,tool_claim,tool_is_startup,tool_ai_core,tool_verdict,tool_website
+A01,995658053,Concentris Research Management,supported,,,,
+A02,927487811,Gridhound,supported,,,,
+A03,997659454,Cyberbotics,supported,,,,
+A04,epfl:1014,Windworks,supported,,,,
+A05,epfl:1047,DigeHealth,supported,,,,
+A06,886315870,ScaliRo,supported,,,,
+A07,999734769,Absint Angewandte Informatik,supported,,,,
+A08,968680607,Spia,supported,,,,
+A09,911274067,Social Engineering Academy (Sea),supported,,,,
+A10,992222022,Pumacy Technologies,supported,,,,
+A11,908561850,Petanux,supported,,,,
+A12,937017188,audEERING,supported,,,,
+A13,epfl:1705,Marsys AI,supported,,,,
+A14,950337810,Extoll,supported,,,,
+A15,887780279,IndiScale,supported,,,,
+A16,epfl:1153,Aica,supported,,,,
+A17,895175947,Black Semiconductor,supported,,,,
+A18,971850470,Contact Software Group,supported,,,,
+A19,911867804,Aegis IT Research,supported,,,,
+A20,968574392,Nuromedia,supported,,,,
+A21,997751992,Brimatech Services,supported,,,,
+A22,905628376,Netzfactor,supported,,,,
+A23,968574392,Nuromedia,supported,,,,
+A24,999595186,Innolume,supported,,,,
+A25,997365641,Solydera,supported,,,,
+A26,923665138,Divis Intelligent Solutions,supported,,,,
+A27,990776043,Lead Discovery Center,supported,,,,
+A28,epfl:1243,Inait,supported,,,,
+A29,913111635,Ltb Lasertechnik Berlin,supported,,,,
+A30,992128029,Panco - Physikalische Technik Anlagenentwicklung & Consulting,supported,,,,
+B01,949705079,Eutema,,no,no,rejected,https://www.eutema.com/en/
+B02,951460779,Kernkonzept,,no,no,rejected,https://www.kernkonzept.com/
+B03,epfl:1049,Emissium,,yes,unclear,unclear,https://www.emissium.io/
+B04,899637850,Klepsydra Technologies,,unclear,yes,unclear,https://klepsydra.com/
+B05,epfl:1034,NovoViz,,yes,no,rejected,https://novoviz.com/
+B06,epfl:1150,Urbio,,yes,yes,shortlisted,https://www.urb.io
+B07,999482666,Rupprecht Consult-Forschung & Beratung,,no,no,rejected,https://www.rupprecht-consult.eu
+B08,epfl:1698,Compresr,,yes,yes,shortlisted,https://compresr.ai/
+B09,889340136,Bee Produced,,yes,yes,shortlisted,https://beeproduced.com/
+B10,880096521,Stratifai,,unclear,yes,unclear,https://www.stratifai.com/
+B11,893809702,Aignostics,,yes,yes,shortlisted,https://www.aignostics.com/
+B12,998506749,Hfc Human-Factors-Consult,,no,no,rejected,https://human-factors-consult.de/
+B13,epfl:1037,Recarta,,yes,yes,shortlisted,https://www.recarta.ai/#/
+B14,894458244,Grid Singularity,,unclear,unclear,unclear,https://gridsingularity.com
+B15,epfl:1250,Picterra,,yes,yes,shortlisted,https://picterra.ai/

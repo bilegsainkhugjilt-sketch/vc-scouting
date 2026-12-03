@@ -266,6 +266,10 @@ def main() -> None:
     base = ROOT / "reports" / "verification"
     if args.cmd == "build":
         out = base / dt.date.today().isoformat()
+        n = 2
+        while (out / "answer_key_DO_NOT_SHARE.csv").exists():  # never overwrite an earlier round's answer key
+            out = base / f"{dt.date.today().isoformat()}-round{n}"
+            n += 1
         print(f"Wrote {write_pack(connect(DEFAULT_DB), out, args.seed)}")
         print(f"Answer key (don't share with the checker): {out / 'answer_key_DO_NOT_SHARE.csv'}")
     else:
