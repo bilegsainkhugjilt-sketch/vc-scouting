@@ -138,6 +138,26 @@ def apply(conn, c: dict, found: dict) -> str:
     return new
 
 
+FOUNDING_WORDS = re.compile(r"found|gr[üu]nd|establish|incorporat|seit|since", re.I)
+
+
+def website_year_quote(conn, org_id: str, years: set[str]) -> dict | None:
+    """A sentence on the company's own stored web pages that names one of these years next to a founding word
+    ("Together they found Ecorobotix in October 2011"). The quote is copied from our stored page, so it is
+    checked by construction; the page link goes into the answer as its source."""
+    for p in conn.execute("SELECT url, text FROM pages WHERE org_id = ? AND status = 'ok' "
+                          "ORDER BY CASE kind WHEN 'about' THEN 0 ELSE 1 END", (org_id,)):
+        for line in re.split(r"(?<=[.!?])\s+|\n\s*", p["text"] or ""):
+            for y in sorted(years):
+                if y in line and FOUNDING_WORDS.search(line):
+                    words = line.split()
+                    i = next(k for k, w in enumerate(words) if y in w)
+                    quote = " ".join(words[max(0, i - 12): i + 6]).strip()
+                    if quote_found(quote, ["p"], {"p": {"text": p["text"]}}):
+                        return dict(year=y, url=p["url"], quote=quote, verified=True, method="website quote")
+    return None
+
+
 def mentioned_years(res: dict) -> set[str]:
     """Founding years the AI's own reasons mention ("founded in 2011"), sourced or not."""
     text = " ".join(r.get("text", "") for r in res.get("startup_reasons", []) + res.get("ai_reasons", []))
@@ -152,16 +172,18 @@ def main() -> None:
     ap.add_argument("--org", help="check this one company again with a web search (e.g. after a year conflict)")
     args = ap.parse_args()
     conn = connect(DEFAULT_DB)
-    if args.org:  # forced second opinion for one company: a public page we can verify decides
+    if args.org:  # forced second opinion for one company: its own pages first, then a verified web search
         row = conn.execute("""SELECT sc.rowid AS rid, o.org_id, o.name, o.city, o.country, sc.result_json
             FROM startup_checks sc JOIN organisations o USING (org_id) WHERE sc.org_id = ?
             ORDER BY sc.checked_at DESC LIMIT 1""", (args.org,)).fetchone()
         c = dict(row) | {"res": json.loads(row["result_json"])}
-        load_dotenv(ROOT / ".env")
-        found = search_year(anthropic.Anthropic(), c, retry=True)
+        found = website_year_quote(conn, c["org_id"], mentioned_years(c["res"]))
+        if not found:
+            load_dotenv(ROOT / ".env")
+            found = search_year(anthropic.Anthropic(), c, retry=True)
         new = apply(conn, c, found)
         print(f"  {new:8} {pretty_name(c['name'])[:40]:40} {found['year'] or 'no year'} "
-              f"({'verified' if found['verified'] else 'NOT verified'}: {found['url'][:60]})  ${found['cost']:.3f}")
+              f"({'verified' if found['verified'] else 'NOT verified'}: {found['url'][:60]})  ${found.get('cost', 0):.3f}")
         return
     if args.retry:
         rows = conn.execute("""SELECT sc.rowid AS rid, o.org_id, o.name, o.city, o.country, sc.result_json
@@ -193,8 +215,12 @@ def main() -> None:
     # with a quote we verify ourselves decides (D54: Ecorobotix, register 2016 vs "founded in 2011")
     for c in [c for c in todo if c["org_id"] in register and mentioned_years(c["res"]) - {register[c["org_id"]][0]}]:
         print(f"  conflict {pretty_name(c['name'])[:40]:40} register {register[c['org_id']][0]} vs "
-              f"{', '.join(sorted(mentioned_years(c['res'])))}: web search decides")
+              f"{', '.join(sorted(mentioned_years(c['res'])))}: its own website, else a web search, decides")
         del register[c["org_id"]]
+        found = website_year_quote(conn, c["org_id"], mentioned_years(c["res"]))
+        if found:
+            print(f"  {apply(conn, c, found):8} {pretty_name(c['name'])[:40]:40} founded {found['year']} (website)")
+    todo = [c for c in todo if "age_check" not in c["res"]]
     for c in [c for c in todo if c["org_id"] in register]:
         y, url = register[c["org_id"]]
         # no quote: the year comes from the register's structured data, not a sentence on a page we could quote

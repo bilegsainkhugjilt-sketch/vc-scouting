@@ -50,6 +50,7 @@
 - [x] **Analyst features** (2026-12-03, D49–D52): verified funding round per shortlisted company, sector filter, CSV export, one-page memo download. 67 tests passing.
 - [x] **Second source: EPFL spin-off register** (2026-12-03, D53): 440 tracked, 49 shortlisted (36 from EPFL), 15 verified funding rounds; fintech, edtech and cybersecurity AI now covered.
 - [x] **Third source: TU Wien Informatics spin-offs** (2026-12-03 night, D54): 445 tracked, 381 checked, **53 shortlisted**, 60 unclear, 16 verified funding rounds. Prewave and ImageTwin AI added; C2RO excluded (Canada). Year-conflict rule (Ecorobotix) and honest "no funding found" wording. 75 tests passing.
+- [x] **Honesty pass** (2026-12-03 night, D55): the AI's own conclusions carry an "AI's reading" label in the panel and memo; statements may not claim unsourced founding years; Ecorobotix corrected to "founded 2011" from its own site; EPFL years cross-checked against the companies' websites (no verdict changes). 77 tests passing. $0.
 - [ ] Next sources: ETH Zurich (its data service was down on 3 Dec). TUM's wall is logos only and KIT has no public list, so both are dropped.
 - [ ] Optional: a second blind check covering the EPFL additions (`verify_pack build`).
 - [ ] Launch week: host `site/` for free (GitHub Pages once the repo is public, or Netlify/Cloudflare Pages) and rebuild it with `--tool-url` pointing to the hosted app; set `SCOURED_LANDING_URL` for the app.

@@ -115,7 +115,8 @@ def test_why_items_for_a_rejected_company_show_the_no():
     res = dict(RES, ai_core="no", ai_reasons=[{"text": "It sells cryogenic coolers.", "sources": ["W1"]}])
     heading, items = why_items(res, FACTS, eic=False)
     assert heading == "Why it's not on the list"
-    assert items == [{"mark": "✕", "text": "AI isn't the product: it sells cryogenic coolers", "url": "https://a.example/"}]
+    assert items == [{"mark": "✕", "text": "AI isn't the product: it sells cryogenic coolers", "url": "https://a.example/",
+                     "basis": ""}]
 
 
 def test_wave_keyframes_go_out_and_back_and_end_at_rest():
@@ -172,7 +173,7 @@ def test_why_items_name_a_university_spinoff():
     facts = [{"claim_type": "university_spinoff", "value": "Listed by EPFL ...", "source_url": "https://epfl.example"}]
     _, items = why_items(RES, facts, eic=False)
     assert items[-1] == {"mark": "✓", "text": "Spun out of EPFL (the university's own startup register)",
-                         "url": "https://epfl.example"}
+                         "url": "https://epfl.example", "basis": "record"}
 
 
 def test_epfl_is_not_named_twice():
@@ -181,3 +182,18 @@ def test_epfl_is_not_named_twice():
     res = dict(RES, spinout_of="EPFL (lab LESO-PB)")
     _, items = why_items(res, facts, eic=False)
     assert sum("EPFL" in i["text"] for i in items) == 1
+
+
+def test_ai_conclusions_are_labelled_in_panel_and_memo():
+    from spinout_scout.present import AI_READING, AI_READING_NOTE, memo_markdown, why_items
+    res = dict(RES, founded_year="", spinout_of="",
+               startup_reasons=[{"text": "Young product company.", "sources": ["W1"], "basis": "inferred"}],
+               ai_reasons=[{"text": "Sells an AI model.", "sources": ["W1"], "basis": "stated"}])
+    _, items = why_items(res, [], False)
+    assert [i["basis"] for i in items[:2]] == ["inferred", "stated"]
+    memo = memo_markdown(dict(name="X", legal="X GmbH", place="Austria", website="", sector="", verdict="Shortlisted",
+                              one_liner="", what="", what_sources=[], why_heading="Why", why_items=items,
+                              founded="", founded_source="", funding="", funding_source="", eu_funding="–",
+                              eu_since="", eic=False, sources=[], checked_on="2026-12-03", today="2026-12-03"))
+    assert f"A real startup: young product company *({AI_READING})*" in memo and AI_READING_NOTE in memo
+    assert f"AI is the product: sells an AI model *({AI_READING})*" not in memo

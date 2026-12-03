@@ -6,6 +6,15 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ## 2026-12-03 (night): A third source, and two honesty fixes
 
+### D55. The AI's own conclusions are labelled, and may not carry unsourced founding years
+- **Why (Jun asked: "did you thoroughly check everything?"):** an honest audit of the 53 shortlisted companies showed the code checks hold (every founding year verified, 99.4% of statements match their sources). It also found that the AI's own conclusions ("inferred" statements) looked the same as facts in the main panel and the memo, and that one such conclusion carried a hard fact.
+- **Label:** every statement that is the AI's conclusion rather than a sentence the source states now shows an **"AI's reading"** tag in "Why it's on the list" and in the memo download, with a one-line explanation. "How we checked this" uses the same words. On the shortlist this affects few panels: of the 106 reasons the panels can show first (one per question per company), 105 are stated by the source (Loxo is the exception); most inferred statements sit in "How we checked this", where they were already marked.
+- **Rule:** a statement may not claim a founding year ("founded in 2011") that none of its cited sources contains (`unsourced_founding_years` in `check/startup.py`; `quality/founding_claims.py` applies it to older answers). Nothing stored failed it.
+- **Correction to D54:** Ecorobotix's "2011" was not background knowledge. Its own About page says "Together they found Ecorobotix in October 2011"; the AI cited the page but gave no quote, and the age check never looked there. The age check now looks for a disputed year on the company's own pages first (free). Ecorobotix is now "not a fit: founded 2011", like cogvis.
+- **Cross-check of EPFL's years against the companies' own websites:** of the 37 shortlisted companies dated by EPFL's register, 2 differ by one year (Urbio, Neural Concept), and no shortlisted company states a founding year before 2014. No verdict changed.
+- **Still not checked:** no human has labelled any data yet (audit 0/30, golden 0/25), and the 38 university-register companies on the shortlist have not been blind-tested (the round-2 pack is ready).
+- **Cost:** $0.
+
 ### D54. TU Wien Informatics spin-offs; year conflicts; honest "no funding found"
 - **Why:** Jun asked to keep widening coverage while the expiring credits last. EPFL made the list Swiss-heavy, so an Austrian register was the most useful next source.
 - **Sources checked:**
@@ -19,7 +28,7 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
   - emotion3D was already in the EU data; it gained the TU Wien fact and its website.
   - Because the list has no founding year, the age check uses web search with a quote we verify ourselves.
 - **Results:** Prewave (founded 2017, verified) and ImageTwin AI (2021, from its website) are shortlisted. CognitiveXR and emotion3D stay "unclear". The same run also checked EU companies whose websites the EPFL matching had filled in: Neural Concept (Series C, verified) and Gridhound joined the shortlist.
-- **Fix 1, year conflicts:** EPFL's register says Ecorobotix was founded in 2016, while the AI's reasoning said "founded in 2011" without a quotable source. A VC would see the contradiction. **New rule:** a register's year is trusted unless the AI's reading names a different founding year; then a web search with a quote we verify decides. For Ecorobotix the 2011 pages couldn't be re-read by our checker, so it shows as "age not confirmed" instead of being shortlisted on a disputed year.
+- **Fix 1, year conflicts:** EPFL's register says Ecorobotix was founded in 2016, while the AI's reasoning said "founded in 2011" without a quote. A VC would see the contradiction. **New rule:** a register's year is trusted unless the AI's reading names a different founding year; then the company's own website, or else a web search with a quote we verify, decides. (Corrected in D55: the 2011 is on Ecorobotix's own About page, so it is now "not a fit: founded 2011".)
 - **Fix 2, funding wording:** "No public funding round found" read like a fact (and was wrong for Ecorobotix, which has raised large rounds). It now says "None found in our web search (a round may still exist: check before the call)", describing what we did, not what is true.
 - **Small fix:** companies without a known city showed ", Switzerland"; the place line now shows just the country.
 - **Cost:** $2.87 (startup check $0.53, age checks $1.36, identity checks $0.20, sectors and one-liners $0.06, funding $0.73).

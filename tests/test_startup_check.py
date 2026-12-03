@@ -57,3 +57,14 @@ def test_founded_year_needs_a_verbatim_quote_containing_the_year_original_langua
 
 def test_cost():
     assert round(cost_usd("claude-opus-5-5", 1_000_000, 100_000), 2) == 6.00
+
+
+def test_founding_year_must_be_in_a_cited_source():
+    from spinout_scout.check.startup import reason_problems, unsourced_founding_years
+    sources = {"W1": {"text": "We build AI sprayers.", "kind": "web_home", "url": "u"},
+               "W2": {"text": "Together they found Ecorobotix in October 2011", "kind": "web_about", "url": "v"}}
+    bad = {"text": "It was founded in 2011, so it is mature.", "sources": ["W1"], "quote": "", "basis": "inferred"}
+    assert reason_problems(bad, sources) == ["founding year 2011 is in none of the cited sources"]
+    assert reason_problems(dict(bad, sources=["W2"]), sources) == []
+    # our own rule text is not a founding claim
+    assert unsourced_founding_years("Founded in 2007 (our rule: founded 2014 or later).", ["since 2007"]) == []

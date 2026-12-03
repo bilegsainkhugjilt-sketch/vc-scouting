@@ -143,9 +143,22 @@ def quote_found(quote: str, cited: list[str], sources: dict[str, dict]) -> bool:
     return bool(q) and any(q in _norm(sources[s]["text"]) for s in cited if s in sources)
 
 
+# "founded in 2011", "established 2020": a founding year stated inside a reason (D55)
+FOUNDING_CLAIM = re.compile(r"\b(?:founded|established|incorporated|set up)\b[^.]{0,20}?\b((?:19|20)\d\d)\b(?!\s+or later)", re.I)  # not our own rule text
+
+
+def unsourced_founding_years(text: str, source_texts: list[str]) -> list[str]:
+    """Founding years a statement claims that appear in none of the given source texts. Catches the AI
+    slipping a fact from its own background knowledge into a judgement (Ecorobotix: "founded in 2011")."""
+    return [y for y in FOUNDING_CLAIM.findall(text or "") if not any(y in t for t in source_texts)]
+
+
 def reason_problems(reason: dict, sources: dict[str, dict]) -> list[str]:
     """Why a reason fails verification (empty list = verified)."""
     problems = [f"unknown source {s}" for s in reason["sources"] if s not in sources]
+    for y in unsourced_founding_years(reason.get("text", ""), [sources[s]["text"] for s in reason["sources"]
+                                                               if s in sources]):
+        problems.append(f"founding year {y} is in none of the cited sources")
     if not reason["sources"]:
         problems.append("no source cited")
     if _clean_quote(reason.get("quote")) and not quote_found(reason["quote"], reason["sources"], sources):

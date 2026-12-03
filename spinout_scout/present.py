@@ -171,11 +171,18 @@ def _register_uni(fact_value: str) -> str:
     return "TU Wien" if "TU Wien" in fact_value else "EPFL" if "EPFL" in fact_value else "a university"
 
 
+# D55: what the label on an AI conclusion means, said once wherever such a label appears
+AI_READING = "AI's reading"
+AI_READING_NOTE = ("AI's reading = our AI analyst's conclusion from the linked source, not a sentence the source "
+                   "states. Open the source to judge it.")
+
+
 def why_items(res: dict, facts: list[dict], eic: bool) -> tuple[str, list[dict]]:
     """The panel's plain answer: a heading and 1-3 short items, each with a source link.
 
     Built only from parts of the AI answer that passed verification and from EU records,
-    so it adds no new claims. Items: {'mark': '✓' | '✕' | '?', 'text': ..., 'url': ...}."""
+    so it adds no new claims. Items: {'mark': '✓' | '✕' | '?', 'text': ..., 'url': ..., 'basis': ...}; basis is
+    'inferred' when the item is the AI's own conclusion (D55), else 'stated' or 'record'."""
     smap = res.get("source_map", {})
 
     def url(ids):
@@ -183,7 +190,8 @@ def why_items(res: dict, facts: list[dict], eic: bool) -> tuple[str, list[dict]]
 
     def first(reasons, prefix, mark):
         r = (reasons or [None])[0]
-        return [{"mark": mark, "text": f"{prefix}{_lower_first(r['text'])}", "url": url(r["sources"])}] if r else []
+        return [{"mark": mark, "text": f"{prefix}{_lower_first(r['text'])}", "url": url(r["sources"]),
+                 "basis": r.get("basis", "")}] if r else []
 
     s, a = res.get("is_startup"), res.get("ai_core")
     if s == "yes" and a == "yes":
@@ -192,7 +200,7 @@ def why_items(res: dict, facts: list[dict], eic: bool) -> tuple[str, list[dict]]
         parent = res.get("spinout_of") or ""
         if year or parent:
             parts = ([f"founded {year}"] if year else []) + ([f"spun out of {short_org(parent)}"] if parent else [])
-            items.append({"mark": "✓", "text": "A real startup: " + ", ".join(parts),
+            items.append({"mark": "✓", "text": "A real startup: " + ", ".join(parts), "basis": "stated",
                           "url": url(res.get("founded_sources") if year else res.get("spinout_sources"))})
         else:
             items += first(res.get("startup_reasons"), "A real startup: ", "✓")
@@ -202,13 +210,13 @@ def why_items(res: dict, facts: list[dict], eic: bool) -> tuple[str, list[dict]]
         spin_fact = next((f for f in facts if f["claim_type"] == "university_spinoff"), None)
         if eic and eic_fact:
             items.append({"mark": "✓", "text": "Won the EU's top startup programme (EIC Accelerator)",
-                          "url": eic_fact["source_url"]})
+                          "url": eic_fact["source_url"], "basis": "record"})
         elif spin_fact and (uni := _register_uni(spin_fact["value"])) not in (parent or ""):  # D53, D54
             items.append({"mark": "✓", "text": f"Spun out of {uni} (the university's own startup register)",
-                          "url": spin_fact["source_url"]})
+                          "url": spin_fact["source_url"], "basis": "record"})
         elif uni_fact and (m := _UNI_RE.search(uni_fact["value"])):
             items.append({"mark": "✓", "text": f"Does EU research with {short_org(pretty_name(m.group(1)))}",
-                          "url": uni_fact["source_url"]})
+                          "url": uni_fact["source_url"], "basis": "record"})
         return "Why it's on the list", items
     if "no" in (s, a):
         items = (first(res.get("startup_reasons"), "Not a startup: ", "✕") if s == "no" else []) + \
@@ -217,7 +225,7 @@ def why_items(res: dict, facts: list[dict], eic: bool) -> tuple[str, list[dict]]
     age = res.get("age_check") or {}
     if s == "unclear" and age and not age.get("year"):  # D48: shortlisted by the AI, but its age isn't proven
         items = [{"mark": "?", "text": "Its founding year couldn't be verified on a public page, so we can't "
-                                      "confirm it's a young company", "url": ""}]
+                                      "confirm it's a young company", "url": "", "basis": "record"}]
         items += first(res.get("ai_reasons"), "AI is the product: ", "✓")
         return "Not clear yet: age not confirmed", items
     items = (first(res.get("startup_reasons"), "", "?") if s == "unclear" else []) + \
@@ -302,7 +310,10 @@ def memo_markdown(c: dict) -> str:
         lines.append("Sources: " + ", ".join(c["what_sources"]))
     if c.get("why_items"):
         lines += ["", f"## {c['why_heading']}"]
-        lines += [f"- {i['mark']} {i['text']}" + (f" ({i['url']})" if i["url"] else "") for i in c["why_items"]]
+        lines += [f"- {i['mark']} {i['text']}" + (f" *({AI_READING})*" if i.get("basis") == "inferred" else "")
+                  + (f" ({i['url']})" if i["url"] else "") for i in c["why_items"]]
+        if any(i.get("basis") == "inferred" for i in c["why_items"]):
+            lines += ["", f"*{AI_READING_NOTE}*"]
     lines += ["", "## Key facts",
               f"- Founded: {c['founded'] or 'not confirmed'}" + (f" ({c['founded_source']})" if c.get("founded_source") else ""),
               f"- Latest funding round: {c['funding'] or 'not researched'}"

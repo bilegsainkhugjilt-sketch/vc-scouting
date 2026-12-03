@@ -24,7 +24,8 @@ sys.path.insert(0, str(ROOT))  # lets this file import the spinout_scout package
 from spinout_scout.db import DEFAULT_DB  # noqa: E402
 from spinout_scout.check.sectors import SECTORS  # noqa: E402
 from spinout_scout.present import (COUNTRY_NAMES, brand_name, first_sentence, fmt_eur, full_name,  # noqa: E402
-                                   funding_line, memo_markdown, pretty_fact, pretty_name, why_items)
+                                   funding_line, memo_markdown, pretty_fact, pretty_name, why_items,
+                                   AI_READING, AI_READING_NOTE)
 from ui import ICON, apply_theme, esc, topbar  # noqa: E402  (app/ui.py: shared look)
 
 PAGE_SIZE = 20
@@ -116,7 +117,8 @@ def source_chips(ids: list[str], source_map: dict) -> str:
 
 
 BASIS_LABELS = {"stated": ("stated", "basis-stated", "The source says this directly"),
-                "inferred": ("inferred", "basis-inferred", "Claude's judgement from the sources"),
+                "inferred": (AI_READING, "basis-inferred", "The AI's conclusion from the sources, not a sentence "
+                                                           "they state"),
                 "unrated": ("", "", "")}
 
 
@@ -160,7 +162,7 @@ def verdict_pills(res: dict) -> str:
     v_class = {"yes": "v-yes", "no": "v-no", "unclear": "v-unclear"}
     return (f"<span class='verdict {v_class[res['is_startup']]}'>Startup: {VERDICT_WORDS[res['is_startup']]}</span>"
             f"<span class='verdict {v_class[res['ai_core']]}'>AI at the core: {VERDICT_WORDS[res['ai_core']]}</span>"
-            f"<span class='basis basis-inferred' title='The verdicts are judgements, not stated facts'>AI judgement</span>")
+            f"<span class='basis basis-inferred' title='The verdicts are the AI analyst's conclusions, not stated facts'>{AI_READING}</span>")
 
 
 if not DEFAULT_DB.exists():
@@ -198,6 +200,8 @@ st.markdown("""
   .why .m { flex: 0 0 1.2rem; font-weight: 500; }
   .why a { font-size: 0.8rem; color: var(--muted) !important; text-decoration: none; white-space: nowrap; margin-left: 0.3rem; }
   .why a:hover { color: var(--text) !important; text-decoration: underline; }
+  .why .basis { margin-left: 0.35rem; vertical-align: 0.12em; white-space: nowrap; }
+  .why-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.5rem; line-height: 1.5; }
   .keyfacts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; margin: 1.6rem 0 0.4rem 0;
               padding-top: 1.1rem; border-top: 1px solid var(--line); }
   .keyfacts .k { font-size: 0.8rem; color: var(--muted); }
@@ -325,7 +329,7 @@ def shortlist_area() -> None:
                     "Every reason must cite a source; word-for-word quotes are checked by code, and anything that fails "
                     "is withheld. <b>T1</b> = official EU records, <b>T2</b> = the company's website or a university's "
                     "register. "
-                    "<i>Stated</i> = the source says it; <i>inferred</i> = the AI's judgement.</div>")
+                    "<i>Stated</i> = the source says it; <i>AI's reading</i> = the AI's conclusion from the sources.</div>")
             for title, key, verdict in (("Is it a startup?", "startup_reasons", res["is_startup"]),
                                         ("Is AI at the core?", "ai_reasons", res["ai_core"])):
                 reasons = "".join(render_reason(r, smap) for r in res[key]) or "<li>No verified reason.</li>"
@@ -369,10 +373,15 @@ def shortlist_area() -> None:
                     what = res.get("what_they_do")
                     body = f"<div class='p-what'>{esc(what['text'])}</div>" if what else ""
                     heading, items = why_items(res, facts, bool(c["eic_accelerator"]))
+                    # D55: the AI's own conclusions carry a label, so they can't pass for facts the source states
                     lis = "".join(f"<li><span class='m'>{i['mark']}</span><span>{esc(i['text'])}"
+                                  + (f" <span class='basis basis-inferred' title='{esc(AI_READING_NOTE)}'>"
+                                     f"{AI_READING}</span>" if i.get("basis") == "inferred" else "")
                                   + (f"<a href='{esc(i['url'])}' target='_blank'>source ↗</a>" if i["url"] else "")
                                   + "</span></li>" for i in items)
-                    body += f"<div class='why-h'>{heading}</div><ul class='why'>{lis}</ul>"
+                    note = (f"<div class='why-note'>{esc(AI_READING_NOTE)}</div>"
+                            if any(i.get("basis") == "inferred" for i in items) else "")
+                    body += f"<div class='why-h'>{heading}</div><ul class='why'>{lis}</ul>{note}"
                 else:
                     body = ("<div class='plain-note'>The AI analyst hasn't checked this company yet, so there's no verdict. "
                             "What we know so far comes from EU research records, under <i>How we checked this</i>.</div>")
