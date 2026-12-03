@@ -33,7 +33,7 @@ def gather(conn) -> dict:
     """Everything the page shows, read from the database."""
     q = lambda sql: conn.execute(sql).fetchone()[0]  # noqa: E731
     counts = {
-        "dach": q("SELECT COUNT(*) FROM candidates"),
+        "dach": q("SELECT COUNT(*) FROM candidates WHERE org_id NOT LIKE 'epfl:%'"),  # EU-research companies only
         "seed": q(f"SELECT COUNT(*) FROM candidates c WHERE {SEED}"),
         "checked": q(f"SELECT COUNT(*) FROM candidates c JOIN organisations o USING (org_id) {LATEST_CHECK} "
                      f"WHERE {SEED} AND sc.org_id IS NOT NULL"),
@@ -345,6 +345,14 @@ def render(data: dict, tool_url: str) -> str:
       if (e.isIntersecting) {{ e.target.classList.add("in"); io.unobserve(e.target); }}
     }}), {{ rootMargin: "0px 0px -8% 0px" }});
     items.forEach(el => io.observe(el));
+    // fail-safe: anything the visitor has reached or scrolled past is shown, even after a fast jump
+    const catchUp = () => items.forEach(el => {{
+      if (!el.classList.contains("in") && el.getBoundingClientRect().top < innerHeight) el.classList.add("in");
+    }});
+    addEventListener("scroll", catchUp, {{ passive: true }});
+    setInterval(catchUp, 1500);  // also covers jumps the browser doesn't report as scrolls
+    addEventListener("load", catchUp);
+    setTimeout(catchUp, 1200);
   }}
 </script>
 </body>
