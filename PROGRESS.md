@@ -51,9 +51,12 @@
 - [x] **Second source: EPFL spin-off register** (2026-12-03, D53): 440 tracked, 49 shortlisted (36 from EPFL), 15 verified funding rounds; fintech, edtech and cybersecurity AI now covered.
 - [x] **Third source: TU Wien Informatics spin-offs** (2026-12-03 night, D54): 445 tracked, 381 checked, **53 shortlisted**, 60 unclear, 16 verified funding rounds. Prewave and ImageTwin AI added; C2RO excluded (Canada). Year-conflict rule (Ecorobotix) and honest "no funding found" wording. 75 tests passing.
 - [x] **Honesty pass** (2026-12-03 night, D55): the AI's own conclusions carry an "AI's reading" label in the panel and memo; statements may not claim unsourced founding years; Ecorobotix corrected to "founded 2011" from its own site; EPFL years cross-checked against the companies' websites (no verdict changes). 77 tests passing. $0.
+- [x] **Launch prep** (2026-12-04, D56): public demo copy `demo/scoured_demo.db` (3.5 MB, no website text, no person names), public mode without "Label data", hosting guide `docs/deploy.md` (Streamlit Community Cloud + Cloudflare Pages, free, repo stays private). 78 tests passing.
+- [x] **Show-and-tell material** (2026-12-04): README rewritten with screenshots; `docs/pitch.md` with the 2-minute demo script, CV and LinkedIn text, v2 list and short answers to likely questions; blind-test result on the landing page.
+- [ ] **Jun: go live** with `docs/deploy.md` (own Streamlit and Cloudflare accounts, ~20 minutes), then paste the link into the CV text.
+- [ ] **Jun: decide on the backtest** (D57): the free EU outcome is too thin; a credible version needs paid funding-round labels (~$20–45 estimate).
 - [ ] Next sources: ETH Zurich (its data service was down on 3 Dec). TUM's wall is logos only and KIT has no public list, so both are dropped.
-- [ ] Optional: a second blind check covering the EPFL additions (`verify_pack build`).
-- [ ] Launch week: host `site/` for free (GitHub Pages once the repo is public, or Netlify/Cloudflare Pages) and rebuild it with `--tool-url` pointing to the hosted app; set `SCOURED_LANDING_URL` for the app.
+- [ ] **Jun:** give the round-2 blind pack (`reports/verification/2026-12-03-round2/`) to the other AI model; it covers the EPFL additions.
 - [ ] Optional, before going public: rename the GitHub repo `vc-scouting` → `scoured`.
 - [ ] **Jun: hand labels on the "Label data" page** (top bar of the app; D33). Do the **audit first** (at least 20 of 30 statements, ~20–30 min), then the **golden set** (at least 15 of 25 companies, ~45–60 min). Label companies *before* looking at their AI verdicts. Everything saves into `reports/audit_2026-11-17.csv` and `golden/golden_set.csv`.
 - [x] **72-company check done** (2026-11-18, D35): $2.63; **12 shortlisted**, 15 unclear, 45 rejected; quote pass rate 99.8% (470/471). Quality report PASS.

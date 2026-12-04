@@ -6,6 +6,15 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ## 2026-12-04: Getting ready to go public
 
+### D57. Backtest: the free outcome is too thin, so it waits for Jun's call
+- **Question:** can the backtest-lite (plan Part 1) run without paid labels, using an official, dated, free outcome from CORDIS: "won the EIC Accelerator within 18 months after the cutoff"?
+- **Finding (counted on 4 Dec):** no. Most EIC Accelerator winners have no earlier EU project, so they aren't in a point-in-time universe.
+  - AI universe (DACH private SMEs with an AI-tagged EU project before T): 502 / 567 / 639 companies at end-2021 / 2022 / 2023, with only **4 / 4 / 3** later EIC Accelerator winners.
+  - Even all-topic DACH SMEs (2,680–3,369 per cutoff) give only 7–13 winners (base rate 0.2–0.5%).
+  - With so few positives, precision and lift would be noise. Reporting them would look rigorous and mean nothing.
+- **What a credible version needs:** outcome labels "announced a priced pre-seed/seed/Series A round within 18 months", drafted by web search with quotes verified by code, positives hand-checked by Jun (plan 1.5). To keep cost down, label only the companies the metrics need: each method's top 50 per cutoff plus a random sample for the base rate (~250–300 companies; estimate ~$20–45 on Sonnet with two searches each, to be confirmed by a free dry-run).
+- **Status:** not started. The ranking and the backtest are listed in v2 (`docs/pitch.md`); the MVP doesn't depend on them. Jun decides whether to spend on labels.
+
 ### D56. A slim public copy of the data, a public mode, and free hosting
 - **Why:** the brief's definition of done needs a public link. The working database (~40 MB) can't go online as it is: it holds full copies of company web pages, quarantined records and costs.
 - **Public copy (`spinout_scout/demo.py` → `demo/scoured_demo.db`, 3.5 MB):** only the 445 companies the tool lists, their EU records, the latest checked AI answer, one-liners, sectors and funding. No page text: each company's display name is worked out once from its website and stored instead.
