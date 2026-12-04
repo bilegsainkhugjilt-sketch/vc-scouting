@@ -4,11 +4,25 @@ Everything the app knows lives in one file, data/spinout_scout.db. The key idea 
 `evidence` table: every fact we show about a company is a row there, with the URL it
 came from and the date we retrieved it. The AI steps later may only cite these rows.
 """
+import os
 import sqlite3
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DB = ROOT / "data" / "spinout_scout.db"
+DEMO_DB = ROOT / "demo" / "scoured_demo.db"  # slim public copy (spinout_scout/demo.py, D56)
+
+
+def app_db() -> Path:
+    """The database the app shows: $SCOURED_DB if set, else the working database, else the public demo copy."""
+    if os.environ.get("SCOURED_DB"):
+        return Path(os.environ["SCOURED_DB"])
+    return DEFAULT_DB if DEFAULT_DB.exists() else DEMO_DB
+
+
+def is_public() -> bool:
+    """Public mode (D56): the hosted demo. On when running from the demo copy, or with SCOURED_PUBLIC=1."""
+    return os.environ.get("SCOURED_PUBLIC") == "1" or app_db() == DEMO_DB
 
 SCHEMA = """
 -- Companies and other organisations that appear in EU projects

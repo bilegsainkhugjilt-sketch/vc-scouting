@@ -22,6 +22,12 @@ st.set_page_config(page_title="Label data · scoured.", page_icon=str(ICON), lay
 apply_theme()
 topbar("label")
 
+from spinout_scout.db import is_public  # noqa: E402
+if is_public():  # D56: labels are written to files on Jun's machine, so the hosted demo has no labelling page
+    st.markdown("<div class='plain-note'>Labelling is part of the private research setup, not the public demo. "
+                "Go back to the <a href='/' target='_self'>shortlist</a>.</div>", unsafe_allow_html=True)
+    st.stop()
+
 st.markdown("""
 <style>
   .hero.small { font-size: clamp(2rem, 3.6vw, 3rem); max-width: none; }

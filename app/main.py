@@ -21,7 +21,7 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))  # lets this file import the spinout_scout package
 
-from spinout_scout.db import DEFAULT_DB  # noqa: E402
+from spinout_scout.db import app_db  # noqa: E402
 from spinout_scout.check.sectors import SECTORS  # noqa: E402
 from spinout_scout.present import (COUNTRY_NAMES, brand_name, first_sentence, fmt_eur, full_name,  # noqa: E402
                                    funding_line, memo_markdown, pretty_fact, pretty_name, why_items,
@@ -67,6 +67,9 @@ def load_companies(db_path: str) -> pd.DataFrame:
                  (SELECT MAX(checked_at) FROM startup_checks s2 WHERE s2.org_id = o.org_id)
             LEFT JOIN funding f ON f.org_id = o.org_id
         """, conn)
+        # D56: the public demo copy ships display names instead of website text
+        names = pd.read_sql_query("SELECT * FROM names", conn) if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name = 'names'").fetchone() else None
     df["sectors"] = df["sectors"].fillna("")
     df["funding"] = [funding_line(r, a, d, i, v) for r, a, d, i, v in
                      zip(df["f_round"], df["f_amount"], df["f_date"], df["f_investors"], df["f_verified"])]
@@ -75,6 +78,10 @@ def load_companies(db_path: str) -> pd.DataFrame:
     # the company's own spelling ("QuantPi GmbH") where its website shows it, else the tidied CORDIS name
     df["display_name"] = [full_name(n, line, own) for n, line, own in zip(df["name"], df["one_line"], df["own_text"])]
     df["short_name"] = [brand_name(n, line, own) for n, line, own in zip(df["name"], df["one_line"], df["own_text"])]
+    if names is not None:
+        known = names.set_index("org_id")
+        df["display_name"] = [known["display_name"].get(o, d) for o, d in zip(df["org_id"], df["display_name"])]
+        df["short_name"] = [known["short_name"].get(o, s) for o, s in zip(df["org_id"], df["short_name"])]
     df["display_city"] = df["city"].map(pretty_name)
     # "Lausanne, Switzerland", or just "Austria" when the source gives no city
     df["place"] = [", ".join(p for p in (city, COUNTRY_NAMES.get(cc, cc)) if p)
@@ -165,11 +172,12 @@ def verdict_pills(res: dict) -> str:
             f"<span class='basis basis-inferred' title='The verdicts are the AI analyst's conclusions, not stated facts'>{AI_READING}</span>")
 
 
-if not DEFAULT_DB.exists():
+DB = app_db()
+if not DB.exists():
     st.error("No database yet. Build it first:\n\n`.venv\\Scripts\\python.exe -m spinout_scout.ingest.cordis`")
     st.stop()
 
-companies = load_companies(str(DEFAULT_DB))
+companies = load_companies(str(DB))
 companies["verdict"] = companies.apply(verdict_of, axis=1)
 # the 342: worked with a university, active since 2021, AI research topics (the seed list, D16)
 seed = companies[(companies["university_linked"] == 1) & (companies["recent"] == 1) & (companies["ai_tagged"] == 1)]
@@ -357,7 +365,7 @@ def shortlist_area() -> None:
     with col_d:
         if not view.empty:
             c = view[view["org_id"] == st.session_state["selected"]].iloc[0]
-            facts = load_evidence(str(DEFAULT_DB), c["org_id"])
+            facts = load_evidence(str(DB), c["org_id"])
             res = json.loads(c["result_json"]) if c["checked"] else None
             with st.container(key="profile"):
                 site = c["website"] or next((v["url"] for v in (res or {}).get("source_map", {}).values()

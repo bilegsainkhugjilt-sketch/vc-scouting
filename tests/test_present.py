@@ -197,3 +197,17 @@ def test_ai_conclusions_are_labelled_in_panel_and_memo():
                               eu_since="", eic=False, sources=[], checked_on="2026-12-03", today="2026-12-03"))
     assert f"A real startup: young product company *({AI_READING})*" in memo and AI_READING_NOTE in memo
     assert f"AI is the product: sells an AI model *({AI_READING})*" not in memo
+
+
+def test_demo_copy_removes_person_names():
+    from spinout_scout.demo import public_quote, redact, redact_answer
+    assert redact("founded by Jane Roe and John Doe, both engineers") == "founded by [name], both engineers"
+    assert redact("Dr. Jane Roe leads research") == "[name] leads research"
+    assert redact("It sells AI to Siemens Healthineers.") == "It sells AI to Siemens Healthineers."
+    assert public_quote("Prewave was founded in 2017 by Jane Roe, John Doe.") == ""
+    assert public_quote("We build AI sprayers for farms.") == "We build AI sprayers for farms."
+    res = redact_answer({"startup_reasons": [{"text": "CEO Jane Roe runs it.", "quote": "Jane Roe, CEO"}],
+                         "ai_reasons": [], "founded_quote": "Founded 2019 by Jane Roe", "spinout_quote": "",
+                         "spinout_of": "EPFL"})
+    assert res["startup_reasons"][0] == {"text": "CEO [name] runs it.", "quote": ""}
+    assert res["founded_quote"] == "" and res["spinout_of"] == "EPFL"

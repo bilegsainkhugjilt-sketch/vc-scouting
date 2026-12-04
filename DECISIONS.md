@@ -4,6 +4,17 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-12-04: Getting ready to go public
+
+### D56. A slim public copy of the data, a public mode, and free hosting
+- **Why:** the brief's definition of done needs a public link. The working database (~40 MB) can't go online as it is: it holds full copies of company web pages, quarantined records and costs.
+- **Public copy (`spinout_scout/demo.py` → `demo/scoured_demo.db`, 3.5 MB):** only the 445 companies the tool lists, their EU records, the latest checked AI answer, one-liners, sectors and funding. No page text: each company's display name is worked out once from its website and stored instead.
+- **Privacy pass:** web quotes kept as citation proof sometimes named founders or staff (35+ cases). The public copy drops every quote that talks about people (founders, CEO, team, professor…) and keeps its source link as the proof; names in AI-written text become "[name]". A scan for common first names afterwards found only "Max Planck" (the institute). Two names in the round-1 verification files were replaced too. The private tool on Jun's laptop is unchanged.
+- **Public mode:** the app opens the public copy automatically when the working database is missing (as on a hosting server), and then hides the "Label data" page (labels are written to files on Jun's laptop). `SCOURED_DB` / `SCOURED_PUBLIC` override this for testing.
+- **Hosting (free):** Streamlit Community Cloud for the tool, Cloudflare Pages (direct upload) for the landing page. The GitHub repository can stay private, so older files in its history never become public. Steps in `docs/deploy.md`; Jun needs his own accounts.
+- **The hosted tool never calls the Claude API:** it only shows stored results, so no key goes online and visitors can't create costs.
+- **Known limit:** a free Streamlit app sleeps after ~12 hours without visitors; wake it before each demo.
+
 ## 2026-12-03 (night): A third source, and two honesty fixes
 
 ### D55. The AI's own conclusions are labelled, and may not carry unsourced founding years

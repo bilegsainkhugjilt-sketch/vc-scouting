@@ -8,6 +8,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from spinout_scout.db import is_public
 from spinout_scout.present import wave_keyframes
 
 BLUE = "#2E6BFF"  # the brand's one colour: only the full stop in "scoured." (D38)
@@ -345,8 +346,10 @@ def topbar(active: str) -> None:
         b1.markdown(f'<a class="brand" href="{esc(LANDING_URL)}" target="_self" title="About scoured." aria-label="scoured. (about this tool)">'
                     f'<span class="brand-logo">{S_MARK}</span>'  # spans only: a <div> inside a link splits it
                     f'<span class="wordmark-sm" aria-hidden="true">{BRAND_LETTERS}</span></a>', unsafe_allow_html=True)
-        for col, page, name, label, icon in ((b2, "main.py", "explore", "Shortlist", ":material/travel_explore:"),
-                                             (b3, "pages/label.py", "label", "Label data", ":material/fact_check:")):
+        pages = [(b2, "main.py", "explore", "Shortlist", ":material/travel_explore:")]
+        if not is_public():  # D56: the hosted demo has no labelling page (it writes files on this machine)
+            pages.append((b3, "pages/label.py", "label", "Label data", ":material/fact_check:"))
+        for col, page, name, label, icon in pages:
             with col.container(key=f"nav-{'on' if active == name else 'off'}-{name}"):
                 st.page_link(page, label=label, icon=icon)
         b4.segmented_control("Theme", ["Light", "Dark"], key="theme_choice", label_visibility="collapsed",
