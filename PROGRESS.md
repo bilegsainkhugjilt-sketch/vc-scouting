@@ -57,14 +57,15 @@
 - [x] **Backtest set-up** (2026-12-04, D58): point-in-time universe and features from EU records, the ranking and two baselines fixed before any label, 294 companies picked for labelling, label step built with a free cost count. 6 new tests.
 - [x] **Label pilot** (2026-12-04): 10 companies, $1.16 ($0.12 each, as estimated). 1 verified round found (outside both 18-month windows); spot-checks agree, one borderline case (see D58).
 - [x] **Label run** (2026-12-04): 284 companies, $28.76. **Problem found:** in 122 answers the web search failed ("usage limit exceeded") and the AI wrote "none found" without searching. Those, plus the 10 pilot answers that weren't stored, are quarantined (132). Fix: up to 6 searches, failed searches detected and never stored, 2 parallel workers.
-- [ ] **Jun: approve the retry of 132 companies** (D59): Sonnet ~$16–29. Until then there are no backtest results: 162 of 294 labelled is not enough, and the missing ones aren't random. Then Jun hand-checks every positive, and I build `evaluate.py` and `BACKTEST.md`.
+- [x] **Backtest result** (2026-12-04, D60): re-run of the quarantined companies ($12.97) until the API credit ran out; 232 of 294 labelled. **Inconclusive:** only ~1 in 30 companies raised in an 18-month window, so no top 50 beats random by a margin we can measure. Written up honestly in [`BACKTEST.md`](BACKTEST.md). 88 tests passing.
+- [ ] **Jun: backtest hand-check** (optional): `backtest/hand_check.csv`, 73 rows (13 found rounds, 60 "none found"). Fill `ok` with yes/no, then re-run `python -m spinout_scout.backtest.evaluate`. 62 companies stay unlabelled (no API credit).
 - [ ] Next sources: ETH Zurich (its data service was down on 3 Dec). TUM's wall is logos only and KIT has no public list, so both are dropped.
 - [ ] **Jun:** give the round-2 blind pack (`reports/verification/2026-12-03-round2/`) to the other AI model; it covers the EPFL additions.
 - [ ] Optional, before going public: rename the GitHub repo `vc-scouting` → `scoured`.
 - [ ] **Jun: hand labels on the "Label data" page** (top bar of the app; D33). Do the **audit first** (at least 20 of 30 statements, ~20–30 min), then the **golden set** (at least 15 of 25 companies, ~45–60 min). Label companies *before* looking at their AI verdicts. Everything saves into `reports/audit_2026-11-17.csv` and `golden/golden_set.csv`.
 - [x] **72-company check done** (2026-11-18, D35): $2.63; **12 shortlisted**, 15 unclear, 45 rejected; quote pass rate 99.8% (470/471). Quality report PASS.
 - [ ] Later: Claude web search pilot for the 54 companies still without a website (5 companies first, to measure cost).
-- [ ] Week 4 onwards: point-in-time-safe ranking → backtest-lite → simple memo (SPEC §11).
+- [x] Week 4 onwards: point-in-time-safe ranking → backtest-lite (done, inconclusive: D60) → simple memo (done earlier, D49).
 - [ ] Optional: Sonnet 5.5 on the same 20 companies to compare quality and cost (~$0.37–0.77).
 - [ ] Analyst override button for the labels.
 - [x] EPO OPS: account approved 2026-11-16. App `spinout-scout` registered, key and secret in `.env`, and the sign-in is tested OK with `scripts/check_keys.py` (prints no secrets; also checks the Anthropic key for free).
@@ -99,7 +100,8 @@
 | 2026-12-03 | Funding snapshot for the new shortlist | claude-opus-5-5 | 4 | $0.73 |
 | 2026-12-04 | Backtest labels, pilot (D58; approved ~$1.20) | claude-sonnet-5-5 | 10 | $1.16 |
 | 2026-12-04 | Backtest labels, main run + retry of 19 network errors (approved ~$33) | claude-sonnet-5-5 | 284 | $28.76 |
-| | **Total to date** | | | **$84.17** (+ ~$1 unrecorded; $12.62 of the label runs went on answers where the search failed) |
+| 2026-12-04 | Backtest labels, re-run of quarantined companies (D60; approved ~$16–29) | claude-sonnet-5-5 | 84 | $12.97 |
+| | **Total to date** | | | **$97.14** (+ ~$1.40 unrecorded; ~$15 of the label runs went on answers where the search failed). **API credit used up on 4 Dec.** |
 
 ## Upcoming weeks (SPEC §11, revised 2026-11-17)
 | Week | Dates | Goal |

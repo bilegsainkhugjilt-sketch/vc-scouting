@@ -26,3 +26,5 @@ Thumbs.db
 
 # Local Claude Code / preview settings (machine-specific paths)
 .claude/
+backtest/failed_answers.jsonl
+backtest/hand_check.csv

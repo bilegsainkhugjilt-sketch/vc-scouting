@@ -36,6 +36,12 @@ def window_end(cutoff: str) -> str:
     return dt.date(d.year + (m - 1) // 12, (m - 1) % 12 + 1, 28).strftime("%Y-%m")
 
 
+def window_start(cutoff: str) -> str:
+    """First month that counts: the month after the cutoff."""
+    d = dt.date.fromisoformat(cutoff)
+    return f"{d.year + d.month // 12}-{d.month % 12 + 1:02d}"
+
+
 def in_window(date: str, cutoff: str) -> bool | None:
     """True / False, or None when a year-only date straddles the window edge."""
     start, end = cutoff[:7], window_end(cutoff)
@@ -98,7 +104,7 @@ def evaluate(conn) -> tuple[list[dict], dict]:
         base = np.array([o in yes for o in sample if o in searched], dtype=float)
         info[cutoff] = dict(universe=len(f), base_rate=base.mean() if len(base) else np.nan, base_n=len(base),
                             base_pos=int(base.sum()), unclear=len(unclear), missing=len(missing),
-                            window=f"{cutoff[:7]} to {window_end(cutoff)}")
+                            window=f"{window_start(cutoff)} to {window_end(cutoff)}")
         for method, rank in RANKINGS.items():
             order = [o for o in rank(f)[:TOP_K] if o in searched]
             for k in KS:

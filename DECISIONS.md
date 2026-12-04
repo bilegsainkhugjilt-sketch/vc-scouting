@@ -6,13 +6,21 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ## 2026-12-04: Getting ready to go public
 
+### D60. Backtest result: inconclusive, reported as such
+- **Re-run of the 132 quarantined companies (Jun approved, ~$16–29):** cost **$12.97**. 70 newly labelled (232 of 294 in total); 13 searches failed and were correctly not stored (the AI wrote SEARCH_FAILED instead of guessing); the last 49 were refused because **the API credit ran out** (the credits ended on 4 Dec anyway).
+- **A bug of mine cost a crashed first attempt (~$0.40):** two lines of the D59 fix had been lost in an edit, and no test ran the search function. Added an offline test with a fake API client, so this can't happen silently again (88 tests). Failed answers are now saved to `backtest/failed_answers.jsonl` (git-ignored), so a failure is read, not guessed.
+- **Result:** base rate 4% (end-2022) and 2% (end-2023). The tool's top 50 had 3 of 44 and 0 of 45; "newest first" had 1 of 42 and 3 of 49. Every 95% interval includes "no better than random". With ~1 fundraiser per 30 companies, no top 50 can separate the methods.
+- **Decision:** publish it as inconclusive in `BACKTEST.md`, with the limitations first, rather than pick the flattering cutoff or retune the score. Retuning after seeing labels would invalidate the test (D58).
+- **Learned:** "young" in the score means "new to EU projects", not a young company. Meteomatics (founded 2012, $22M Series C in Jan 2025) scored as a newcomer. v2 needs a dated company register for real age and a pool with more startups in it (accelerator cohorts, spin-off registers).
+- **Open:** the 62 unlabelled companies and Jun's hand-check (`backtest/hand_check.csv`, 73 rows).
+
 ### D59. Backtest labels: 122 answers said "none found" without having searched
 - **What happened:** the main label run (284 companies, $28.76 incl. a retry of 19 network errors) looked fine at first: almost no company raised a round in either window. A spot-check of Meteomatics, which raised a $22M Series C in January 2025, showed why: the web search had failed ("usage limit exceeded"), and the AI answered "ROUND: NONE" as it was told to do when it finds nothing. 122 of 283 stored answers were like that. Most likely cause: the search tool filters results with its own code, a failed code attempt also counts as a search, and our cap was 3 searches per company.
 - **Why it matters:** a "none found" from a failed search would have made every method's hit rate look like ~0% and the whole backtest meaningless. The early numbers (base rate 0–2%) are discarded and no report was kept.
 - **Fix:** up to 6 searches per company; the code checks that at least one search actually returned results and that the answer doesn't report a failure, and otherwise does not store the company (it is retried on the next run); the prompt asks for "ROUND: SEARCH_FAILED" instead of NONE; 2 parallel workers instead of 4. A test covers the failure wording.
 - **Quarantine, not deletion:** the 122 failed answers and the 10 pilot answers (stored before answers were kept, so they can't be checked) moved to `searched_failed` / `rounds_failed` in `backtest/outcomes.db`. 162 good answers remain.
 - **Lesson for interviews:** an AI pipeline that is told "say NONE if you find nothing" will also say NONE when its tool breaks. Absence of evidence has to be checked separately from evidence.
-- **Status:** retry of the 132 needs Jun's OK (~$16–29 on Sonnet, counted for free).
+- **Status:** retried with Jun's OK; see D60.
 
 ### D58. Backtest set-up: the ranking and the label rule are fixed before any label exists
 - **Why fix them first:** if the rule were tuned after seeing who raised money, the backtest would measure our hindsight, not the rule. So the score (`spinout_scout/backtest/score.py`, version 1) and the outcome definition were written and committed on 4 Dec, before a single label. Any later change bumps the version and gets reported.

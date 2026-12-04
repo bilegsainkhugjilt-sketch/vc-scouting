@@ -15,6 +15,7 @@ Labels go to backtest/outcomes.db, a separate file the scoring code never opens.
 """
 import argparse
 import datetime as dt
+import json
 import re
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
@@ -35,6 +36,7 @@ TOP_K, RANDOM_N = 50, 60
 MODEL = "claude-sonnet-5-5"  # extraction from search results; Opus costs about twice as much
 OUT_DIR = ROOT / "backtest"
 OUTCOMES_DB = OUT_DIR / "outcomes.db"
+FAILED_LOG = OUT_DIR / "failed_answers.jsonl"  # git-ignored
 SELECTION = OUT_DIR / "to_label.csv"
 # measured on the 59 funding searches of D50 (Opus 5.5, up to 3 searches): $0.21 per company on average,
 # of which ~$0.03 is search fees; Sonnet costs half per token
@@ -130,11 +132,15 @@ def research(client, conn, org_id: str, model: str) -> dict:
             break
         messages = [messages[0], {"role": "assistant", "content": r.content}]
     p_in, p_out = PRICES[model]
-    answer = "\n".join(b.text for b in content if b.type == "text")
+    results = [b for b in content if b.type == "web_search_tool_result"]
+    worked = any(isinstance(b.content, list) and b.content for b in results)  # an error comes back as an object
+    errors = sorted({str(getattr(b.content, "error_code", "?")) for b in results if not isinstance(b.content, list)})
+    answer ="\n".join(b.text for b in content if b.type == "text")
     rounds = parse(answer)
     for x in rounds:
         x["verified"] = int(verify(x["url"], x["quote"]))
-    return dict(org_id=org_id, rounds=rounds, model=model, answer=answer, errors=errors,
+    return dict(org_id=org_id, rounds=rounds, model=model, answer=answer, errors=errors, worked=worked,
+                blocks=[b.type for b in content],
                 failed=not worked or bool(FAILED_TEXT.search(answer)),
                 cost=n_in / 1e6 * p_in + n_out / 1e6 * p_out + searches * SEARCH_PRICE)
 
@@ -151,7 +157,8 @@ def safe_research(r: dict, model: str) -> dict | None:
     try:
         return research(anthropic.Anthropic(), connect(DEFAULT_DB), r["org_id"], model)
     except anthropic.APIError as e:  # one failed company must not lose the others; re-running retries it
-        print(f"  {r['name'][:34]:34} API error, will retry on the next run: {type(e).__name__}", flush=True)
+        print(f"  {r['name'][:34]:34} API error, will retry on the next run: {type(e).__name__} "
+              f"{getattr(e, 'message', '')[:160]}", flush=True)
         return None
 
 
@@ -200,6 +207,8 @@ def main() -> None:
                 spent += res["cost"]
                 print(f"  {pretty_name(r['name'])[:34]:34} SEARCH FAILED {res['errors']}, not stored, will retry"
                       f"  ${res['cost']:.3f}", flush=True)
+                with FAILED_LOG.open("a", encoding="utf-8") as fh:  # kept so a failure can be read, not guessed
+                    fh.write(json.dumps({k: res[k] for k in ("org_id", "worked", "errors", "blocks", "answer")}) + "\n")
                 continue
             now = dt.datetime.now().isoformat(timespec="seconds")
             for x in res["rounds"]:

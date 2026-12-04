@@ -85,8 +85,9 @@ def test_estimate_scales_with_model():
 
 
 def test_window_edges():
-    from spinout_scout.backtest.evaluate import in_window, window_end
+    from spinout_scout.backtest.evaluate import in_window, window_end, window_start
     assert window_end("2022-12-31") == "2024-06" and window_end("2023-12-31") == "2025-06"
+    assert window_start("2022-12-31") == "2023-01" and window_start("2023-06-30") == "2023-07"
     assert in_window("2023-01", "2022-12-31") and in_window("2024-06", "2022-12-31")
     assert not in_window("2022-12", "2022-12-31") and not in_window("2024-07", "2022-12-31")
     assert in_window("2023", "2022-12-31") is True        # whole year inside the window
@@ -105,3 +106,28 @@ def test_failed_searches_are_recognised():
     assert FAILED_TEXT.search("I couldn't complete this search, so I can't confirm any round.")
     assert FAILED_TEXT.search("ROUND: SEARCH_FAILED")
     assert not FAILED_TEXT.search("I searched news and the company site and found no equity round.\nROUND: NONE")
+
+
+def test_research_runs_end_to_end_with_a_fake_client(monkeypatch):
+    """Runs research() offline: a working search is kept, a search that only returned an error is flagged."""
+    from types import SimpleNamespace as NS
+
+    from spinout_scout.backtest import labels
+    from spinout_scout.check import funding
+    monkeypatch.setattr(funding, "verify", lambda url, quote: True)
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.execute("CREATE TABLE organisations (org_id TEXT, name TEXT, city TEXT, country TEXT, website TEXT)")
+    conn.execute("INSERT INTO organisations VALUES ('a', 'A GMBH', 'BERLIN', 'DE', '')")
+
+    def fake(search_content, text):
+        reply = NS(content=[NS(type="web_search_tool_result", content=search_content), NS(type="text", text=text)],
+                   usage=NS(input_tokens=1000, output_tokens=100, server_tool_use=NS(web_search_requests=1)),
+                   stop_reason="end_turn")
+        return NS(beta=NS(messages=NS(create=lambda **kw: reply)))
+
+    ok = labels.research(fake([NS(url="https://x")], 'ROUND: Seed | 2023-05 | EUR 1m | https://x | "raised"'),
+                         conn, "a", labels.MODEL)
+    assert not ok["failed"] and ok["rounds"][0]["verified"] == 1 and ok["errors"] == [] and ok["cost"] > 0
+    bad = labels.research(fake(NS(error_code="max_uses_exceeded"), "ROUND: NONE"), conn, "a", labels.MODEL)
+    assert bad["failed"] and bad["errors"] == ["max_uses_exceeded"]

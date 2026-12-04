@@ -54,8 +54,10 @@ Ordered by what investors are most likely to ask for:
    cohorts (e.g. UnternehmerTUM, Venture Kick). More sources, same verification.
 3. **Weekly signal monitor:** re-check sources every week and send a digest of new spin-offs and changes
    (a new EU grant, a new website, a funding round). This is where "before they raise" really pays off.
-4. **Ranking and a backtest:** score companies on signals available at a past date and test whether the
-   tool would have found the ones that later raised ("lift" over random picks). Planned as backtest-lite.
+4. **A conclusive backtest:** a first version is done ([`BACKTEST.md`](../BACKTEST.md)). It scored companies on
+   EU records available at a past date and checked who raised in the next 18 months. Result: inconclusive. Only
+   ~1 in 30 EU-project SMEs raised, too few to tell any ranking from luck. v2 needs a pool with more startups in
+   it (accelerator cohorts, spin-off registers) and real founding dates.
 5. **CRM export:** push shortlisted companies into Affinity, HubSpot or Attio instead of a CSV.
 6. **Team review:** an analyst can confirm or overrule the AI's verdict, and those labels keep measuring accuracy.
 7. **More of Europe:** the Nordics or France use the same EU grant data, so they are mostly a configuration change.
@@ -69,6 +71,7 @@ Ordered by what investors are most likely to ask for:
   Be honest about what's still open (see PROGRESS.md).
 - **"Why not Harmonic or Dealroom?"** Not competing on breadth. This is narrower (research-backed AI in DACH),
   free, and transparent about why each company is there.
-- **"What did it cost?"** About $55 in API credits for all checks so far; hosting €0.
+- **"What did it cost?"** About $97 in API credits in total: ~$54 for the tool's checks, ~$43 for the backtest labels; hosting €0.
+- **"Does the ranking actually work?"** I don't know yet, and I can show why. I fixed the rule before looking at outcomes, labelled 232 companies, and found only ~1 in 30 raised within 18 months. That is too few to beat luck by a measurable margin. I reported it as inconclusive instead of picking the flattering year ([`BACKTEST.md`](../BACKTEST.md)).
 - **"What would you do differently?"** Start from the verification rules earlier: the blind test found two
   real problems (same-name websites, an old company marked as a startup), and both became permanent checks.
