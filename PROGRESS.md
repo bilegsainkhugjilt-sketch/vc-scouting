@@ -54,7 +54,8 @@
 - [x] **Launch prep** (2026-12-04, D56): public demo copy `demo/scoured_demo.db` (3.5 MB, no website text, no person names), public mode without "Label data", hosting guide `docs/deploy.md` (Streamlit Community Cloud + Cloudflare Pages, free, repo stays private). 78 tests passing.
 - [x] **Show-and-tell material** (2026-12-04): README rewritten with screenshots; `docs/pitch.md` with the 2-minute demo script, CV and LinkedIn text, v2 list and short answers to likely questions; blind-test result on the landing page.
 - [ ] **Jun: go live** with `docs/deploy.md` (own Streamlit and Cloudflare accounts, ~20 minutes), then paste the link into the CV text.
-- [ ] **Jun: decide on the backtest** (D57): the free EU outcome is too thin; a credible version needs paid funding-round labels (~$20–45 estimate).
+- [x] **Backtest set-up** (2026-12-04, D58): point-in-time universe and features from EU records, the ranking and two baselines fixed before any label, 294 companies picked for labelling, label step built with a free cost count. 6 new tests.
+- [ ] **Jun: approve the paid labels** (D58): Sonnet ~$35 (range $26–56) for 294 companies, after a 10-company pilot (~$1.20). Then Jun hand-checks every positive, and I build `evaluate.py` and `BACKTEST.md`.
 - [ ] Next sources: ETH Zurich (its data service was down on 3 Dec). TUM's wall is logos only and KIT has no public list, so both are dropped.
 - [ ] **Jun:** give the round-2 blind pack (`reports/verification/2026-12-03-round2/`) to the other AI model; it covers the EPFL additions.
 - [ ] Optional, before going public: rename the GitHub repo `vc-scouting` → `scoured`.

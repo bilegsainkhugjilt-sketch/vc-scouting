@@ -6,6 +6,16 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ## 2026-12-04: Getting ready to go public
 
+### D58. Backtest set-up: the ranking and the label rule are fixed before any label exists
+- **Why fix them first:** if the rule were tuned after seeing who raised money, the backtest would measure our hindsight, not the rule. So the score (`spinout_scout/backtest/score.py`, version 1) and the outcome definition were written and committed on 4 Dec, before a single label. Any later change bumps the version and gets reported.
+- **What is tested:** a transparent rule over dated EU records only, never today's websites (they leak the future): +3 young (first EU project ≤3 years before the cutoff, +1.5 if ≤5), +2 innovation grant for its own product (SME Instrument / EIC), +1 project with a university, +1 coordinates an AI project, +0–1 for the number of AI projects, −2 for more than 10 EU projects (looks like an R&D service firm). The AI shortlist itself can't be backtested point-in-time; `BACKTEST.md` will say so.
+- **Baselines:** the plan's "EIC Accelerator winner or university-linked" rule, "newest first", and a random sample of 60 for the base rate.
+- **Universe:** DACH private SMEs with an AI-tagged EU project signed by the cutoff (567 at end-2022, 639 at end-2023), including those that later closed. University-register companies are left out (no dated record). Code asserts no record after the cutoff reaches the features; tests check it.
+- **Outcome:** an equity round (pre-seed to Series C, or undisclosed venture round) announced in the 18 months after the cutoff, with a public source whose quote our code finds on the page. Grants, loans, prizes, acquisitions don't count. "Not found" is not "didn't happen". Labels go to a separate file (`backtest/outcomes.db`) the scoring code never opens; Jun hand-checks every positive.
+- **Who gets labelled:** each method's top 50 per cutoff plus the random 60: **294 companies** (`backtest/to_label.csv`). One search per company lists all rounds since 2021, so it serves both cutoffs.
+- **Cost, counted for free on 4 Dec:** the prompts are 1.89 million tokens in total (counted exactly; mostly the web-search tool's own instructions). With search results and fees, based on the 59 funding searches of D50 ($0.21 each on Opus): **Sonnet ~$35 (range $26–56)**, Opus ~$62 ($46–99), Haiku ~$10 ($8–16). Recommended: Sonnet, after a 10-company pilot (~$1.20) to check the real cost and the quality.
+- **Status:** built and tested; nothing paid has run. Waiting for Jun's OK.
+
 ### D57. Backtest: the free outcome is too thin, so it waits for Jun's call
 - **Question:** can the backtest-lite (plan Part 1) run without paid labels, using an official, dated, free outcome from CORDIS: "won the EIC Accelerator within 18 months after the cutoff"?
 - **Finding (counted on 4 Dec):** no. Most EIC Accelerator winners have no earlier EU project, so they aren't in a point-in-time universe.

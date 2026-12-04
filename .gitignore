@@ -11,6 +11,8 @@ data/raw/*
 !data/raw/.gitkeep
 data/*.db
 data/*.sqlite
+# Backtest outcome labels: rebuilt by spinout_scout.backtest.labels (exported as CSV when final)
+backtest/*.db
 
 # Personal project brief (contains CV details). Kept out of the public repo
 # until Jun decides whether to publish it.
