@@ -58,7 +58,7 @@ ROUND: <stage> | <announcement date YYYY-MM> | <amount or unknown> | <source URL
 
 CREATE = """
 CREATE TABLE IF NOT EXISTS searched (org_id TEXT PRIMARY KEY, name TEXT, n_rounds INTEGER, model TEXT,
-    cost_usd REAL, searched_at TEXT NOT NULL);
+    cost_usd REAL, searched_at TEXT NOT NULL, answer TEXT);
 CREATE TABLE IF NOT EXISTS rounds (org_id TEXT NOT NULL, stage TEXT, date TEXT, amount TEXT, url TEXT, quote TEXT,
     verified INTEGER NOT NULL, found_at TEXT NOT NULL);
 """
@@ -122,10 +122,11 @@ def research(client, conn, org_id: str, model: str) -> dict:
             break
         messages = [messages[0], {"role": "assistant", "content": r.content}]
     p_in, p_out = PRICES[model]
-    rounds = parse("\n".join(b.text for b in content if b.type == "text"))
+    answer = "\n".join(b.text for b in content if b.type == "text")
+    rounds = parse(answer)
     for x in rounds:
         x["verified"] = int(verify(x["url"], x["quote"]))
-    return dict(org_id=org_id, rounds=rounds, model=model,
+    return dict(org_id=org_id, rounds=rounds, model=model, answer=answer,
                 cost=n_in / 1e6 * p_in + n_out / 1e6 * p_out + searches * SEARCH_PRICE)
 
 
@@ -163,6 +164,8 @@ def main() -> None:
     OUT_DIR.mkdir(exist_ok=True)
     out = sqlite3.connect(OUTCOMES_DB)
     out.executescript(CREATE)
+    if "answer" not in {c[1] for c in out.execute("PRAGMA table_info(searched)")}:
+        out.execute("ALTER TABLE searched ADD COLUMN answer TEXT")  # pilot rows of 4 Dec have none
     done = {r[0] for r in out.execute("SELECT org_id FROM searched")}
     todo = [r for r in rows if r["org_id"] not in done][:args.limit]
     load_dotenv(ROOT / ".env")
@@ -188,8 +191,8 @@ def main() -> None:
             for x in res["rounds"]:
                 out.execute("INSERT INTO rounds VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                             (r["org_id"], x["stage"], x["date"], x["amount"], x["url"], x["quote"], x["verified"], now))
-            out.execute("INSERT OR REPLACE INTO searched VALUES (?, ?, ?, ?, ?, ?)",
-                        (r["org_id"], r["name"], len(res["rounds"]), res["model"], res["cost"], now))
+            out.execute("INSERT OR REPLACE INTO searched VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (r["org_id"], r["name"], len(res["rounds"]), res["model"], res["cost"], now, res["answer"]))
             out.commit()
             spent += res["cost"]
             rounds = "; ".join(f"{x['stage']} {x['date']}{'' if x['verified'] else ' (unverified)'}"
