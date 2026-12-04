@@ -56,7 +56,8 @@
 - [ ] **Jun: go live** with `docs/deploy.md` (own Streamlit and Cloudflare accounts, ~20 minutes), then paste the link into the CV text.
 - [x] **Backtest set-up** (2026-12-04, D58): point-in-time universe and features from EU records, the ranking and two baselines fixed before any label, 294 companies picked for labelling, label step built with a free cost count. 6 new tests.
 - [x] **Label pilot** (2026-12-04): 10 companies, $1.16 ($0.12 each, as estimated). 1 verified round found (outside both 18-month windows); spot-checks agree, one borderline case (see D58).
-- [ ] **Jun: approve the other 284 labels** (D58): Sonnet ~$33 (range $25–53). Then Jun hand-checks every positive, and I build `evaluate.py` and `BACKTEST.md`.
+- [x] **Label run** (2026-12-04): 284 companies, $28.76. **Problem found:** in 122 answers the web search failed ("usage limit exceeded") and the AI wrote "none found" without searching. Those, plus the 10 pilot answers that weren't stored, are quarantined (132). Fix: up to 6 searches, failed searches detected and never stored, 2 parallel workers.
+- [ ] **Jun: approve the retry of 132 companies** (D59): Sonnet ~$16–29. Until then there are no backtest results: 162 of 294 labelled is not enough, and the missing ones aren't random. Then Jun hand-checks every positive, and I build `evaluate.py` and `BACKTEST.md`.
 - [ ] Next sources: ETH Zurich (its data service was down on 3 Dec). TUM's wall is logos only and KIT has no public list, so both are dropped.
 - [ ] **Jun:** give the round-2 blind pack (`reports/verification/2026-12-03-round2/`) to the other AI model; it covers the EPFL additions.
 - [ ] Optional, before going public: rename the GitHub repo `vc-scouting` → `scoured`.
@@ -97,7 +98,8 @@
 | 2026-12-03 | Identity checks, sectors, one-liners | claude-opus-5-5 / sonnet-5-5 | 13 | $0.16 |
 | 2026-12-03 | Funding snapshot for the new shortlist | claude-opus-5-5 | 4 | $0.73 |
 | 2026-12-04 | Backtest labels, pilot (D58; approved ~$1.20) | claude-sonnet-5-5 | 10 | $1.16 |
-| | **Total to date** | | | **$55.41** (+ ~$1 unrecorded) |
+| 2026-12-04 | Backtest labels, main run + retry of 19 network errors (approved ~$33) | claude-sonnet-5-5 | 284 | $28.76 |
+| | **Total to date** | | | **$84.17** (+ ~$1 unrecorded; $12.62 of the label runs went on answers where the search failed) |
 
 ## Upcoming weeks (SPEC §11, revised 2026-11-17)
 | Week | Dates | Goal |

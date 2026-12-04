@@ -6,6 +6,14 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ## 2026-12-04: Getting ready to go public
 
+### D59. Backtest labels: 122 answers said "none found" without having searched
+- **What happened:** the main label run (284 companies, $28.76 incl. a retry of 19 network errors) looked fine at first: almost no company raised a round in either window. A spot-check of Meteomatics, which raised a $22M Series C in January 2025, showed why: the web search had failed ("usage limit exceeded"), and the AI answered "ROUND: NONE" as it was told to do when it finds nothing. 122 of 283 stored answers were like that. Most likely cause: the search tool filters results with its own code, a failed code attempt also counts as a search, and our cap was 3 searches per company.
+- **Why it matters:** a "none found" from a failed search would have made every method's hit rate look like ~0% and the whole backtest meaningless. The early numbers (base rate 0–2%) are discarded and no report was kept.
+- **Fix:** up to 6 searches per company; the code checks that at least one search actually returned results and that the answer doesn't report a failure, and otherwise does not store the company (it is retried on the next run); the prompt asks for "ROUND: SEARCH_FAILED" instead of NONE; 2 parallel workers instead of 4. A test covers the failure wording.
+- **Quarantine, not deletion:** the 122 failed answers and the 10 pilot answers (stored before answers were kept, so they can't be checked) moved to `searched_failed` / `rounds_failed` in `backtest/outcomes.db`. 162 good answers remain.
+- **Lesson for interviews:** an AI pipeline that is told "say NONE if you find nothing" will also say NONE when its tool breaks. Absence of evidence has to be checked separately from evidence.
+- **Status:** retry of the 132 needs Jun's OK (~$16–29 on Sonnet, counted for free).
+
 ### D58. Backtest set-up: the ranking and the label rule are fixed before any label exists
 - **Why fix them first:** if the rule were tuned after seeing who raised money, the backtest would measure our hindsight, not the rule. So the score (`spinout_scout/backtest/score.py`, version 1) and the outcome definition were written and committed on 4 Dec, before a single label. Any later change bumps the version and gets reported.
 - **What is tested:** a transparent rule over dated EU records only, never today's websites (they leak the future): +3 young (first EU project ≤3 years before the cutoff, +1.5 if ≤5), +2 innovation grant for its own product (SME Instrument / EIC), +1 project with a university, +1 coordinates an AI project, +0–1 for the number of AI projects, −2 for more than 10 EU projects (looks like an R&D service firm). The AI shortlist itself can't be backtested point-in-time; `BACKTEST.md` will say so.

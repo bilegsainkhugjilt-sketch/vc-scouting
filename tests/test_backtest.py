@@ -82,3 +82,26 @@ def test_estimate_scales_with_model():
     lo, mid, hi = estimate(100, "claude-opus-5-5")
     assert round(mid, 2) == 21.0 and lo < mid < hi
     assert estimate(100, "claude-sonnet-5-5")[1] < mid
+
+
+def test_window_edges():
+    from spinout_scout.backtest.evaluate import in_window, window_end
+    assert window_end("2022-12-31") == "2024-06" and window_end("2023-12-31") == "2025-06"
+    assert in_window("2023-01", "2022-12-31") and in_window("2024-06", "2022-12-31")
+    assert not in_window("2022-12", "2022-12-31") and not in_window("2024-07", "2022-12-31")
+    assert in_window("2023", "2022-12-31") is True        # whole year inside the window
+    assert in_window("2024", "2022-12-31") is None        # straddles the edge: not counted
+    assert in_window("2022", "2022-12-31") is False
+
+
+def test_evaluate_only_joins_in_evaluate():
+    for name in ("universe.py", "score.py", "labels.py"):
+        assert "evaluate" not in (PKG / name).read_text(encoding="utf-8").split('"""', 2)[-1], name
+
+
+def test_failed_searches_are_recognised():
+    from spinout_scout.backtest.labels import FAILED_TEXT
+    assert FAILED_TEXT.search('The search tool returned a "usage limit exceeded" error.\nROUND: NONE')
+    assert FAILED_TEXT.search("I couldn't complete this search, so I can't confirm any round.")
+    assert FAILED_TEXT.search("ROUND: SEARCH_FAILED")
+    assert not FAILED_TEXT.search("I searched news and the company site and found no equity round.\nROUND: NONE")

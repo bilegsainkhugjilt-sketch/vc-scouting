@@ -39,6 +39,13 @@ SELECTION = OUT_DIR / "to_label.csv"
 # measured on the 59 funding searches of D50 (Opus 5.5, up to 3 searches): $0.21 per company on average,
 # of which ~$0.03 is search fees; Sonnet costs half per token
 OPUS_TOKEN_COST, SEARCH_COST = 0.18, 0.03
+# Run of 4 Dec: with 3 searches, 113 of 283 answers came back after "usage limit exceeded" errors (the search
+# tool's own filtering code also uses up searches), so they said NONE without having searched. Allow 6, and
+# treat any answer without a working search as FAILED: not stored, retried on the next run.
+LABEL_TOOLS = [{**TOOLS[0], "max_uses": 6}]
+FAILED_TEXT = re.compile(r"limit exceeded|search tool (stopped|failed|was unavailable|is unavailable|returned an "
+                         r"error)|never got to search|could(?: not|n.t) (?:complete (?:this|the) )?search|unable to "
+                         r"search|search (?:was|is) unavailable|SEARCH_FAILED", re.I)
 
 SYSTEM_PROMPT = """You research the venture funding history of a small company in Germany, Austria or Switzerland.
 Use web search. List EVERY equity funding round the company announced from 2021 to today: pre-seed, seed,
@@ -52,6 +59,7 @@ Rules:
 - Sources must be public pages anyone can open without logging in (not LinkedIn, Crunchbase, PitchBook,
   Tracxn, Dealroom), because we re-read them to check your quote.
 - If you find no equity round, say so. Do not guess.
+- If web search does not work, end with the single line ROUND: SEARCH_FAILED instead (never ROUND: NONE).
 
 End your answer with one line per round, exactly in this form (or the single line ROUND: NONE):
 ROUND: <stage> | <announcement date YYYY-MM> | <amount or unknown> | <source URL> | <exact quote, max 30 words>"""
@@ -111,7 +119,7 @@ def research(client, conn, org_id: str, model: str) -> dict:
     messages = [{"role": "user", "content": message(conn, org_id)}]
     content, n_in, n_out, searches = [], 0, 0, 0
     for _ in range(3):
-        r = client.beta.messages.create(model=model, max_tokens=16000, system=SYSTEM_PROMPT, tools=TOOLS,
+        r = client.beta.messages.create(model=model, max_tokens=16000, system=SYSTEM_PROMPT, tools=LABEL_TOOLS,
                                         messages=messages, betas=["server-side-fallback-2026-07-01"],
                                         fallbacks="default", output_config={"effort": "medium"})
         content += list(r.content)
@@ -126,7 +134,8 @@ def research(client, conn, org_id: str, model: str) -> dict:
     rounds = parse(answer)
     for x in rounds:
         x["verified"] = int(verify(x["url"], x["quote"]))
-    return dict(org_id=org_id, rounds=rounds, model=model, answer=answer,
+    return dict(org_id=org_id, rounds=rounds, model=model, answer=answer, errors=errors,
+                failed=not worked or bool(FAILED_TEXT.search(answer)),
                 cost=n_in / 1e6 * p_in + n_out / 1e6 * p_out + searches * SEARCH_PRICE)
 
 
@@ -171,7 +180,7 @@ def main() -> None:
     load_dotenv(ROOT / ".env")
     if args.dry_run:
         client = anthropic.Anthropic()
-        prompt = sum(client.messages.count_tokens(model=args.model, system=SYSTEM_PROMPT, tools=TOOLS,
+        prompt = sum(client.messages.count_tokens(model=args.model, system=SYSTEM_PROMPT, tools=LABEL_TOOLS,
                                                   messages=[{"role": "user", "content": message(conn, r["org_id"])}]
                                                   ).input_tokens for r in todo)
         print(f"{len(todo)} companies to label ({len(done)} already done)")
@@ -183,9 +192,14 @@ def main() -> None:
             print(f"  {m:18} ~${mid:.0f}  (range ${lo:.0f}-${hi:.0f})")
         return
     spent = 0.0
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:  # 4 may trip search rate limits
         for r, res in zip(todo, pool.map(lambda r: safe_research(r, args.model), todo)):
             if res is None:
+                continue
+            if res["failed"]:
+                spent += res["cost"]
+                print(f"  {pretty_name(r['name'])[:34]:34} SEARCH FAILED {res['errors']}, not stored, will retry"
+                      f"  ${res['cost']:.3f}", flush=True)
                 continue
             now = dt.datetime.now().isoformat(timespec="seconds")
             for x in res["rounds"]:
