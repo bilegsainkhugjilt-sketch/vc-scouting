@@ -2,24 +2,43 @@
 
 *Every startup scoured. Every claim sourced.*
 
-**Thesis in, explained shortlist out.** An AI tool that helps VC analysts find research-backed AI startups and university spin-outs in Europe (DACH first) that fit an investment thesis. It shows *why* each company matched and links every fact to an official source.
+**A first screen of research-backed AI startups in Germany, Austria and Switzerland, for VC analysts.**
+scoured. finds young AI companies in EU research grants and university spin-off registers, has an AI analyst
+check each one ("is it a real startup? is AI the product?"), and shows the answer in one plain sentence per
+reason, each linked to its source. Code re-reads every source the AI quotes; anything that fails is withheld.
 
-> 🚧 **Status:** in development (MVP target: early January 2027). See [PROGRESS.md](PROGRESS.md).
+![The landing page](docs/screenshots/landing.png)
+
+![The tool: shortlist on the left, the company panel with cited reasons on the right](docs/screenshots/tool.png)
+
+> **Status (Dec 2026):** working on real data. 445 companies tracked, 381 checked, **53 shortlisted**, every
+> founding year verified, 99.4% of AI statements matched to their source. Public demo: see
+> [docs/deploy.md](docs/deploy.md). Progress: [PROGRESS.md](PROGRESS.md).
 
 ## Why this exists
 
 - Deep-tech seed investors want to meet research spin-outs before they announce a funding round.
-- The earliest public traces of a spin-out are usually EU research grants and patent filings. Those sit in official databases (CORDIS, the European Patent Office) that are hard to search and never tied to a fund's thesis.
-- Commercial platforms cover this partly, cost thousands per seat, and score companies as a black box.
+- The earliest public traces of these companies are EU research grants and university spin-off lists. They are
+  official and free, but scattered, hard to search and never tied to an investor's questions.
+- Commercial platforms (PitchBook, Dealroom, Harmonic…) cover this partly, cost thousands per seat, and score
+  companies as a black box. scoured. is narrower, and it shows its working.
 
-scoured. does one analyst job end to end: **thesis → shortlist → first-screen memo**. It is transparent at every step: each score is broken down by criterion, and each claim cites its source.
+## How it works
 
-## How it works (planned)
+1. **Find:** 3,828 startup-like companies in DACH from CORDIS (EU research grants, incl. EIC Accelerator), narrowed
+   to 445 that work on AI with a university link, plus AI spin-offs from EPFL's and TU Wien's own registers.
+2. **Read:** each company's own website (robots.txt respected), checked to really belong to that company
+   (city check plus an identity check).
+3. **Check:** Claude answers two questions per company, citing numbered sources. Code verifies every quote
+   word for word; a founding year of 2014 or later must be proven on a public page or a university register.
+4. **Show:** a shortlist with one-liners, sector and country filters, a company panel ("what it does", "why it's
+   on the list", latest verified funding round), a CSV export and a one-page memo download. The AI's own
+   conclusions are labelled "AI's reading", so they can't pass for facts the source states.
+5. **Prove:** automated data-quality checks with stop thresholds after every step, a quarantine for failed
+   records, hand-label sheets, and blind tests by a second AI model
+   ([round 1 results](reports/verification/2026-12-03/RESULTS.md)).
 
-1. Write a thesis in plain language.
-2. The tool turns it into an editable checklist: hard filters (geography, age) and soft criteria (sector fit, technology depth, traction signals).
-3. It ranks spin-outs found in open EU data: CORDIS research grants (including EIC Accelerator wins) and EPO patents, after checking that each one is really a startup.
-4. For any company, it writes a one-page memo in which every factual sentence cites stored evidence.
+Every decision and its reason is logged in [DECISIONS.md](DECISIONS.md).
 
 ## Run it locally
 
@@ -104,13 +123,13 @@ Check that your keys are set and working (prints no secrets) with `.venv\Scripts
 ## Data and privacy
 
 - Public and official sources only. Each source's access rules are recorded in [docs/data-sources.md](docs/data-sources.md).
-- Company-level data only. Inventor names from patents are **not** stored, and no people are profiled or scored.
+- Company-level data only. No people are profiled or scored; the public demo copy contains no person names (D56).
 - No LinkedIn data and no bulk lookups of the commercial register.
-- Removal requests: open an issue on this repository.
+- Removal requests: contact the author; the company is taken out of the data.
 
 ## Data attribution
 
-- University spin-offs: EPFL Startup Compass (public directory of EPFL startups, read politely per robots.txt; company-level data only).
+- University spin-offs: EPFL Startup Compass and TU Wien Informatics spin-offs (public lists, read per robots.txt; company-level data only).
 
 Company and grant data: Source: CORDIS, © European Union, CC BY 4.0 (https://cordis.europa.eu). Changes: filtered, merged and annotated by this project.
 

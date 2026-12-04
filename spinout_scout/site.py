@@ -287,7 +287,8 @@ def render(data: dict, tool_url: str) -> str:
     <div><div class="num blue">{n['shortlisted']:,}</div><p>shortlisted: a real startup, with AI at the core</p></div>
   </section>
   <div class="proof reveal"><b>{n['verified']:,} of {n['statements']:,}</b> AI statements passed the source check ({rate}).
-    The rest were withheld, not shown.</div>
+    The rest were withheld, not shown. In a blind test, a second AI model found <b>0 of 30</b> sampled statements
+    unsupported and agreed with <b>14 of 15</b> shortlist decisions; the one miss became a new rule.</div>
 
   <section id="shortlist">
     <div class="grid-head reveal">
@@ -307,9 +308,9 @@ def render(data: dict, tool_url: str) -> str:
   <div><span class="label">01</span><h4>Read</h4>
     <p>Official EU research records (CORDIS) and each company's own website, following every site's robots.txt rules.</p></div>
   <div><span class="label">02</span><h4>Judge</h4>
-    <p>Claude decides: startup or not, AI at the core or not. Each reason is marked stated or inferred and linked to its source.</p></div>
+    <p>Claude decides: startup or not, AI at the core or not. Each reason links to its source, and the AI's own conclusions are labelled "AI's reading".</p></div>
   <div><span class="label">03</span><h4>Prove</h4>
-    <p>A backtest: would it have spotted today's funded startups years before they raised? <span class="soon">in progress</span></p></div>
+    <p>Code re-reads every quoted source, and a second AI model blind-tests samples. Next: a backtest, would it have spotted funded startups before they raised? <span class="soon">in progress</span></p></div>
 </section>
 
 <footer>
