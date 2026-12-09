@@ -28,6 +28,15 @@ THRESHOLDS = {"verified_source_rate": 0.98, "quote_pass_rate": 0.95, "duplicate_
               "audit_error_rate": 0.05}
 
 
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """95% interval for a share k/n (Wilson score). Honest on small samples: 0 of 20 still allows up to ~16%."""
+    if not n:
+        return 0.0, 1.0
+    p, d = k / n, 1 + z * z / n
+    mid, half = (p + z * z / (2 * n)) / d, z * ((p * (1 - p) + z * z / (4 * n)) / n) ** 0.5 / d
+    return max(0.0, mid - half), min(1.0, mid + half)
+
+
 def _valid_url(u: str) -> bool:
     p = urlparse(u or "")
     return p.scheme in ("http", "https") and bool(p.netloc)
@@ -148,7 +157,19 @@ def compute(conn) -> list[dict]:
     # 9. Golden set and manual audit (need Jun's hand labels)
     results += golden_results(conn)
     results.append(audit_result())
+    results.append(review_result())
     return results
+
+
+def review_result(path=None) -> dict:
+    """D62: how often the analyst overruled the AI in the app. Reported, not a threshold."""
+    from spinout_scout import reviews
+    over, n = reviews.disagreement(reviews.load(path or reviews.REVIEWS_DB))
+    if not n:
+        return dict(name="Analyst overrides", status="INFO", value="no reviews yet", threshold="reported",
+                    detail="the 'Overrule the AI' button in the company panel")
+    return dict(name="Analyst overrides", status="INFO", value=f"analyst overruled the AI on {over} of {n} reviewed",
+                threshold="reported", detail="")
 
 
 def golden_results(conn) -> list[dict]:
@@ -160,7 +181,7 @@ def golden_results(conn) -> list[dict]:
     if len(rows) < GOLDEN_MIN:
         return [dict(name="Golden set", status="PENDING", value=f"{len(rows)}/{GOLDEN_MIN} companies labelled",
                      threshold=f"minimum {GOLDEN_MIN}", detail="")]
-    fact_errors, agree, compared = [], Counter(), Counter()
+    fact_errors, agree, compared, misses = [], Counter(), Counter(), defaultdict(list)
     for r in rows:
         check = conn.execute("SELECT result_json FROM startup_checks WHERE org_id = ?", (r["org_id"],)).fetchone()
         if (r.get("website_correct") or "").strip().lower() == "no":
@@ -169,9 +190,12 @@ def golden_results(conn) -> list[dict]:
             continue
         res = json.loads(check[0])
         for field in ("is_startup", "ai_core"):
-            if r[field].strip():
+            jun = r[field].strip().lower()
+            if jun:
                 compared[field] += 1
-                agree[field] += res[field] == r[field].strip().lower()
+                agree[field] += res[field] == jun
+                if res[field] != jun:  # which way the AI is wrong matters: a missed startup is a missed deal
+                    misses[field].append(f"{r['company']} (AI {res[field]}, Jun {jun})")
         fy = res.get("founded_year", "unknown")
         if fy not in ("unknown", "") and r.get("founded_year", "").strip() and fy != r["founded_year"].strip():
             fact_errors.append(f"{r['company']}: founded {fy} vs label {r['founded_year']}")
@@ -180,9 +204,14 @@ def golden_results(conn) -> list[dict]:
                 detail="; ".join(fact_errors))]
     for field, label in (("is_startup", "startup"), ("ai_core", "AI core")):
         if compared[field]:
+            lo, hi = wilson(agree[field], compared[field])
+            missed = sum("AI no, Jun yes" in m for m in misses[field])
             out.append(dict(name=f"Golden set: AI agrees with Jun on '{label}'", status="INFO",
-                            value=f"{agree[field] / compared[field]:.0%} ({agree[field]}/{compared[field]})",
-                            threshold="reported", detail=""))
+                            value=f"{agree[field] / compared[field]:.0%} ({agree[field]}/{compared[field]}; "
+                                  f"95% range {lo:.0%}–{hi:.0%})",
+                            threshold="reported",
+                            detail=(f"AI said no where Jun said yes: {missed}. " if misses[field] else "")
+                            + "; ".join(misses[field])))
     return out
 
 
@@ -199,8 +228,11 @@ def audit_result() -> dict:
                     value=f"{len(rows)}/{AUDIT_MIN} records checked in {sheets[-1].name}", threshold="< 5%", detail="")
     errors = sum(r["correct"].strip().lower() == "no" for r in rows)
     rate = errors / len(rows)
+    hi = wilson(errors, len(rows))[1]
     return dict(name="Manual audit error rate", status="PASS" if rate < THRESHOLDS["audit_error_rate"] else "FAIL",
-                value=f"{rate:.1%} ({errors}/{len(rows)} wrong, {sheets[-1].name})", threshold="< 5%", detail="")
+                value=f"{rate:.1%} ({errors}/{len(rows)} wrong, {sheets[-1].name})", threshold="< 5%",
+                detail=f"With {len(rows)} records the true rate could be up to {hi:.0%} (95% upper bound); "
+                       f"showing it is below 5% with confidence needs about 75 error-free records.")
 
 
 def write_report(conn, results: list[dict]) -> Path:

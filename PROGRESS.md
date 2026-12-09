@@ -60,7 +60,8 @@
 - [x] **Backtest result** (2026-12-04, D60): re-run of the quarantined companies ($12.97) until the API credit ran out; 232 of 294 labelled. **Inconclusive:** only ~1 in 30 companies raised in an 18-month window, so no top 50 beats random by a margin we can measure. Written up honestly in [`BACKTEST.md`](BACKTEST.md). 88 tests passing.
 - [x] **Backtest complete** (2026-12-09, D61): the last 62 companies labelled by Claude Code research agents (same rules, same quote check, $0 API); all 294 labelled. Still **inconclusive**: base rate 2–3%, tool top 50 found 3 and 1. Leakage section and README step added. 89 tests passing.
 - [ ] **Jun: backtest hand-check** (optional): `backtest/hand_check.csv`, 76 rows (16 found rounds, 60 "none found"). Start with Cogvis (borderline date and investor). Fill `ok` with yes/no, then re-run `python -m spinout_scout.backtest.evaluate`.
-- [ ] Next sources: ETH Zurich (its data service was down on 3 Dec). TUM's wall is logos only and KIT has no public list, so both are dropped.
+- [x] **Analyst override + honest accuracy ranges** (2026-12-09, D62): "Overrule the AI" in every company panel (saved locally, session-only in the public demo); golden-set and audit results now show 95% ranges and which way the AI was wrong. 95 tests passing.
+- [ ] **ETH Zurich** (D62): the list is back (404 companies founded 2014+ with a website). Waiting on Jun: the AI checks for newcomers need API credit (~$10–20 on Opus, less on Sonnet, from the EPFL and TU Wien runs) or skip it. TUM and KIT stay dropped.
 - [ ] **Jun:** give the round-2 blind pack (`reports/verification/2026-12-03-round2/`) to the other AI model; it covers the EPFL additions.
 - [ ] Optional, before going public: rename the GitHub repo `vc-scouting` → `scoured`.
 - [ ] **Jun: hand labels on the "Label data" page** (top bar of the app; D33). Do the **audit first** (at least 20 of 30 statements, ~20–30 min), then the **golden set** (at least 15 of 25 companies, ~45–60 min). Label companies *before* looking at their AI verdicts. Everything saves into `reports/audit_2026-11-17.csv` and `golden/golden_set.csv`.
@@ -68,7 +69,6 @@
 - [ ] Later: Claude web search pilot for the 54 companies still without a website (5 companies first, to measure cost).
 - [x] Week 4 onwards: point-in-time-safe ranking → backtest-lite (done, inconclusive: D60) → simple memo (done earlier, D49).
 - [ ] Optional: Sonnet 5.5 on the same 20 companies to compare quality and cost (~$0.37–0.77).
-- [ ] Analyst override button for the labels.
 - [x] EPO OPS: account approved 2026-11-16. App `spinout-scout` registered, key and secret in `.env`, and the sign-in is tested OK with `scripts/check_keys.py` (prints no secrets; also checks the Anthropic key for free).
 
 ## API spending log

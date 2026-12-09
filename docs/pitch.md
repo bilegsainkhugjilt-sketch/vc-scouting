@@ -59,7 +59,9 @@ Ordered by what investors are most likely to ask for:
    ~1 in 40 EU-project SMEs raised, too few to tell any ranking from luck. v2 needs a pool with more startups in
    it (accelerator cohorts, spin-off registers) and real founding dates.
 5. **CRM export:** push shortlisted companies into Affinity, HubSpot or Attio instead of a CSV.
-6. **Team review:** an analyst can confirm or overrule the AI's verdict, and those labels keep measuring accuracy.
+6. **Team review:** v1 already has an "Overrule the AI" button per company (the AI's verdict stays visible, and
+   the quality report counts overrides). v2 makes it shared: several analysts, who changed what, and the
+   overrides feeding an accuracy dashboard.
 7. **More of Europe:** the Nordics or France use the same EU grant data, so they are mostly a configuration change.
 
 ## 4. Questions you'll be asked (short answers)

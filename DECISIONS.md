@@ -6,6 +6,15 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ## 2026-12-09: Finishing the backtest
 
+### D62. Analysts can overrule the AI; label accuracy is reported with honest ranges; ETH Zurich is reachable again
+- **Override button (pitch v2 item 6):** each company panel has "Overrule the AI": Shortlist / Not a fit / Unclear, plus a short reason. The call replaces the AI's verdict in the list, the headline count, the CSV and the memo. The AI's verdict is never hidden: the panel says "Your call: Not a fit · the AI said Shortlisted", and the reasons are relabelled "The AI's reasons". The CSV has both columns.
+  - **Storage:** `data/reviews.db` on this machine (git-ignored, survives database rebuilds; `spinout_scout/reviews.py`). In the hosted demo a call is kept only in the visitor's browser session, so no visitor changes what the next one sees.
+  - **It keeps measuring the AI:** the quality report counts how often the analyst overruled it ("Analyst overrides").
+  - **Privacy:** the reason field asks for reasons about the company, not people.
+  - Tested in the app: overruling QuantPi moved the headline from 53 to 52 and "Back to the AI's verdict" restored it; the test review was removed. Public mode loads without errors.
+- **Accuracy against Jun's labels, with ranges:** the golden-set comparison now shows a 95% range (Wilson interval) and lists each disagreement with its direction, counting "AI said no where Jun said yes" separately, because a missed startup is a missed deal. The audit line states the honest bound: 0 errors in 20 records still allows up to 16%; showing "below 5%" with confidence needs about 75 error-free records. 95 tests.
+- **ETH Zurich:** its list works again (732 ventures; 433 founded 2014 or later, 404 with a website), served as a public JSON file; entrepreneurship.ethz.ch has no robots.txt. The list has no descriptions, so finding the AI companies means reading their homepages (free), and the new companies then need the AI checks, which run on the API key (no credit since 4 Dec). Not imported yet: Jun decides how the checks get paid for.
+
 ### D61. The last 62 backtest labels come from Claude Code agents, not the API
 - **Why:** the API credit ran out on 4 Dec, and Jun's new Max plan pays for Claude Code, not for the API key. Leaving 62 of 294 companies unlabelled would bias the backtest (the missing ones are not random), so they were labelled by six Claude Code research agents (Sonnet, web search) at $0 API cost.
 - **Same rules:** the agents got the label prompt's rules word for word, wrote the same `ROUND:` lines, and a new `--import` step in `labels.py` stores them with the same parser and the same quote check (code re-reads each page); answers reporting a failed search are not stored. A test covers it (89 tests).

@@ -21,7 +21,8 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))  # lets this file import the spinout_scout package
 
-from spinout_scout.db import app_db  # noqa: E402
+from spinout_scout import reviews as rv  # noqa: E402
+from spinout_scout.db import app_db, is_public  # noqa: E402
 from spinout_scout.check.sectors import SECTORS  # noqa: E402
 from spinout_scout.present import (COUNTRY_NAMES, brand_name, first_sentence, fmt_eur, full_name,  # noqa: E402
                                    funding_line, memo_markdown, pretty_fact, pretty_name, why_items,
@@ -178,7 +179,14 @@ if not DB.exists():
     st.stop()
 
 companies = load_companies(str(DB))
-companies["verdict"] = companies.apply(verdict_of, axis=1)
+companies["ai_verdict"] = companies.apply(verdict_of, axis=1)
+# D62: an analyst can overrule the AI. Locally the call is saved in data/reviews.db; in the hosted demo it stays
+# in the visitor's own session, so nobody changes what the next visitor sees.
+PUBLIC = is_public()
+REVIEWS = st.session_state.setdefault("reviews", {}) if PUBLIC else rv.load()
+companies["verdict"] = [rv.final_verdict(v, REVIEWS.get(o)) for o, v in zip(companies["org_id"], companies["ai_verdict"])]
+VERDICT_WORD = {"shortlisted": "Shortlisted", "unclear": "Unclear", "rejected": "Not a fit",
+                "unchecked": "Not checked yet"}
 # the 342: worked with a university, active since 2021, AI research topics (the seed list, D16)
 seed = companies[(companies["university_linked"] == 1) & (companies["recent"] == 1) & (companies["ai_tagged"] == 1)]
 counts = seed["verdict"].value_counts()
@@ -230,10 +238,15 @@ st.markdown("""
   .how-h { font-size: 0.85rem; color: var(--muted); margin: 1rem 0 0.3rem 0; }
   .how-p { font-size: 0.9rem; line-height: 1.55; color: var(--soft); }
   .footer { font-family: var(--sans); }
+  .review { font-size: 0.92rem; line-height: 1.5; color: var(--soft); margin: -0.4rem 0 1.1rem 0; padding: 0.55rem 0.8rem;
+            border-left: 3px solid var(--text); background: var(--hover); border-radius: 0 6px 6px 0; }
+  .review b { color: var(--text); font-weight: 500; }
 </style>
 """, unsafe_allow_html=True)
 
 topbar("explore")
+if st.session_state.get("flash"):  # D62: say where an overruled company went
+    st.toast(st.session_state.pop("flash"), icon=":material/rate_review:")
 
 # ---------------------------------------------------------------- one headline, one sentence
 st.markdown(f"<div class='headline'>{counts.get('shortlisted', 0)} AI startups worth a first call</div>"
@@ -287,8 +300,9 @@ def shortlist_area() -> None:
             export = pd.DataFrame({
                 "Company": view["short_name"], "Legal name": view["display_name"],
                 "City": view["display_city"], "Country": view["country"].map(lambda cc: COUNTRY_NAMES.get(cc, cc)),
-                "Verdict": view["verdict"].map({"shortlisted": "Shortlisted", "unclear": "Unclear",
-                                                "rejected": "Not a fit", "unchecked": "Not checked yet"}),
+                "Verdict": view["verdict"].map(VERDICT_WORD),
+                "AI verdict": view["ai_verdict"].map(VERDICT_WORD),
+                "Analyst note": [REVIEWS.get(o, {}).get("note", "") for o in view["org_id"]],
                 "What it does": view["teaser"],
                 "Sector": view["sectors"].map(lambda s: "; ".join(SECTORS.get(k, k) for k in s.split(",") if k)),
                 "Latest funding round (verified)": view["funding"],
@@ -316,6 +330,7 @@ def shortlist_area() -> None:
                         desc = (f"<div class='card-desc'>{esc(c['teaser'])}</div>" if c["teaser"]
                                 else "<div class='card-desc wait'>Not checked by the AI yet</div>")
                         signal = " · EIC winner" if c["eic_accelerator"] else ""
+                        signal += " · your call" if c["org_id"] in REVIEWS else ""
                         status = (f"<span class='status'>{STATUS_WORD[c['verdict']]}</span>"
                                   if c["verdict"] in STATUS_WORD and show == "all" else "")
                         st.markdown(f"{desc}<div class='card-meta'>{esc(c['place'])}{signal}{status}</div>",
@@ -361,6 +376,38 @@ def shortlist_area() -> None:
         st.markdown(out, unsafe_allow_html=True)
 
 
+    def review_box(c) -> None:
+        """D62: the analyst's own call. The AI's verdict stays visible next to it, never replaced."""
+        org, rev = c["org_id"], REVIEWS.get(c["org_id"])
+        ai_word = VERDICT_WORD[c["ai_verdict"]]
+        with st.popover("Change your call" if rev else "Overrule the AI", icon=":material/rate_review:"):
+            st.markdown(f"<div class='how-p'>The AI said <b>{ai_word}</b>. Your call replaces it in the list, the "
+                        "CSV and the memo; the AI's verdict stays visible next to it.</div>", unsafe_allow_html=True)
+            choice = st.segmented_control("Your call", list(rv.DECISIONS), format_func=rv.DECISIONS.get,
+                                          default=rev["decision"] if rev else None, key=f"rv-{org}")
+            note = st.text_input("Why? (about the company, not about people)", value=rev["note"] if rev else "",
+                                 max_chars=rv.NOTE_MAX, key=f"rv-note-{org}",
+                                 placeholder="e.g. established R&D service firm, not a startup")
+            b1, b2 = st.columns(2)
+            if b1.button("Save", type="primary", disabled=choice is None, key=f"rv-save-{org}",
+                         use_container_width=True):
+                if PUBLIC:
+                    REVIEWS[org] = dict(decision=choice, note=note.strip()[:rv.NOTE_MAX], ai_verdict=c["ai_verdict"])
+                else:
+                    rv.save(org, choice, note, c["ai_verdict"])
+                st.session_state["flash"] = (f"{c['short_name']}: your call is saved. It now shows under "
+                                             f"'{VERDICT_WORD[choice]}' (the AI said {ai_word}).")
+                st.rerun()  # whole page: the headline count and the list follow the new call
+            if rev and b2.button("Back to the AI's verdict", key=f"rv-undo-{org}", use_container_width=True):
+                if PUBLIC:
+                    REVIEWS.pop(org, None)
+                else:
+                    rv.remove(org)
+                st.session_state["flash"] = f"{c['short_name']}: back to the AI's verdict ({ai_word})."
+                st.rerun()
+            if PUBLIC:
+                st.caption("In this demo your call is kept only in this browser session.")
+
     # ---------------------------------------------------------------- the company: what it does, why it's here
     with col_d:
         if not view.empty:
@@ -374,13 +421,21 @@ def shortlist_area() -> None:
                 link = f" · <a href='{esc(site)}' target='_blank'>{esc(shown_site)} ↗</a>" if site else ""
                 sector_names = [SECTORS[k] for k in c["sectors"].split(",") if k in SECTORS and k != "other"]
                 sector_html = f" · {esc(' / '.join(sector_names))}" if sector_names else ""
+                rev = REVIEWS.get(c["org_id"])
+                call = ""
+                if rev:  # D62: the analyst's own call comes first; the AI's verdict stays next to it
+                    note = f" · “{esc(rev['note'])}”" if rev["note"] else ""
+                    call = (f"<div class='review'><b>Your call: {VERDICT_WORD[rev['decision']]}</b> · the AI said "
+                            f"{VERDICT_WORD[c['ai_verdict']]}{note}</div>")
                 st.markdown(f"<div class='p-name'>{esc(c['short_name'])}</div>"
-                            f"<div class='p-place'>{esc(c['place'])}{link}{sector_html}</div>",
+                            f"<div class='p-place'>{esc(c['place'])}{link}{sector_html}</div>{call}",
                             unsafe_allow_html=True)
                 if res:
                     what = res.get("what_they_do")
                     body = f"<div class='p-what'>{esc(what['text'])}</div>" if what else ""
                     heading, items = why_items(res, facts, bool(c["eic_accelerator"]))
+                    if rev and rev["decision"] != c["ai_verdict"]:
+                        heading = f"The AI's reasons (it said {VERDICT_WORD[c['ai_verdict']]})"
                     # D55: the AI's own conclusions carry a label, so they can't pass for facts the source states
                     lis = "".join(f"<li><span class='m'>{i['mark']}</span><span>{esc(i['text'])}"
                                   + (f" <span class='basis basis-inferred' title='{esc(AI_READING_NOTE)}'>"
@@ -406,6 +461,7 @@ def shortlist_area() -> None:
                     body += (f"<div class='fund'><div class='k'>Latest funding round</div>"
                              f"<div class='fv'>{esc(c['funding'])} {fsrc}</div></div>")
                 st.markdown(body, unsafe_allow_html=True)
+                review_box(c)
                 with st.expander("How we checked this"):
                     how_we_checked(c, res, facts)
                 # D52: a one-page first-screen memo, built only from what this panel shows
@@ -417,8 +473,11 @@ def shortlist_area() -> None:
                 memo = memo_markdown(dict(
                     name=c["short_name"], legal=c["display_name"],
                     place=c["place"], website=site,
-                    sector=" / ".join(sector_names), verdict={"shortlisted": "Shortlisted", "unclear": "Unclear",
-                                                             "rejected": "Not a fit", "unchecked": "Not checked yet"}[c["verdict"]],
+                    sector=" / ".join(sector_names),
+                    verdict=VERDICT_WORD[c["verdict"]] + (
+                        f" (analyst's call; the AI said {VERDICT_WORD[c['ai_verdict']]}"
+                        + (f": {REVIEWS[c['org_id']]['note']}" if REVIEWS[c["org_id"]]["note"] else "") + ")"
+                        if c["org_id"] in REVIEWS else ""),
                     one_liner=c["teaser"], what=(res or {}).get("what_they_do", {}).get("text", ""),
                     what_sources=[smap[s]["url"] for s in (res or {}).get("what_they_do", {}).get("sources", []) if s in smap],
                     why_heading=heading if res else "", why_items=items if res else [],

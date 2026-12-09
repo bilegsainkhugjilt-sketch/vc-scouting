@@ -78,3 +78,36 @@ def test_quarantine_is_counted(tmp_path):
     quarantine(conn, "startup_checks", "A", "ai_reasons: quote not found in the cited source", {"text": "x"})
     res = compute(conn)
     assert next(r for r in res if r["name"] == "Quarantined records")["value"] == 1
+
+
+def test_wilson_interval_is_honest_on_small_samples():
+    from spinout_scout.quality.report import wilson
+    assert round(wilson(0, 20)[1], 2) == 0.16          # 0 errors in 20 still allows ~16%
+    assert wilson(0, 74)[1] < 0.05 < wilson(0, 72)[1]   # ~75 clean records to show "below 5%"
+    lo, hi = wilson(18, 20)
+    assert lo < 0.9 < hi and wilson(0, 0) == (0.0, 1.0)
+
+
+def test_golden_set_reports_which_way_the_ai_is_wrong(tmp_path, monkeypatch):
+    import csv
+
+    from spinout_scout.quality import report
+    conn = _db(tmp_path)
+    rows = []
+    for i in range(16):
+        ai, jun = ("no", "yes") if i == 0 else ("yes", "no") if i == 1 else ("yes", "yes")
+        conn.execute("INSERT INTO startup_checks (org_id, model, checked_at, result_json) VALUES (?, 'm', 'd', ?)",
+                     (f"o{i}", json.dumps({"is_startup": ai, "ai_core": "yes", "founded_year": "unknown"})))
+        rows.append(dict(org_id=f"o{i}", company=f"C{i}", is_startup=jun, ai_core="yes"))
+    golden = tmp_path / "golden.csv"
+    with open(golden, "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["org_id", "company", "is_startup", "ai_core", "website_correct",
+                                          "founded_year"])
+        w.writeheader()
+        w.writerows(rows)
+    monkeypatch.setattr(report, "GOLDEN", golden)
+    out = {r["name"]: r for r in report.golden_results(conn)}
+    s = out["Golden set: AI agrees with Jun on 'startup'"]
+    assert s["value"].startswith("88% (14/16; 95% range")
+    assert "AI said no where Jun said yes: 1" in s["detail"] and "C0 (AI no, Jun yes)" in s["detail"]
+    assert out["Golden set: AI agrees with Jun on 'AI core'"]["detail"] == ""

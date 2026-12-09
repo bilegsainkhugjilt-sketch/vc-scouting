@@ -33,7 +33,8 @@ reason, each linked to its source. Code re-reads every source the AI quotes; any
    word for word; a founding year of 2014 or later must be proven on a public page or a university register.
 4. **Show:** a shortlist with one-liners, sector and country filters, a company panel ("what it does", "why it's
    on the list", latest verified funding round), a CSV export and a one-page memo download. The AI's own
-   conclusions are labelled "AI's reading", so they can't pass for facts the source states.
+   conclusions are labelled "AI's reading", so they can't pass for facts the source states. An analyst can
+   overrule the AI's verdict with a reason; the AI's verdict stays visible next to the analyst's call.
 5. **Prove:** automated data-quality checks with stop thresholds after every step, a quarantine for failed
    records, hand-label sheets, and blind tests by a second AI model
    ([round 1 results](reports/verification/2026-12-03/RESULTS.md)).
