@@ -38,6 +38,11 @@ reason, each linked to its source. Code re-reads every source the AI quotes; any
    records, hand-label sheets, and blind tests by a second AI model
    ([round 1 results](reports/verification/2026-12-03/RESULTS.md)).
 
+6. **Test the ranking on the past:** a backtest scored companies on EU records available at the end of 2022 and
+   2023 and checked who raised a round in the next 18 months. Result: **inconclusive**. Only about 1 in 40 of
+   these companies raised, too few to tell any ranking from luck. The method, numbers and limitations are in
+   [BACKTEST.md](BACKTEST.md).
+
 Every decision and its reason is logged in [DECISIONS.md](DECISIONS.md).
 
 ## Run it locally
@@ -140,3 +145,4 @@ Typefaces: Geist and Geist Mono by Vercel, SIL Open Font License 1.1 (`app/stati
 - [SPEC.md](SPEC.md): what we're building, scope, plan
 - [DECISIONS.md](DECISIONS.md): dated log of key decisions and why
 - [PROGRESS.md](PROGRESS.md): what's done and what's next
+- [BACKTEST.md](BACKTEST.md): would the ranking have spotted future fundraisers?

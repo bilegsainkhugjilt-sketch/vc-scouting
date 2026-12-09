@@ -162,12 +162,51 @@ def safe_research(r: dict, model: str) -> dict | None:
         return None
 
 
+AGENT_MODEL = "claude-code-agent"  # labels written by Claude Code agents on Jun's Max plan: no API cost (D61)
+
+
+def split_answers(text: str) -> dict[str, str]:
+    """Agent output files hold one block per company, each starting with '=== org_id: <id>'."""
+    parts = re.split(r"^=== org_id:\s*(\S+)\s*$", text, flags=re.M)
+    return {parts[i]: parts[i + 1].strip() for i in range(1, len(parts) - 1, 2)}
+
+
+def import_answers(texts: list[str], todo: list[dict], out) -> None:
+    """Store agent answers with the same rules as --run: same parser, same quote check, failures not stored."""
+    from spinout_scout.check.funding import verify  # re-reads the page (robots.txt respected)
+    answers = {k: v for t in texts for k, v in split_answers(t).items()}
+    stored = failed = 0
+    for r in todo:
+        answer = answers.get(r["org_id"])
+        if answer is None:
+            continue
+        if FAILED_TEXT.search(answer) or not re.search(r"^ROUND:", answer, flags=re.M):
+            failed += 1
+            print(f"  {pretty_name(r['name'])[:34]:34} SEARCH FAILED or no ROUND line, not stored", flush=True)
+            continue
+        rounds = parse(answer)
+        now = dt.datetime.now().isoformat(timespec="seconds")
+        for x in rounds:
+            x["verified"] = int(verify(x["url"], x["quote"]))
+            out.execute("INSERT INTO rounds VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        (r["org_id"], x["stage"], x["date"], x["amount"], x["url"], x["quote"], x["verified"], now))
+        out.execute("INSERT OR REPLACE INTO searched VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (r["org_id"], r["name"], len(rounds), AGENT_MODEL, 0.0, now, answer))
+        out.commit()
+        stored += 1
+        shown = "; ".join(f"{x['stage']} {x['date']}{'' if x['verified'] else ' (unverified)'}" for x in rounds)
+        print(f"  {pretty_name(r['name'])[:34]:34} {(shown or 'none found')[:80]}", flush=True)
+    print(f"\nStored {stored}, not stored {failed}, still missing {len(todo) - stored - failed}.")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--select", action="store_true", help="free: write backtest/to_label.csv")
     mode.add_argument("--dry-run", action="store_true", help="free: exact prompt tokens and a cost estimate")
     mode.add_argument("--run", action="store_true", help="PAID: web search per company")
+    mode.add_argument("--import", dest="import_files", nargs="+", metavar="FILE",
+                      help="free: store answers written by Claude Code agents in the same ROUND format (D61)")
     ap.add_argument("--model", default=MODEL, choices=sorted(PRICES))
     ap.add_argument("--limit", type=int, help="label only the first N not yet done (a pilot)")
     args = ap.parse_args()
@@ -184,6 +223,9 @@ def main() -> None:
         out.execute("ALTER TABLE searched ADD COLUMN answer TEXT")  # pilot rows of 4 Dec have none
     done = {r[0] for r in out.execute("SELECT org_id FROM searched")}
     todo = [r for r in rows if r["org_id"] not in done][:args.limit]
+    if args.import_files:
+        import_answers([open(p, encoding="utf-8").read() for p in args.import_files], todo, out)
+        return
     load_dotenv(ROOT / ".env")
     if args.dry_run:
         client = anthropic.Anthropic()

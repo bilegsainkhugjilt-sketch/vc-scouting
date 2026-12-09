@@ -4,6 +4,16 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-12-09: Finishing the backtest
+
+### D61. The last 62 backtest labels come from Claude Code agents, not the API
+- **Why:** the API credit ran out on 4 Dec, and Jun's new Max plan pays for Claude Code, not for the API key. Leaving 62 of 294 companies unlabelled would bias the backtest (the missing ones are not random), so they were labelled by six Claude Code research agents (Sonnet, web search) at $0 API cost.
+- **Same rules:** the agents got the label prompt's rules word for word, wrote the same `ROUND:` lines, and a new `--import` step in `labels.py` stores them with the same parser and the same quote check (code re-reads each page); answers reporting a failed search are not stored. A test covers it (89 tests).
+- **Kept apart:** these rows are marked `claude-code-agent` with cost 0 in `backtest/outcomes.db`, so the two routes can be compared or excluded.
+- **Checks:** 8 of the 62 had rounds; 1 quote of 11 failed the check (Volocopter, not counted). My own searches agreed with the agents on Sarcura (€7M seed-plus, Nov 2022), Mondaic (aggregator data only) and Heliatek (no round since 2017). Cogvis (tool top 50, end-2023) is borderline: a bank took a stake, but sources differ on the bank and the date. Flagged for Jun's hand-check, not changed.
+- **Result with all 294:** unchanged in substance. Base rate 3% / 2%; tool top 50 found 3 and 1; "newest first" 1 and 3; the rule of thumb 2 and 0. Still inconclusive (`BACKTEST.md`, `reports/backtest_2026-12-09.md`). The 4 Dec partial report is removed (it stays in git history).
+- **Leakage:** the plan's leakage probe (asking an AI what it remembers about each company) is not needed, because no AI does the scoring; the reasons are written into `BACKTEST.md`.
+
 ## 2026-12-04: Getting ready to go public
 
 ### D60. Backtest result: inconclusive, reported as such

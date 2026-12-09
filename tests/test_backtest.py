@@ -131,3 +131,24 @@ def test_research_runs_end_to_end_with_a_fake_client(monkeypatch):
     assert not ok["failed"] and ok["rounds"][0]["verified"] == 1 and ok["errors"] == [] and ok["cost"] > 0
     bad = labels.research(fake(NS(error_code="max_uses_exceeded"), "ROUND: NONE"), conn, "a", labels.MODEL)
     assert bad["failed"] and bad["errors"] == ["max_uses_exceeded"]
+
+
+def test_import_answers_uses_the_same_rules(monkeypatch, capsys):
+    from spinout_scout.backtest import labels
+    from spinout_scout.backtest.labels import import_answers, split_answers
+    from spinout_scout.check import funding
+    monkeypatch.setattr(funding, "verify", lambda url, quote: "fake" not in url)
+    text = ("=== org_id: a\nFound a seed.\n"
+            'ROUND: Seed | 2023-05 | EUR 1m | https://x/a | "raised"\n'
+            'ROUND: Series A | 2024-02 | unknown | https://fake/a | "made up"\n'
+            "=== org_id: b\nNothing.\nROUND: NONE\n"
+            "=== org_id: c\nSearch broke.\nROUND: SEARCH_FAILED\n")
+    assert set(split_answers(text)) == {"a", "b", "c"}
+    out = sqlite3.connect(":memory:")
+    out.executescript(labels.CREATE)
+    todo = [dict(org_id=o, name=o.upper() + " GMBH") for o in ("a", "b", "c", "d")]
+    import_answers([text], todo, out)
+    assert {r[0]: r[1] for r in out.execute("SELECT org_id, model FROM searched")} == \
+        {"a": labels.AGENT_MODEL, "b": labels.AGENT_MODEL}         # c failed, d has no answer
+    assert out.execute("SELECT stage, verified FROM rounds ORDER BY date").fetchall() == [("Seed", 1), ("Series A", 0)]
+    assert "still missing 1" in capsys.readouterr().out
