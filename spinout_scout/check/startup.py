@@ -332,6 +332,7 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--group", choices=["newcomers", "remaining", "legacy"],
                     help="check a defined group instead of a random sample")
+    ap.add_argument("--limit", type=int, help="only the first N of the group (a pilot before the full run)")
     ap.add_argument("--model", default=MODEL, choices=sorted(PRICES))
     ap.add_argument("--workers", type=int, default=4, help="companies checked in parallel (same cost)")
     mode = ap.add_mutually_exclusive_group(required=True)
@@ -348,6 +349,7 @@ def main() -> None:
     load_dotenv(ROOT / ".env")
     client = anthropic.Anthropic()
     sample = pick_group(conn, args.group) if args.group else pick_sample(conn, args.sample, args.seed)
+    sample = sample[:args.limit] if args.limit else sample
 
     if args.dry_run:
         total_in = 0

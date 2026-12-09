@@ -41,3 +41,24 @@ def test_tuwien_fact_and_why_text():
     text = fact({}, "tuwien")
     assert "TU Wien" in text and _register_uni(text) == "TU Wien"
     assert _register_uni(fact(BASE)) == "EPFL"
+
+
+def test_eth_list_reader_and_first_filter():
+    from spinout_scout.ingest.universities import eth_candidates, parse_eth
+    cell = lambda *xs: {"cells": [{"content": x, "isHeader": False} for x in xs]}
+    data = {"tbody": {"rows": [cell("Lexy GmbH", "ETH Start-up", "2026", "https://lexy-ai.ch/", "D-INFK"),
+                               cell("Sepal GmbH", "ETH Start-up", "2026", "&nbsp;", "D-BIOL"),          # no website
+                               cell("Old AG", "ETH Spin-off", "2009", "https://old.ch/", "D-MAVT"),     # too old
+                               cell("Hyme Software, Inc.", "ETH Start-up", "2025", "https://hymeai.com/", "D-MATH")]}}
+    rows = parse_eth(data)
+    assert rows[0] == {"Id": "lexy-gmbh", "Name": "Lexy GmbH", "Type": "ETH Start-up", "Year": 2026,
+                       "Website": "https://lexy-ai.ch/", "Department": "D-INFK"}
+    assert rows[1]["Website"] == ""
+    assert [r["Name"] for r in eth_candidates(rows)] == ["Lexy GmbH"]           # Inc. = incorporated abroad
+
+
+def test_eth_fact_never_claims_a_founding_year():
+    from spinout_scout.present import _register_uni
+    text = fact({"Year": None, "Laboratory": "D-INFK", "Status": "ETH Start-up"}, "eth")
+    assert text == "Listed by ETH Zurich as an ETH Start-up (department D-INFK)."
+    assert "founded" not in text and _register_uni(text) == "ETH Zurich"

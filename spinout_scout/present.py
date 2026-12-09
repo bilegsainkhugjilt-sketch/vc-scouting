@@ -168,7 +168,8 @@ def _lower_first(text: str) -> str:
 
 def _register_uni(fact_value: str) -> str:
     """Which university's spin-off register a 'university_spinoff' fact comes from."""
-    return "TU Wien" if "TU Wien" in fact_value else "EPFL" if "EPFL" in fact_value else "a university"
+    return ("TU Wien" if "TU Wien" in fact_value else "EPFL" if "EPFL" in fact_value
+            else "ETH Zurich" if "ETH Zurich" in fact_value else "a university")
 
 
 # D55: what the label on an AI conclusion means, said once wherever such a label appears
@@ -212,8 +213,10 @@ def why_items(res: dict, facts: list[dict], eic: bool) -> tuple[str, list[dict]]
             items.append({"mark": "✓", "text": "Won the EU's top startup programme (EIC Accelerator)",
                           "url": eic_fact["source_url"], "basis": "record"})
         elif spin_fact and (uni := _register_uni(spin_fact["value"])) not in (parent or ""):  # D53, D54
-            items.append({"mark": "✓", "text": f"Spun out of {uni} (the university's own startup register)",
-                          "url": spin_fact["source_url"], "basis": "record"})
+            # ETH's "Start-up" label means founded by ETH people without an ETH licence: not a spin-off (D63)
+            text = (f"An {uni} start-up, founded by ETH people (ETH's own register)" if "ETH Start-up" in
+                    spin_fact["value"] else f"Spun out of {uni} (the university's own startup register)")
+            items.append({"mark": "✓", "text": text, "url": spin_fact["source_url"], "basis": "record"})
         elif uni_fact and (m := _UNI_RE.search(uni_fact["value"])):
             items.append({"mark": "✓", "text": f"Does EU research with {short_org(pretty_name(m.group(1)))}",
                           "url": uni_fact["source_url"], "basis": "record"})

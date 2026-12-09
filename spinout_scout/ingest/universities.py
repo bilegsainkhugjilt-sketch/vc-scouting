@@ -35,8 +35,14 @@ EPFL_APP = "https://vpi-startup-compass.pages.dev/startup-list/"
 SOURCE_NAME = "EPFL Startup Compass"
 TUWIEN_PAGE = "https://informatics.tuwien.ac.at/spin-offs/"
 # per register: the name we cite, the page we link to, the university's short name, its country
+ETH_PAGE = ("https://entrepreneurship.ethz.ch/startup-stories/explore-startup-portraits-and-success-stories/"
+            "uebersicht-eth-spin-offs.html")
+ETH_JSON = ETH_PAGE.removesuffix(".html") + "/_jcr_content/par/table.tableComp.json"  # the page's own table data
 REGISTERS = {"epfl": dict(name=SOURCE_NAME, page=EPFL_PAGE, uni="EPFL", country="CH"),
-             "tuwien": dict(name="TU Wien Informatics spin-offs", page=TUWIEN_PAGE, uni="TU Wien", country="AT")}
+             "tuwien": dict(name="TU Wien Informatics spin-offs", page=TUWIEN_PAGE, uni="TU Wien", country="AT"),
+             "eth": dict(name="ETH Zurich spin-offs and start-ups", page=ETH_PAGE, uni="ETH Zurich", country="CH")}
+# ETH lists some ventures incorporated abroad (Inc., Pte Ltd, ...): outside our DACH scope (D63)
+FOREIGN_FORM = re.compile(r"\b(inc|llc|ltd|pte|corp|sas|b\.?v|oy|ab)\b\.?$", re.I)
 AI_WORDS = re.compile(r"\b(ai|artificial intelligence|machine learning|deep learning|neural networks?|"
                       r"computer vision|natural language processing|nlp|large language models?|llms?)\b", re.I)
 KEEP_STATUS = {"Incorporated"}
@@ -87,6 +93,48 @@ def fetch_tuwien() -> list[dict]:
     return rows
 
 
+def parse_eth(data: dict) -> list[dict]:
+    """ETH's table: Name, Type (ETH Spin-off / ETH Start-up), Date (year), Website, Department."""
+    out = []
+    for row in data["tbody"]["rows"]:
+        name, kind, year, site, dept = (unescape(c["content"]).replace("\xa0", " ").strip() for c in row["cells"][:5])
+        out.append({"Id": re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-"), "Name": name, "Type": kind,
+                    "Year": int(year[:4]) if year[:4].isdigit() else None, "Website": site, "Department": dept})
+    return out
+
+
+def fetch_eth() -> list[dict]:
+    with httpx.Client(headers={"User-Agent": USER_AGENT}, follow_redirects=True, timeout=30) as c:
+        if not robots_for(c, ETH_PAGE).can_fetch(USER_AGENT, ETH_JSON):
+            raise SystemExit("robots.txt no longer allows reading the ETH list: stopping.")
+        rows = parse_eth(c.get(ETH_JSON).json())
+    if not rows:
+        raise SystemExit("The ETH list changed its layout: the reader needs an update.")
+    return rows
+
+
+def eth_candidates(rows: list[dict]) -> list[dict]:
+    """Before reading any website: founded YOUNG_FROM or later, a website, not incorporated abroad."""
+    return [r for r in rows if (r["Year"] or 0) >= YOUNG_FROM and r["Website"].startswith("http")
+            and not FOREIGN_FORM.search(r["Name"].rstrip(". "))]
+
+
+def eth_with_ai(rows: list[dict]) -> list[tuple[dict, list[dict]]]:
+    """The ETH list has no descriptions, so read each homepage (robots.txt respected, free) and keep the
+    companies whose own site describes AI work. Returns (company, page rows) for the ones kept."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from spinout_scout.enrich.website import fetch_company
+    kept = []
+    with ThreadPoolExecutor(max_workers=8) as pool:  # 8 different sites at once, never 8 hits on one
+        for r, pages in zip(rows, pool.map(lambda r: fetch_company(f"eth:{r['Id']}", r["Website"]), rows)):
+            text = " ".join(f"{p['title'] or ''} {p['text'] or ''}" for p in pages if p["status"] == "ok")
+            r["Description"] = text[:2000]
+            if AI_WORDS.search(text):
+                kept.append((r, pages))
+    return kept
+
+
 # the list gives no location; these say on their own website that they're based outside DACH (D54)
 OUTSIDE_DACH = {"c2ro": "based in Montreal, Canada (its own website)"}
 
@@ -124,6 +172,9 @@ def match_existing(conn, name: str, website: str, source: str = "epfl") -> str |
 def fact(r: dict, source: str = "epfl") -> str:
     if source == "tuwien":
         return "Listed by TU Wien's Faculty of Informatics as one of its spin-offs."
+    if source == "eth":  # ETH's year column is the label year (Ascento: 2026, founded ~2018), so it's not shown
+        dept = f" (department {r['Laboratory']})" if r.get("Laboratory") else ""
+        return f"Listed by ETH Zurich as an {r['Status']}{dept}."
     lab = f", lab {r['Laboratory']}" if r.get("Laboratory") not in (None, "", "n/a") else ""
     return f"Listed by EPFL as an EPFL spin-off, founded in {r['Year']}{lab} (status: {r['Status'].lower()})."
 
@@ -175,6 +226,10 @@ def sync(conn, source: str = "epfl") -> tuple[int, int, int]:
 
 
 def main() -> None:
+    import argparse
+    ap = argparse.ArgumentParser(description="Import university spin-off registers (free).")
+    ap.add_argument("--skip-eth", action="store_true", help="skip ETH Zurich (reads ~400 homepages)")
+    args = ap.parse_args()
     conn = connect(DEFAULT_DB)
     conn.execute(CREATE)
     rows = fetch_epfl()
@@ -200,7 +255,34 @@ def main() -> None:
     kept, new, matched = sync(conn, "tuwien")
     print(f"TU Wien Informatics: {len(rows)} spin-offs; {kept} work on AI: {new} new to the tool, "
           f"{matched} already in it (they gain the TU Wien fact).")
+    if not args.skip_eth:
+        import_eth(conn, now)
     enforce(conn, "university spin-off import")
+
+
+def import_eth(conn, now: str) -> None:
+    """ETH Zurich (D63): no descriptions on the list, so the homepages are read first (free, robots.txt
+    respected). Its year is the label year, not the founding year, so it's stored only in the description
+    and the age check decides the founding year as for any company without a register year."""
+    rows = fetch_eth()
+    first = eth_candidates(rows)
+    print(f"ETH Zurich: {len(rows)} ventures; {len(first)} labelled {YOUNG_FROM}+ with a website, Swiss or DACH "
+          f"legal form. Reading their homepages (a few minutes)...")
+    kept = eth_with_ai(first)
+    conn.execute("DELETE FROM outside_companies WHERE source = 'eth'")
+    for r, pages in kept:
+        match = match_existing(conn, r["Name"], r["Website"], "eth")
+        conn.execute("INSERT INTO outside_companies VALUES ('eth', ?, ?, NULL, ?, NULL, 'Switzerland', ?, NULL, NULL, "
+                     "?, ?, ?, ?, ?)", (r["Id"], r["Name"], r["Type"], r["Website"],
+                                        f"ETH list year {r['Year']}. {r['Description']}", r["Department"], ETH_PAGE,
+                                        now, match))
+        if not match:  # keep the pages just read, so the website step doesn't fetch them again
+            for p in pages:
+                conn.execute("INSERT OR REPLACE INTO pages VALUES (:org_id, :kind, :url, :status, :fetched_at, "
+                             ":title, :text)", p)
+    kept_n, new, matched = sync(conn, "eth")
+    print(f"ETH Zurich: {kept_n} describe AI work on their own website: {new} new to the tool, {matched} already "
+          f"in it (they gain the ETH fact).")
 
 
 if __name__ == "__main__":

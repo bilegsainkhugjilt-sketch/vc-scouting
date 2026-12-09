@@ -64,7 +64,7 @@ Then build the database (about 10 seconds), add the university spin-off register
 
 ```bash
 .venv\Scripts\python.exe -m spinout_scout.ingest.cordis
-.venv\Scripts\python.exe -m spinout_scout.ingest.universities   # EPFL + TU Wien spin-off lists (free)
+.venv\Scripts\python.exe -m spinout_scout.ingest.universities   # EPFL, TU Wien + ETH spin-off lists (free; --skip-eth to skip ETH)
 .venv\Scripts\python.exe -m spinout_scout.demo                  # public copy for hosting (free; see docs/deploy.md)
 .venv\Scripts\python.exe -m streamlit run app/main.py
 ```
