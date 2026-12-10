@@ -26,10 +26,11 @@
   .label .b, .blue { color: var(--blue); }
 
   /* ---------- first screen: black, two small labels, giant wordmark */
-  .hero { position: relative; min-height: 100svh; padding: var(--pad); overflow: hidden;
+  .hero { position: relative; padding: var(--pad); overflow: hidden;  /* as tall as its content: no empty black band (D66) */
            display: grid; grid-template-rows: auto 1fr auto; }
   .hero-top { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--pad); }
-  .hero-mid { display: flex; justify-content: space-between; align-items: center; }
+  .hero-mid { display: flex; justify-content: space-between; align-items: center;
+               padding: clamp(36px, 7vh, 88px) 0 clamp(20px, 3.5vh, 40px); }
   .hero-mid .lead { font-size: clamp(22px, 2.4vw, 36px); line-height: 1.1; letter-spacing: -0.03em; color: #f2f2f2; }
   .hero-mid .lead span { color: var(--mute); }
   .wordmark { font-size: 28vw; font-weight: 500; letter-spacing: -0.075em; line-height: 0.74;
@@ -150,7 +151,7 @@
   .js .tile.reveal.in:hover { transform: translateY(-4px); }
 
   @media (max-width: 820px) {
-    .hero { min-height: 82svh; padding-bottom: 96px; }
+    .hero { padding-bottom: 96px; }
     .hero-top { grid-template-columns: 1fr 1fr; } .hide-sm { display: none; }
     .cta { top: auto; bottom: 14px; right: 14px; left: 14px; width: auto; }
     .why, .how, .how-head, footer, .demo-body { grid-template-columns: 1fr; }

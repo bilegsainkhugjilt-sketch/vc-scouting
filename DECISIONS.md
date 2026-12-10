@@ -12,6 +12,7 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 - **Blue as the action colour:** the "Open the tool" card, the selected row in the preview, the source links, the last funnel number, the step numbers, tile hover. In the tool: the selected company, the active verdict and country filters, the memo button, the overrule choice, source links on hover. Verdict colours (green/red/amber) stay as they are.
 - **"How it works":** four steps (Find, Read, Check, Shortlist) with two or three sentences each: where the companies come from, what is read and what isn't (no LinkedIn), what the AI is asked and how code checks its quotes, what the shortlist gives you.
 - **GitHub link:** still off by default; `python -m spinout_scout.site --github` adds it once the privacy sweep is done (the repository itself is already public).
+- **Shorter first screen (Jun):** the black first screen no longer fills the whole window; it is as tall as its content, so the empty band between the top labels and the wordmark is gone and the next section starts on the first screen.
 
 ### D65. A front page with few words: the product shows itself
 - **Why (Jun):** the old front page was "full of words": small text clusters in each corner, a giant half-visible wordmark, captions under every number. No one reads that; Harmonic's site shows one sentence, one button and the product. The words belong in the reports.
