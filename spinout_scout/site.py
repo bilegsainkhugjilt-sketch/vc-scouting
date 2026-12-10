@@ -1,388 +1,312 @@
-"""Build the public landing page ("front door") from the database.
+"""Build the public website: the front page plus the fast web app's data (D64, D65).
 
-    .venv\\Scripts\\python.exe -m spinout_scout.site                      # tool link: localhost
-    .venv\\Scripts\\python.exe -m spinout_scout.site --tool-url https://...  # tool link: the hosted app
+    .venv\\Scripts\\python.exe -m spinout_scout.site                         # free; writes site/
+    .venv\\Scripts\\python.exe -m spinout_scout.site --github https://github.com/...   # once the repo is public
 
-Writes site/index.html plus the font files: one static page that loads instantly and can be hosted
-for free anywhere. Every number and company on it comes from the database at build time, so
-re-run this after a new startup check. The quality gate runs first, as in every pipeline.
+One command: the quality gate, a fresh public copy of the data, the web app's data file
+(site/data/companies.json) and the front page (site/index.html). The front page shows few words: one
+promise, the product itself (a live preview built from real shortlisted companies), the funnel in four
+numbers and three steps. The long explanations live in the reports (README, BACKTEST.md, DECISIONS.md).
+Everything is static, so it loads instantly and hosts for free anywhere.
 """
 import argparse
-import datetime as dt
 import html
 import json
 import shutil
 from pathlib import Path
 
-from spinout_scout.check.sectors import SECTORS
 from spinout_scout.db import DEFAULT_DB, ROOT, connect
-from spinout_scout.present import COUNTRY_NAMES, brand_name, pretty_name, wave_keyframes
+from spinout_scout.present import wave_keyframes
 
 SITE_DIR = ROOT / "site"
 FONTS = ROOT / "app" / "static" / "fonts"
 BRAND = ROOT / "brand"  # logo files, made by scripts/make_logo.py
-BLUE = "#2E6BFF"  # the brand's one accent colour, same as in the app
-AUTHOR = "Bilegsain (Jun) Khugjilt · ESCP Business School, Berlin"
-
-SEED = "c.university_linked = 1 AND c.recent = 1 AND c.ai_tagged = 1"
-LATEST_CHECK = ("LEFT JOIN startup_checks sc ON sc.org_id = o.org_id AND sc.checked_at = "
-                "(SELECT MAX(checked_at) FROM startup_checks s2 WHERE s2.org_id = o.org_id)")
+AUTHOR = "Bilegsain (Jun) Khugjilt"
+PREVIEW_N = 6  # shortlisted companies in the front page's live preview
 
 
-def gather(conn) -> dict:
-    """Everything the page shows, read from the database."""
-    q = lambda sql: conn.execute(sql).fetchone()[0]  # noqa: E731
-    counts = {
-        "dach": q("SELECT COUNT(*) FROM candidates WHERE org_id NOT LIKE '%:%'"),  # EU-research companies only
-        "seed": q(f"SELECT COUNT(*) FROM candidates c WHERE {SEED}"),
-        "checked": q(f"SELECT COUNT(*) FROM candidates c JOIN organisations o USING (org_id) {LATEST_CHECK} "
-                     f"WHERE {SEED} AND sc.org_id IS NOT NULL"),
-    }
-    # statements checked against their source, under the current rules (as in the quality report)
-    stmts = verified = 0
-    for (rj,) in conn.execute("SELECT result_json FROM startup_checks"):
-        v = json.loads(rj).get("verification") or {}
-        if v.get("rules", 1) >= 2:
-            stmts += v.get("statements", 0)
-            verified += v.get("verified", 0)
-    counts["statements"], counts["verified"] = stmts, verified
-
-    rows = conn.execute(f"""
-        SELECT o.org_id, o.name, o.city, o.country, c.eic_accelerator, sc.one_line,
-               (SELECT s.sectors FROM sectors s WHERE s.org_id = o.org_id) AS sectors,
-               COALESCE(NULLIF(o.website, ''), w.url) AS site,
-               (SELECT GROUP_CONCAT(COALESCE(p.title, '') || ' ' || substr(COALESCE(p.text, ''), 1, 600), ' ')
-                  FROM pages p WHERE p.org_id = o.org_id) AS own_text,
-               (SELECT MIN(substr(COALESCE(pr.signature_date, pr.start_date), 1, 4))
-                  FROM participations pa JOIN projects pr USING (project_id)
-                  WHERE pa.org_id = o.org_id) AS since
-        FROM candidates c JOIN organisations o USING (org_id) {LATEST_CHECK}
-        LEFT JOIN websites w ON w.org_id = o.org_id
-        WHERE {SEED} AND sc.is_startup = 'yes' AND sc.ai_core = 'yes'
-        ORDER BY c.eic_accelerator DESC, since DESC, o.name""").fetchall()
-    companies = [{
-        "name": brand_name(r["name"], r["one_line"], r["own_text"]),
-        "city": pretty_name(r["city"]),
-        "country": COUNTRY_NAMES.get(r["country"], r["country"]),
-        "eic": bool(r["eic_accelerator"]),
-        "since": r["since"] or "",
-        "line": r["one_line"] or "",
-        "site": r["site"] or "",
-        "sector": next((SECTORS[k] for k in (r["sectors"] or "").split(",") if k in SECTORS and k != "other"), ""),
-    } for r in rows]
-    counts["shortlisted"] = len(companies)
-    return {"counts": counts, "companies": companies, "built": dt.date.today().isoformat()}
+def preview(companies: list[dict]) -> list[dict]:
+    """The first shortlisted companies, trimmed to what the preview shows (all of it already in the data file)."""
+    out = []
+    for c in [c for c in companies if c["verdict"] == "shortlisted"][:PREVIEW_N]:
+        out.append({"id": c["id"], "name": c["name"], "teaser": c["teaser"], "place": c["place"],
+                    "founded": c["founded"], "round": c["funding_short"], "eic": c["eic"],
+                    "why": [{"text": i["text"], "url": i["url"]} for i in c["why"]["items"][:3]]})
+    return out
 
 
-def _tile(i: int, c: dict) -> str:
+def render(meta: dict, rows: list[dict], tool_url: str = "app/", github: str = "") -> str:
+    """The front page as one HTML string. Text from the data is escaped; the preview data is embedded as JSON
+    and written into the page with textContent, never as HTML."""
     e = html.escape
-    row, col = divmod(i, 2)
-    dark = (row + col) % 2 == 0  # checkerboard: dark, light / light, dark / ...
-    tags = "".join([
-        "<span class='tag'>EIC Accelerator winner</span>" if c["eic"] else "",
-        f"<span class='tag'>EU research since {e(c['since'])}</span>" if c["since"] else "",
-        f"<span class='tag'>{e(c['sector'])}</span>" if c.get("sector") else "",
-    ])
-    site = (f"<a class='tile-link' href='{e(c['site'])}' target='_blank' rel='noopener'>"
-            f"Website ↗</a>") if c["site"] else ""
-    return f"""
-      <article class="tile {'tile-dark' if dark else 'tile-light'} reveal" style="--d:{col * 120}ms">
-        <div class="tile-top"><div class="tags">{tags}</div>{site}</div>
-        <div>
-          <h3>{e(c['name'])}</h3>
-          <div class="where">{e(c['city'])} · {e(c['country'])}</div>
-          <p>{e(c['line'])}</p>
-        </div>
-      </article>"""
-
-
-def render(data: dict, tool_url: str) -> str:
-    """The whole page as one HTML string (no outside requests: fonts are served next to it)."""
-    e = html.escape
-    n = data["counts"]
     tool = e(tool_url)
-    rate = f"{n['verified'] / n['statements']:.1%}" if n["statements"] else "–"
-    # outer span: the rise when the page opens; inner span: the hover wave (D44)
-    letters = "".join(f"<span style='--i:{i}'><span class='wv' style='animation-name:hw{i}'>{ch}</span></span>"
-                      for i, ch in enumerate("scoured"))
-    wordmark = f"{letters}<span class='dot' style='--i:7'><span class='wv' style='animation-name:hw7'>.</span></span>"
-    wave_css, wave_ms = wave_keyframes("hw", 8, step=95, half=260, pause=520, lift="-0.07em")
-    tiles = "".join(_tile(i, c) for i, c in enumerate(data["companies"]))
+    rate = f"{meta['verified'] / meta['statements']:.1%}" if meta["statements"] else "–"
+    gh = (f'<a href="{e(github)}" target="_blank" rel="noopener">GitHub ↗</a>' if github else "")
+    gh_foot = (f' · <a href="{e(github)}" target="_blank" rel="noopener">Code and methodology on GitHub ↗</a>'
+               if github else "")
+    wave_css, wave_ms = wave_keyframes("hw", 8, step=70, half=150, pause=420, lift="-0.2em")
+    letters = "".join(f'<span class="wv" style="animation-name:hw{i}">{ch}</span>' for i, ch in enumerate("scoured"))
+    wordmark = f'{letters}<span class="wv dot" style="animation-name:hw7">.</span>'
+    data = json.dumps(rows, ensure_ascii=False).replace("</", "<\\/")
+    first = rows[0] if rows else {"name": "", "teaser": "", "place": "", "founded": "", "round": "", "why": []}
+    funnel = [(meta["eu_companies"], "DACH companies in EU research"), (meta["seed"], "research-backed AI"),
+              (meta["checked"], "checked by an AI analyst"), (meta["shortlisted"], "worth a first call")]
+    funnel_html = "".join(
+        f'<div class="f reveal" style="--d:{i * 90}ms"><div class="fn" data-n="{n}">{n:,}</div><div class="fl">{e(label)}</div></div>'
+        + ('<div class="arrow reveal" aria-hidden="true">→</div>' if i < len(funnel) - 1 else "")
+        for i, (n, label) in enumerate(funnel))
+    row_html = "".join(
+        f'<li data-i="{i}" class="{"on" if i == 0 else ""}"><b>{e(r["name"])}</b><span>{e(r["teaser"])}</span>'
+        f'<em>{e(r["founded"] or "–")}</em></li>' for i, r in enumerate(rows))
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script>document.documentElement.classList.add("js")</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>scoured. · Every startup scoured. Every claim sourced.</title>
-<meta name="description" content="Research-backed AI startups in Germany, Austria and Switzerland, found in EU research grants and university spin-off registers before they raise. Every claim links to its source.">
-<link rel="icon" href="favicon.ico" sizes="any">
+<meta name="description" content="Research-backed AI startups in Germany, Austria and Switzerland, pre-screened for VC analysts. Every claim links to its source.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="prefetch" href="data/companies.json">
+<script>document.documentElement.dataset.theme = localStorage.getItem("scoured-theme") ||
+  (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  // entrance animations only for a person looking at the page; link previews and crawlers see everything at once
+  if (document.visibilityState === "visible") document.documentElement.classList.add("anim");</script>
 <style>
-  @font-face {{ font-family: "Geist"; src: url("fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }}
-  @font-face {{ font-family: "Geist Mono"; src: url("fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }}
-  :root {{ --ink: #0e0e0e; --paper: #ffffff; --grey: #ececec; --mute: #8a8a8a; --blue: {BLUE};
-           --sans: "Geist", "Segoe UI", Arial, sans-serif; --mono: "Geist Mono", Consolas, monospace;
-           --pad: clamp(16px, 2.2vw, 32px); }}
-  * {{ box-sizing: border-box; }}
-  html {{ scroll-behavior: smooth; }}
-  body {{ margin: 0; font-family: var(--sans); background: var(--ink); color: var(--paper);
-          -webkit-font-smoothing: antialiased; }}
-  a {{ color: inherit; }}
-  .small {{ font-size: 13px; line-height: 1.4; color: #b5b5b5; }}
-  .label {{ font-family: var(--mono); font-size: 12px; letter-spacing: 0.02em; color: var(--mute); }}
-
-  /* ---------- first screen: black, small corner labels, giant wordmark */
-  .hero {{ position: relative; min-height: 100svh; padding: var(--pad); overflow: hidden;
-           display: grid; grid-template-rows: auto 1fr auto; }}
-  .hero-top {{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--pad); }}
-  .hero-mid {{ display: flex; justify-content: space-between; align-items: center; }}
-  .hero-mid .lead {{ font-size: clamp(18px, 1.6vw, 24px); line-height: 1.2; letter-spacing: -0.02em; color: #e8e8e8; }}
-  .wordmark {{ font-size: 28vw; font-weight: 500; letter-spacing: -0.075em; line-height: 0.74;
-               margin: 0 0 -0.035em -0.06em; white-space: nowrap; user-select: none; }}
-  .wordmark > span {{ display: inline-block; animation: rise 1.1s cubic-bezier(.2,.8,.2,1) both;
-                    animation-delay: calc(var(--i) * 55ms + 150ms); }}
-  .wordmark .dot {{ color: var(--blue); }}
-  /* hover: a wave runs over the letters, left to right and back, for as long as the mouse stays (D44) */
-  {wave_css}
-  .wordmark .wv {{ display: inline-block; animation-duration: 0s; }}
-  .wordmark.waving .wv {{ animation-duration: {wave_ms}ms; animation-iteration-count: infinite;
-                          animation-timing-function: cubic-bezier(.45, 0, .55, 1); }}
-  .wordmark {{ cursor: default; }}
-  @keyframes rise {{ from {{ transform: translateY(45%); opacity: 0; }} to {{ transform: none; opacity: 1; }} }}
-
-  /* ---------- the floating card: the one call to action */
-  .cta {{ position: fixed; top: var(--pad); right: var(--pad); z-index: 10; width: min(300px, 70vw);
-          background: #232323; color: #fff; border-radius: 12px; padding: 14px 16px; text-decoration: none;
-          display: flex; justify-content: space-between; align-items: center; gap: 12px;
-          box-shadow: 0 8px 30px rgba(0,0,0,.18); transition: background .2s; }}
-  .cta:hover {{ background: var(--blue); }}
-  .cta b {{ font-weight: 500; font-size: 15px; }}
-  .cta .small {{ color: #a9a9a9; }}
-  .cta:hover .small {{ color: #e6ecff; }}
-  .cta .arrow {{ font-size: 22px; }}
-
-  /* ---------- white sections */
-  .paper {{ background: var(--paper); color: var(--ink); }}
-  .why {{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: var(--pad);
-          padding: calc(var(--pad) * 4) var(--pad) calc(var(--pad) * 3); }}
-  .statement {{ font-size: clamp(28px, 3.6vw, 56px); line-height: 1.06; letter-spacing: -0.035em; margin: 0;
-                text-indent: 18%; font-weight: 450; }}
-  .why .cols {{ display: grid; grid-template-columns: 1fr 1fr; gap: var(--pad); margin-top: calc(var(--pad) * 1.6);
-                max-width: 760px; }}
-  .why .cols p {{ margin: 0; font-size: 15px; line-height: 1.55; color: #444; }}
-
-  .funnel {{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 var(--pad);
-             border-top: 1px solid #e3e3e3; }}
-  .funnel div {{ padding: 22px 0 30px; }}
-  .funnel div + div {{ padding-left: var(--pad); border-left: 1px solid #e3e3e3; }}
-  .funnel .num {{ font-size: clamp(40px, 5.4vw, 84px); font-weight: 500; letter-spacing: -0.05em; line-height: 1; }}
-  .funnel .num.blue {{ color: var(--blue); }}
-  .funnel p {{ margin: 10px 0 0; font-size: 14px; line-height: 1.45; color: #555; max-width: 26ch; }}
-  .proof {{ padding: 14px var(--pad) 28px; font-size: 14px; color: #555; border-top: 1px solid #e3e3e3; }}
-  .proof b {{ color: var(--ink); font-weight: 500; }}
-
-  /* ---------- the shortlist: a two-column grid of tiles (in place of photos) */
-  .grid-head {{ display: flex; justify-content: space-between; align-items: baseline;
-                padding: calc(var(--pad) * 2) var(--pad) 14px; border-top: 1px solid #e3e3e3; }}
-  .grid-head h2 {{ margin: 0; font-size: clamp(26px, 2.6vw, 40px); font-weight: 500; letter-spacing: -0.035em; }}
-  .grid {{ display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 0 var(--pad); }}
-  .tile {{ min-height: 330px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between;
-           gap: 28px; border-radius: 4px; transition: transform .25s; }}
-  .tile:hover {{ transform: translateY(-3px); }}
-  .tile-dark {{ background: #141414; color: #fff; }}
-  .tile-light {{ background: var(--grey); color: var(--ink); }}
-  .tile-top {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }}
-  .tags {{ display: flex; flex-wrap: wrap; gap: 6px; }}
-  .tag {{ font-family: var(--mono); font-size: 11px; border: 1px solid currentColor; border-radius: 5px;
-          padding: 2px 7px; opacity: .75; }}
-  .tile-link {{ font-size: 13px; text-decoration: none; opacity: .7; white-space: nowrap; }}
-  .tile-link:hover {{ opacity: 1; text-decoration: underline; }}
-  .tile h3 {{ margin: 0; font-size: clamp(32px, 3.4vw, 52px); font-weight: 500; letter-spacing: -0.045em; line-height: 1; }}
-  .tile .where {{ font-size: 13px; opacity: .6; margin: 8px 0 12px; }}
-  .tile p {{ margin: 0; font-size: 14px; line-height: 1.5; opacity: .82; max-width: 60ch;
-             display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }}
-  .grid-note {{ padding: 16px var(--pad) calc(var(--pad) * 3); font-size: 13px; color: #6b6b6b; max-width: 900px; }}
-
-  /* ---------- how it works: black strip */
-  .how {{ display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 1fr)); gap: var(--pad);
-          padding: calc(var(--pad) * 3) var(--pad); }}
-  .how h4 {{ margin: 10px 0 8px; font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }}
-  .how p {{ margin: 0; font-size: 14px; line-height: 1.55; color: #b9b9b9; }}
-  .soon {{ font-family: var(--mono); font-size: 11px; color: var(--blue); }}
-
-  /* ---------- footer */
-  footer {{ padding: var(--pad); border-top: 1px solid #262626; display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pad); }}
-  footer .small a {{ color: #d8d8d8; }}
-
-  /* ---------- scroll reveal (D43): sections rise softly into view; no JS or reduced motion = shown at once */
-  .js .reveal {{ opacity: 0; transform: translateY(22px);
-                 transition: opacity .9s cubic-bezier(.2,.8,.2,1) var(--d, 0ms), transform .9s cubic-bezier(.2,.8,.2,1) var(--d, 0ms); }}
-  .js .reveal.in {{ opacity: 1; transform: none; }}
-  .js .tile.reveal.in {{ transition: opacity .9s cubic-bezier(.2,.8,.2,1) var(--d, 0ms), transform .3s ease; }}
-  .js .tile.reveal.in:hover {{ transform: translateY(-4px); }}
-  a, .cta {{ transition: background .25s ease, color .25s ease, opacity .25s ease; }}
-
-  @media (max-width: 820px) {{
-    .hero {{ min-height: 82svh; padding-bottom: 96px; }}  /* keep the wordmark clear of the floating button */
-    .hero-top {{ grid-template-columns: 1fr 1fr; }}
-    .grid-head a {{ display: none; }}
-    .hero-top .hide-sm {{ display: none; }}
-    .cta {{ top: auto; bottom: 14px; right: 14px; left: 14px; width: auto; }}
-    .why, .how, footer {{ grid-template-columns: 1fr; }}
-    .why .cols {{ grid-template-columns: 1fr; }}
-    .statement {{ text-indent: 0; }}
-    .funnel {{ grid-template-columns: 1fr 1fr; }}
-    .funnel div:nth-child(3) {{ padding-left: 0; border-left: 0; }}
-    .grid {{ grid-template-columns: 1fr; }}
-    /* one column: alternate dark and light tile by tile (the checkerboard only works with two columns) */
-    .grid .tile:nth-child(odd) {{ background: #141414; color: #fff; }}
-    .grid .tile:nth-child(even) {{ background: var(--grey); color: var(--ink); }}
-    .tile {{ min-height: 260px; }}
-  }}
-  @media (prefers-reduced-motion: reduce) {{ .wordmark > span, .wordmark .wv {{ animation: none !important; }} html {{ scroll-behavior: auto; }}
-    .js .reveal {{ opacity: 1; transform: none; transition: none; }} }}
+@font-face {{ font-family: "Geist"; src: url("fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }}
+@font-face {{ font-family: "Geist Mono"; src: url("fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }}
+:root {{ --bg:#fff; --bg-2:#f6f6f4; --line:#e7e7e3; --line-2:#d6d6d1; --text:#0b0b0c; --soft:#3a3a3f; --muted:#75757b;
+        --ink:#0b0b0c; --on-ink:#fff; --blue:#2e6bff; --yes:#127a4a; --ease:cubic-bezier(.2,.8,.2,1);
+        --sans:"Geist","Segoe UI",Arial,sans-serif; --mono:"Geist Mono",Consolas,monospace;
+        --shadow:0 30px 80px rgba(0,0,0,.10),0 6px 18px rgba(0,0,0,.05); }}
+[data-theme="dark"] {{ --bg:#050506; --bg-2:#0f0f11; --line:#1f1f23; --line-2:#2e2e33; --text:#f2f2ee; --soft:#c9c9c4;
+        --muted:#8b8b92; --ink:#f2f2ee; --on-ink:#050506; --yes:#4cc38a; --shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px #1f1f23; }}
+* {{ box-sizing:border-box; }}
+body {{ margin:0; background:var(--bg); color:var(--text); font:16px/1.5 var(--sans); -webkit-font-smoothing:antialiased; }}
+a {{ color:inherit; }}
+.bar {{ position:sticky; top:0; z-index:10; display:flex; justify-content:space-between; align-items:center; padding:16px 32px;
+        background:color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }}
+.brand {{ font-weight:600; font-size:20px; letter-spacing:-.04em; text-decoration:none; display:inline-flex; }}
+.wv {{ display:inline-block; animation:none 0s linear 0s infinite both; animation-duration:{wave_ms}ms; }}
+.brand:hover .wv {{ animation-play-state:running; }} .brand:not(:hover) .wv {{ animation-name:none !important; }}
+.dot {{ color:var(--blue); }}
+{wave_css}
+.bar nav {{ display:flex; align-items:center; gap:22px; font-size:14px; color:var(--soft); }}
+.bar nav a {{ text-decoration:none; }} .bar nav a:hover {{ color:var(--text); }}
+.btn {{ display:inline-flex; align-items:center; gap:8px; height:42px; padding:0 18px; border-radius:10px; text-decoration:none;
+        font-size:15px; border:1px solid var(--line-2); transition:transform .15s, background .2s, border-color .2s; }}
+.btn:hover {{ border-color:var(--ink); }} .btn:active {{ transform:scale(.98); }}
+.btn.primary {{ background:var(--ink); color:var(--on-ink); border-color:var(--ink); }}
+.btn.small {{ height:34px; padding:0 13px; font-size:14px; }}
+.btn .ar {{ transition:transform .2s var(--ease); }} .btn:hover .ar {{ transform:translateX(3px); }}
+.icon {{ width:34px; height:34px; border-radius:50%; border:1px solid var(--line); background:transparent; cursor:pointer; color:inherit; }}
+[data-theme="dark"] .sun, [data-theme="light"] .moon {{ display:none; }}
+main {{ max-width:1180px; margin:0 auto; padding:0 32px; }}
+.hero {{ text-align:center; padding:96px 0 56px; }}
+.kicker {{ display:inline-flex; gap:8px; align-items:center; font:500 12.5px var(--mono); color:var(--muted); border:1px solid var(--line);
+           border-radius:999px; padding:5px 12px; margin-bottom:26px; }}
+.kicker i {{ width:7px; height:7px; border-radius:50%; background:var(--yes); box-shadow:0 0 0 0 var(--yes); animation:pulse 2s infinite; }}
+h1 {{ font-size:clamp(40px, 7vw, 92px); line-height:.98; letter-spacing:-.055em; font-weight:600; margin:0; }}
+h1 .l2 {{ color:var(--muted); }}
+.lede {{ font-size:clamp(17px, 1.6vw, 20px); color:var(--soft); max-width:620px; margin:24px auto 34px; }}
+.ctas {{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }}
+.demo {{ margin:64px auto 0; max-width:1060px; border:1px solid var(--line); border-radius:16px; background:var(--bg); box-shadow:var(--shadow);
+         overflow:hidden; text-align:left; }}
+.chrome {{ display:flex; align-items:center; gap:7px; padding:12px 16px; border-bottom:1px solid var(--line); background:var(--bg-2); }}
+.chrome i {{ width:10px; height:10px; border-radius:50%; background:var(--line-2); }}
+.chrome span {{ margin-left:12px; font:12.5px var(--mono); color:var(--muted); }}
+.demo-body {{ display:grid; grid-template-columns:1.1fr 1fr; min-height:360px; }}
+#demo-rows {{ list-style:none; margin:0; padding:8px; border-right:1px solid var(--line); }}
+#demo-rows li {{ display:grid; grid-template-columns:140px 1fr 44px; gap:12px; align-items:baseline; padding:12px 12px; border-radius:10px;
+            cursor:pointer; transition:background .25s; font-size:14px; }}
+#demo-rows li b {{ font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }}
+#demo-rows li span {{ color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }}
+#demo-rows li em {{ font:13px var(--mono); font-style:normal; color:var(--soft); text-align:right; }}
+#demo-rows li:hover {{ background:var(--bg-2); }} #demo-rows li.on {{ background:var(--ink); color:var(--on-ink); }}
+#demo-rows li.on span, #demo-rows li.on em {{ color:var(--on-ink); opacity:.75; }}
+.card {{ padding:26px 28px; }}
+.card .n {{ font-size:30px; font-weight:600; letter-spacing:-.04em; }}
+.card .p {{ color:var(--muted); font-size:13.5px; margin-top:2px; }}
+.card .t {{ font-size:16px; margin:16px 0 18px; color:var(--soft); }}
+.card .h {{ font:500 11px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }}
+.card ol {{ list-style:none; margin:0; padding:0; }}
+.card ol li {{ display:grid; grid-template-columns:20px 1fr; padding:6px 0; font-size:14.5px; cursor:default; border-radius:0; }}
+.card ol li::before {{ content:"✓"; color:var(--yes); font-weight:600; }}
+.card .src {{ font:500 11px var(--mono); color:var(--muted); border:1px solid var(--line); border-radius:4px; padding:1px 5px; margin-left:6px;
+              text-decoration:none; white-space:nowrap; }}
+.card .facts {{ display:flex; gap:24px; margin-top:18px; padding-top:16px; border-top:1px solid var(--line); font:13px var(--mono); color:var(--soft); }}
+.card .facts b {{ display:block; font:12px var(--sans); color:var(--muted); }}
+.fadein {{ animation:fade .45s var(--ease) both; }}
+section {{ padding:110px 0 0; }}
+.sec-h {{ font-size:clamp(28px, 3.6vw, 44px); letter-spacing:-.045em; font-weight:600; line-height:1.05; margin:0 0 40px; text-align:center; }}
+.funnel {{ display:flex; align-items:center; justify-content:center; gap:18px; flex-wrap:wrap; }}
+.f {{ text-align:center; min-width:150px; }}
+.fn {{ font:500 clamp(36px, 5vw, 60px) var(--mono); letter-spacing:-.06em; }}
+.f:last-of-type .fn {{ color:var(--blue); }}
+.fl {{ color:var(--muted); font-size:14px; }}
+.arrow {{ color:var(--line-2); font-size:28px; }}
+.steps {{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; }}
+.step {{ border:1px solid var(--line); border-radius:16px; padding:28px; background:var(--bg); transition:border-color .25s, transform .25s var(--ease); }}
+.step:hover {{ border-color:var(--line-2); transform:translateY(-3px); }}
+.step .k {{ font:500 13px var(--mono); color:var(--muted); }}
+.step h3 {{ font-size:22px; letter-spacing:-.03em; margin:46px 0 6px; font-weight:600; }}
+.step p {{ margin:0; color:var(--muted); font-size:15px; }}
+.proof {{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }}
+.proof > div {{ border:1px solid var(--line); border-radius:16px; padding:32px; }}
+.proof .big {{ font:500 56px var(--mono); letter-spacing:-.06em; }}
+.proof p {{ margin:6px 0 0; color:var(--muted); }}
+.end {{ text-align:center; padding:120px 0 90px; }}
+.end h2 {{ font-size:clamp(30px, 4vw, 52px); letter-spacing:-.05em; margin:0 0 26px; font-weight:600; }}
+footer {{ border-top:1px solid var(--line); padding:26px 32px 40px; font-size:13px; color:var(--muted); display:flex;
+          justify-content:space-between; gap:20px; flex-wrap:wrap; max-width:1180px; margin:0 auto; }}
+.anim .reveal {{ opacity:0; transform:translateY(14px); transition:opacity .7s var(--ease), transform .7s var(--ease); transition-delay:var(--d, 0ms); }}
+.anim .reveal.in {{ opacity:1; transform:none; }}
+.anim .rise {{ animation:rise .8s var(--ease) both; animation-delay:var(--d, 0ms); }}
+@keyframes rise {{ from {{ opacity:0; transform:translateY(16px); }} to {{ opacity:1; transform:none; }} }}
+@keyframes fade {{ from {{ opacity:0; transform:translateY(4px); }} to {{ opacity:1; transform:none; }} }}
+@keyframes pulse {{ 0% {{ box-shadow:0 0 0 0 color-mix(in srgb, var(--yes) 60%, transparent); }} 70%, 100% {{ box-shadow:0 0 0 8px transparent; }} }}
+@media (prefers-reduced-motion: reduce) {{ *, *::before, *::after {{ animation:none !important; transition:none !important; }} .reveal {{ opacity:1; transform:none; }} }}
+@media (max-width: 860px) {{ .demo-body, .proof {{ grid-template-columns:1fr; }} #demo-rows {{ border-right:0; border-bottom:1px solid var(--line); }}
+  .steps {{ grid-template-columns:1fr; }} .arrow {{ display:none; }} .bar {{ padding:14px 18px; }} main {{ padding:0 18px; }}
+  .bar nav .hide {{ display:none; }} #demo-rows li {{ grid-template-columns:110px 1fr 40px; }} }}
 </style>
 </head>
 <body>
-
-<a class="cta" href="{tool}">
-  <span><b>Open the tool</b><br><span class="small">{n['shortlisted']} shortlisted of {n['seed']:,} tracked</span></span>
-  <span class="arrow">↗</span>
-</a>
-
-<header class="hero">
-  <div class="hero-top">
-    <div class="small">Research-backed AI startups<br>Germany · Austria · Switzerland</div>
-    <div class="small">EU grants &amp; university registers<br>Every claim sourced</div>
-    <div class="small hide-sm">Berlin<br><span id="clock">&nbsp;</span></div>
-  </div>
-  <div class="hero-mid">
-    <div class="lead">Find them<br>before they raise.</div>
-    <div class="small" style="text-align:right">./{data['built'][:4]}<br>student project</div>
-  </div>
-  <h1 class="wordmark" aria-label="scoured.">{wordmark}</h1>
+<header class="bar">
+  <a class="brand" href="./" aria-label="scoured. home">{wordmark}</a>
+  <nav><a class="hide" href="#how">How it works</a>{gh}
+    <button class="icon" id="theme" aria-label="Switch light or dark"><span class="sun">☀</span><span class="moon">☾</span></button>
+    <a class="btn primary small" href="{tool}">Open the shortlist</a></nav>
 </header>
 
-<main class="paper">
-  <section class="why reveal">
-    <div class="label">. Why</div>
-    <div>
-      <p class="statement">The first trace of a deep-tech startup is rarely a funding round. It is a research grant, years earlier.</p>
-      <div class="cols">
-        <p>scoured. reads every EU-funded research project in Germany, Austria and Switzerland, plus university
-           spin-off registers (EPFL and TU Wien), and keeps the young companies that work on AI.</p>
-        <p>An AI analyst then checks each one: is it a real startup, and is AI at the core? Every answer quotes its
-           source, and code verifies the quote before it is shown.</p>
+<main>
+  <div class="hero">
+    <div class="kicker rise"><i></i>{meta['shortlisted']} startups shortlisted · snapshot {e(meta['built'])}</div>
+    <h1 class="rise" style="--d:60ms">Every startup scoured.<br><span class="l2">Every claim sourced.</span></h1>
+    <p class="lede rise" style="--d:140ms">The research-backed AI startups of Germany, Austria and Switzerland, pre-screened for VC analysts.</p>
+    <div class="ctas rise" style="--d:200ms"><a class="btn primary" href="{tool}">Open the shortlist <span class="ar">→</span></a>
+      <a class="btn" href="#how">How it works</a></div>
+
+    <div class="demo rise" style="--d:300ms" aria-label="Live preview of the shortlist">
+      <div class="chrome"><i></i><i></i><i></i><span>scoured. / shortlist</span></div>
+      <div class="demo-body">
+        <ul id="demo-rows">{row_html}</ul>
+        <div class="card" id="demo-card">
+          <div class="n">{e(first['name'])}</div><div class="p">{e(first['place'])}</div>
+          <div class="t">{e(first['teaser'])}</div>
+        </div>
       </div>
     </div>
+  </div>
+
+  <section>
+    <h2 class="sec-h reveal">From {meta['eu_companies']:,} companies to {meta['shortlisted']} worth a call.</h2>
+    <div class="funnel">{funnel_html}</div>
   </section>
 
-  <section class="funnel reveal" aria-label="From all companies to the shortlist">
-    <div><div class="num">{n['dach']:,}</div><p>small private companies in DACH that took part in EU research</p></div>
-    <div><div class="num">{n['seed']:,}</div><p>research-backed AI companies: EU projects with a university partner, or AI spin-offs from EPFL's and TU Wien's registers</p></div>
-    <div><div class="num">{n['checked']:,}</div><p>checked by the AI analyst so far</p></div>
-    <div><div class="num blue">{n['shortlisted']:,}</div><p>shortlisted: a real startup, with AI at the core</p></div>
+  <section id="how">
+    <h2 class="sec-h reveal">How it works</h2>
+    <div class="steps">
+      <div class="step reveal"><div class="k">01</div><h3>Find</h3><p>EU research grants and university spin-off lists, where lab startups appear first.</p></div>
+      <div class="step reveal" style="--d:90ms"><div class="k">02</div><h3>Check</h3><p>An AI analyst reads each company. Code verifies every quote against its source.</p></div>
+      <div class="step reveal" style="--d:180ms"><div class="k">03</div><h3>Shortlist</h3><p>One line, why it fits, the latest round, a memo. Every claim one click from its source.</p></div>
+    </div>
   </section>
-  <div class="proof reveal"><b>{n['verified']:,} of {n['statements']:,}</b> AI statements passed the source check ({rate}).
-    The rest were withheld, not shown. In a blind test, a second AI model found <b>0 of 30</b> sampled statements
-    unsupported and agreed with <b>14 of 15</b> shortlist decisions; the one miss became a new rule.</div>
 
-  <section id="shortlist">
-    <div class="grid-head reveal">
-      <h2>The shortlist</h2>
-      <a class="label" href="{tool}">Open all {n['seed']:,} in the tool ↗</a>
+  <section>
+    <div class="proof">
+      <div class="reveal"><div class="big">{rate}</div><p>of the AI's statements passed our source check. The rest were withheld, never shown.</p></div>
+      <div class="reveal" style="--d:90ms"><div class="big">Company</div><p>level data only (GDPR). No founder profiles, no LinkedIn scraping; names in quotes are redacted.</p></div>
     </div>
-    <div class="grid">{tiles}
-    </div>
-    <p class="grid-note">Descriptions are short AI summaries of each company's own website (linked on each tile).
-      In the tool, every reason behind a verdict links to its source, with word-for-word quotes checked by code.
-      A first screen, not an investment recommendation.</p>
   </section>
+
+  <div class="end"><h2 class="reveal">See who's on the list.</h2>
+    <a class="btn primary reveal" href="{tool}">Open the shortlist <span class="ar">→</span></a></div>
 </main>
 
-<section class="how reveal">
-  <div class="label">. How it works</div>
-  <div><span class="label">01</span><h4>Read</h4>
-    <p>Official EU research records (CORDIS) and each company's own website, following every site's robots.txt rules.</p></div>
-  <div><span class="label">02</span><h4>Judge</h4>
-    <p>Claude decides: startup or not, AI at the core or not. Each reason links to its source, and the AI's own conclusions are labelled "AI's reading".</p></div>
-  <div><span class="label">03</span><h4>Prove</h4>
-    <p>Code re-reads every quoted source, and a second AI model blind-tests samples. Next: a backtest, would it have spotted funded startups before they raised? <span class="soon">in progress</span></p></div>
-</section>
-
 <footer>
-  <div class="small">scoured.<br>Every startup scoured. Every claim sourced.</div>
-  <div class="small">Data: CORDIS, © European Union, CC BY 4.0; EPFL Startup Compass; TU Wien Informatics.<br>Font: Geist (SIL Open Font License).<br>Built {e(data['built'])}.</div>
-  <div class="small">{e(AUTHOR)}<br><a href="{tool}">Open the tool ↗</a></div>
+  <span>Built solo by {e(AUTHOR)}, a business student, with Claude Code. Berlin, 2026{gh_foot}.</span>
+  <span>A first screen, not investment advice. Data: CORDIS (© EU, CC BY 4.0), EPFL, TU Wien and ETH Zurich spin-off lists.</span>
 </footer>
 
+<script id="preview-data" type="application/json">{data}</script>
 <script>
-  const el = document.getElementById("clock");
-  const tick = () => el.textContent = new Date().toLocaleTimeString("de-DE", {{ timeZone: "Europe/Berlin" }});
-  tick(); setInterval(tick, 1000);
-  // wordmark wave: starts on hover; when the mouse leaves, the current loop finishes (it ends at rest)
-  const wm = document.querySelector(".wordmark");
-  let stopWave = false;
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {{
-    wm.addEventListener("mouseenter", () => {{ stopWave = false; wm.classList.add("waving"); }});
-    wm.addEventListener("mouseleave", () => {{ stopWave = true; }});
-    wm.addEventListener("animationiteration", e => {{
-      if (stopWave && e.animationName.startsWith("hw")) wm.classList.remove("waving");
-    }});
-    // on arrival: once the letters have risen in, one wave runs left to right and back by itself
-    setTimeout(() => {{
-      if (!wm.classList.contains("waving")) {{ stopWave = !wm.matches(":hover"); wm.classList.add("waving"); }}
-    }}, 1750);
+(() => {{
+  const rows = JSON.parse(document.getElementById("preview-data").textContent);
+  const list = document.getElementById("demo-rows"), card = document.getElementById("demo-card");
+  const el = (tag, cls, text) => {{ const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; }};
+  const safe = (u) => /^https?:\\/\\//i.test(u || "") ? u : "";
+  let i = 0, timer;
+  function show(k) {{
+    i = k; const r = rows[k];
+    list.querySelectorAll("li").forEach((li, j) => li.classList.toggle("on", j === k));
+    card.replaceChildren();
+    const wrap = el("div", "fadein");
+    wrap.append(el("div", "n", r.name), el("div", "p", r.place), el("div", "t", r.teaser), el("div", "h", "Why it's on the list"));
+    const ol = el("ol");
+    r.why.forEach((w) => {{ const li = el("li"); const s = el("span", "", w.text);
+      if (safe(w.url)) {{ const a = el("a", "src", "source ↗"); a.href = w.url; a.target = "_blank"; a.rel = "noopener"; s.append(a); }}
+      li.append(s); ol.append(li); }});
+    const facts = el("div", "facts");
+    [["Founded", r.founded || "–"], ["Last round", r.round || "–"], ["EIC winner", r.eic ? "yes" : "no"]].forEach(([k, v]) => {{
+      const d = el("div", "", v); d.prepend(el("b", "", k)); facts.append(d); }});
+    wrap.append(ol, facts); card.append(wrap);
   }}
-  // reveal sections as they scroll into view (once each)
-  const items = document.querySelectorAll(".reveal");
-  if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) {{
-    items.forEach(el => el.classList.add("in"));
-  }} else {{
-    const io = new IntersectionObserver(entries => entries.forEach(e => {{
-      if (e.isIntersecting) {{ e.target.classList.add("in"); io.unobserve(e.target); }}
-    }}), {{ rootMargin: "0px 0px -8% 0px" }});
-    items.forEach(el => io.observe(el));
-    // fail-safe: anything the visitor has reached or scrolled past is shown, even after a fast jump
-    const catchUp = () => items.forEach(el => {{
-      if (!el.classList.contains("in") && el.getBoundingClientRect().top < innerHeight) el.classList.add("in");
-    }});
-    addEventListener("scroll", catchUp, {{ passive: true }});
-    setInterval(catchUp, 1500);  // also covers jumps the browser doesn't report as scrolls
-    addEventListener("load", catchUp);
-    setTimeout(catchUp, 1200);
-  }}
+  const cycle = () => {{ clearInterval(timer); timer = setInterval(() => show((i + 1) % rows.length), 3600); }};
+  list.addEventListener("click", (e) => {{ const li = e.target.closest("li[data-i]"); if (li) {{ show(+li.dataset.i); cycle(); }} }});
+  if (rows.length) {{ show(0); cycle(); }}
+
+  // numbers count up and sections fade in as they scroll into view
+  const io = new IntersectionObserver((es) => es.forEach((en) => {{
+    if (!en.isIntersecting) return;
+    en.target.classList.add("in"); io.unobserve(en.target);
+    const n = en.target.querySelector(".fn[data-n]");
+    if (n) {{ const end = +n.dataset.n, t0 = performance.now();
+      const tick = (t) => {{ const p = Math.min(1, (t - t0) / 1100), v = Math.round(end * (1 - Math.pow(1 - p, 3)));
+        n.textContent = v.toLocaleString("en-US"); if (p < 1) requestAnimationFrame(tick); }};
+      requestAnimationFrame(tick); }}
+  }}), {{ threshold: 0.2 }});
+  document.querySelectorAll(".reveal").forEach((x) => io.observe(x));
+  setTimeout(() => document.querySelectorAll(".reveal").forEach((x) => x.classList.add("in")), 2500);  // never stay hidden
+
+  document.getElementById("theme").addEventListener("click", () => {{
+    const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = t; localStorage.setItem("scoured-theme", t);
+  }});
+}})();
 </script>
 </body>
 </html>
 """
 
 
-def build(tool_url: str, out: Path = SITE_DIR, conn=None) -> Path:
+def build(github: str = "", out: Path = SITE_DIR, conn=None) -> Path:
+    from spinout_scout import export
     from spinout_scout.quality.report import enforce
-    conn = conn or connect(DEFAULT_DB)
-    enforce(conn, "landing page build")  # never publish numbers from data that fails the checks
-    data = gather(conn)
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "fonts").mkdir(exist_ok=True)
+    if DEFAULT_DB.exists():
+        enforce(conn or connect(DEFAULT_DB), "website build")  # never publish numbers from data that fails the checks
+        from spinout_scout import demo
+        demo.main()
+    meta = export.build(out=out / "data" / "companies.json")
+    data = json.loads((out / "data" / "companies.json").read_text(encoding="utf-8"))
+    (out / "fonts").mkdir(parents=True, exist_ok=True)
     for f in ("Geist-Variable.woff2", "GeistMono-Variable.woff2", "Geist-LICENSE.txt"):
         shutil.copy2(FONTS / f, out / "fonts" / f)
     for src, dest in (("s-mark.svg", "favicon.svg"), ("favicon.ico", "favicon.ico"),
                       ("apple-touch-icon.png", "apple-touch-icon.png")):
         shutil.copy2(BRAND / src, out / dest)
     page = out / "index.html"
-    page.write_text(render(data, tool_url), encoding="utf-8")
-    print(f"Wrote {page} ({data['counts']['shortlisted']} shortlisted of {data['counts']['seed']} tracked)")
+    page.write_text(render(meta, preview(data["companies"]), github=github), encoding="utf-8")
+    print(f"Wrote {page.relative_to(ROOT)} and site/data/companies.json: {meta['shortlisted']} shortlisted of "
+          f"{meta['seed']} tracked. Open site/index.html through a local server (see README).")
     return page
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build the landing page into site/.")
-    ap.add_argument("--tool-url", default="http://localhost:8501", help="where 'Open the tool' points")
-    build(ap.parse_args().tool_url)
+    ap = argparse.ArgumentParser(description="Build the public website into site/.")
+    ap.add_argument("--github", default="", help="public repository link for the header and footer (once public)")
+    build(ap.parse_args().github)
 
 
 if __name__ == "__main__":

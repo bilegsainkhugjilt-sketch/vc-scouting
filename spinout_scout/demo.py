@@ -117,6 +117,9 @@ def build(src=DEFAULT_DB, out=DEMO_DB) -> dict[str, int]:
                      [(json.dumps(redact_answer(json.loads(r)), ensure_ascii=False), rid) for rid, r in rows])
     conn.executemany("UPDATE funding SET quote = ? WHERE rowid = ?",
                      [(public_quote(q), rid) for rid, q in conn.execute("SELECT rowid, quote FROM funding").fetchall()])
+    # D65: one number the website needs that the slim copy can't count itself (all DACH companies in EU research)
+    conn.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)")
+    conn.execute("INSERT INTO meta SELECT 'eu_companies', COUNT(*) FROM src.candidates WHERE org_id NOT LIKE '%:%'")
     conn.execute("CREATE TABLE names (org_id TEXT PRIMARY KEY, display_name TEXT, short_name TEXT)")
     conn.executemany("INSERT INTO names VALUES (?, ?, ?)", names(conn))
     for table, col in (("organisations", "org_id"), ("evidence", "org_id"), ("participations", "org_id"),

@@ -109,17 +109,19 @@ Independent check by an outside person or AI model (random sample; the answer ke
 .venv\Scripts\python.exe -m spinout_scout.quality.verify_pack score answers.csv  # compares the checker's answers
 ```
 
-Landing page (the "front door": one static page in `site/`, built from the database, so re-run it after a new check):
+Public website (D64, D65): the front page and the fast web app in `site/`, both reading one data file built from the
+public demo copy. One command rebuilds all of it; re-run it after new checks:
 
 ```bash
-.venv\Scripts\python.exe -m spinout_scout.site                                  # "Open the tool" -> localhost:8501
-.venv\Scripts\python.exe -m spinout_scout.site --tool-url https://<hosted-app>   # for the public version
-.venv\Scripts\python.exe -m http.server 8600 --directory site                   # preview at http://localhost:8600
+.venv\Scripts\python.exe -m spinout_scout.site                     # quality gate, demo copy, site/data/companies.json, site/index.html
+.venv\Scripts\python.exe -m http.server 8600 --directory site      # front page: http://localhost:8600 · tool: /app/
 ```
+
+Putting it online (free, static, never sleeps): see `docs/deploy.md`.
 
 Logo files (the "scoured." wordmark and the "s." icon) live in `brand/`. They are drawn from the Geist font by `.venv\Scripts\python.exe scripts\make_logo.py` (needs `requirements-dev.txt`); rebuild the landing page afterwards so it picks up new icons.
 
-The two are linked: "Open the tool" on the landing page leads to the app, and the "scoured." brand in the app's top bar leads back. Once both are hosted, set `SCOURED_LANDING_URL` (environment variable) for the app and rebuild the page with `--tool-url`.
+The Streamlit app (`app/main.py`) is the local back office: hand labels, quick checks while running the pipeline.
 
 Run the tests with `.venv\Scripts\python.exe -m pytest`.
 Check that your keys are set and working (prints no secrets) with `.venv\Scripts\python.exe scripts\check_keys.py`.

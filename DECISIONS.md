@@ -6,6 +6,18 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ## 2026-12-10: A fast public web app
 
+### D65. A front page with few words: the product shows itself
+- **Why (Jun):** the old front page was "full of words": small text clusters in each corner, a giant half-visible wordmark, captions under every number. No one reads that; Harmonic's site shows one sentence, one button and the product. The words belong in the reports.
+- **Now:** one promise ("Every startup scoured. Every claim sourced."), one line on who it's for, two buttons, then a **live preview built from six real shortlisted companies** that steps through them and shows why each is on the list, with source links. Then the funnel in four numbers (3,829 DACH companies in EU research → 580 research-backed AI → 381 checked → 53 worth a call), three steps of one sentence each, two proof points, one closing button. Same monochrome brand (Geist, one blue full stop), light and dark.
+- **Honesty fixes caught while building:**
+  - The first count read 367, because the slim public copy holds only the tracked companies. It now carries the real count (3,829) in a small `meta` table.
+  - A "0 founder names" tile promised more than a pattern-based redaction can guarantee. It now says what's true: company-level data only, no founder profiles, names in quotes redacted.
+  - "Matched their source word for word" became "passed our source check", since not every statement is a quote.
+- **Robustness:** content is visible by default and the entrance animations switch on only for a person looking at the page, so link previews (LinkedIn), search engines and printouts never see a blank hero.
+- **GitHub link:** the builder takes `--github <url>`; it stays off until the privacy sweep and the repository going public (week 3).
+- **Hosting:** one static site on Cloudflare Pages (`docs/deploy.md`); Streamlit Community Cloud is no longer needed.
+- **German version:** not now. DACH venture work runs in English, the content (one-liners, reasons, quotes) is English, and a translated UI around English content looks less finished. A German front page is cheap later if wanted.
+
 ### D64. The public tool becomes a static web app; Streamlit stays as the back office
 - **Why (Jun's test):** clicking through the Streamlit app felt "blocky": every click re-runs the page on the server and redraws it, so nothing slides or fades. Free Streamlit hosting also puts the app to sleep, so the first visitor waits about a minute. The goal is that a VC analyst is impressed in the first 30 seconds, and neither problem can be polished away.
 - **How:** the Python engine is unchanged. A new export (`spinout_scout/export.py`) writes everything the app shows into one file, `site/data/companies.json`, and a hand-written web page (`site/app/`: HTML, CSS, plain JavaScript, no framework) displays it: a sortable table, filters, search, a company panel that slides in, keyboard moves (`/`, ↑↓, Esc), light/dark, CSV, the first-screen memo and "Overrule the AI" (kept in the visitor's browser only).

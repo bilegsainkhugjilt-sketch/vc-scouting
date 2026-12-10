@@ -106,7 +106,11 @@ def build(db=DEMO_DB, out=OUT) -> dict:
             if v.get("rules", 1) >= 2:
                 stmts += v.get("statements", 0)
                 verified += v.get("verified", 0)
-        eu_companies = conn.execute("SELECT COUNT(*) FROM candidates WHERE org_id NOT LIKE '%:%'").fetchone()[0]
+        # all DACH companies in EU research: the slim public copy stores this count (D65), as it keeps only the tracked ones
+        has_meta = conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'meta'").fetchone()
+        row = conn.execute("SELECT value FROM meta WHERE key = 'eu_companies'").fetchone() if has_meta else None
+        eu_companies = int(row[0]) if row else conn.execute(
+            "SELECT COUNT(*) FROM candidates WHERE org_id NOT LIKE '%:%'").fetchone()[0]
     counts = seed["ai_verdict"].value_counts().to_dict()
     data = {
         "meta": {"built": today, "seed": len(seed), "eu_companies": eu_companies,

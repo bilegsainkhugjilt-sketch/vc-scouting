@@ -61,6 +61,8 @@
 - [x] **Backtest complete** (2026-12-09, D61): the last 62 companies labelled by Claude Code research agents (same rules, same quote check, $0 API); all 294 labelled. Still **inconclusive**: base rate 2–3%, tool top 50 found 3 and 1. Leakage section and README step added. 89 tests passing.
 - [ ] **Jun: backtest hand-check** (optional): `backtest/hand_check.csv`, 76 rows (16 found rounds, 60 "none found"). Start with Cogvis (borderline date and investor). Fill `ok` with yes/no, then re-run `python -m spinout_scout.backtest.evaluate`.
 - [x] **Analyst override + honest accuracy ranges** (2026-12-09, D62): "Overrule the AI" in every company panel (saved locally, session-only in the public demo); golden-set and audit results now show 95% ranges and which way the AI was wrong. 95 tests passing.
+- [x] **Fast public website** (2026-12-10, D64, D65): static web app (table, filters, sliding company panel, keyboard, light/dark, CSV, memo, overrule) and a new front page with a live product preview. One command builds both (`python -m spinout_scout.site`); hosting is one static upload (docs/deploy.md). Tested in the browser.
+- [ ] **Jun:** click through the new site and send feedback; then upload `site/` to Cloudflare Pages.
 - [ ] **ETH Zurich** (D62): the list is back (404 companies founded 2014+ with a website). The AI checks for newcomers run on December's $100 Max API credit (~$10–20 on Opus, from the EPFL and TU Wien runs), after a 5-company pilot and Jun's OK. TUM and KIT stay dropped.
 - [ ] **Jun:** give the round-2 blind pack (`reports/verification/2026-12-03-round2/`) to the other AI model; it covers the EPFL additions.
 - [ ] Optional, before going public: rename the GitHub repo `vc-scouting` → `scoured`.

@@ -1,32 +1,34 @@
-"""Tests for the landing page builder: it shows the real numbers and never trusts text from the data."""
-from spinout_scout.site import render
+"""Front page builder (D65): real numbers, the live preview from real companies, and no trust in text from the data."""
+import json
 
-DATA = {
-    "built": "2026-11-24",
-    "counts": {"dach": 3825, "seed": 342, "checked": 92, "shortlisted": 2, "statements": 471, "verified": 470},
-    "companies": [
-        {"name": "QuantPi", "city": "Saarbrücken", "country": "Germany", "eic": True, "since": "2024",
-         "line": "Tests AI systems.", "site": "https://www.quantpi.com"},
-        {"name": "Evil <script>alert(1)</script>", "city": "Wien", "country": "Austria", "eic": False,
-         "since": "", "line": "A 'quote' & more", "site": ""},
-    ],
-}
+from spinout_scout.site import preview, render
+
+META = {"built": "2026-12-10", "eu_companies": 3828, "seed": 580, "checked": 381, "shortlisted": 53,
+        "statements": 2558, "verified": 2542}
+ROWS = [{"id": "1", "name": "QuantPi", "teaser": "Tests AI systems.", "place": "Saarbrücken, Germany", "founded": "2020",
+         "round": "Pre-Seed · EUR 2.5 million", "eic": True, "why": [{"text": "A real startup", "url": "https://q.com"}]},
+        {"id": "2", "name": "Evil <script>alert(1)</script>", "teaser": "A 'quote' & more", "place": "Wien, Austria",
+         "founded": "", "round": "", "eic": False, "why": [{"text": "</script><b>x</b>", "url": "javascript:alert(1)"}]}]
 
 
-def test_page_shows_the_funnel_numbers_and_every_company():
-    page = render(DATA, "https://tool.example")
-    for text in ("3,825", "342", "92", "470 of 471", "99.8%", "QuantPi", "EIC Accelerator winner",
-                 "EU research since 2024", 'href="https://tool.example"'):
+def test_page_shows_the_funnel_and_the_preview():
+    page = render(META, ROWS)
+    for text in ('data-n="3828"', "3,828", "580", "381", 'data-n="53"', "99.4%", "QuantPi", 'href="app/"'):
         assert text in page
+    assert "GitHub" not in page                      # only once the repository is public
+    assert 'href="https://github.com/x/y"' in render(META, ROWS, github="https://github.com/x/y")
 
 
 def test_text_from_the_data_is_escaped():
-    page = render(DATA, "https://tool.example")
+    page = render(META, ROWS)
     assert "<script>alert(1)</script>" not in page
     assert "&lt;script&gt;" in page
-    assert "A &#x27;quote&#x27; &amp; more" in page
+    data = page.split('<script id="preview-data" type="application/json">')[1].split("</script>")[0]
+    assert json.loads(data.replace(r"<\/", "</"))[1]["why"][0]["text"] == "</script><b>x</b>"  # inert inside the JSON
 
 
-def test_tiles_alternate_like_a_checkerboard():
-    page = render(DATA, "x")
-    assert page.index("tile-dark") < page.index("tile-light")
+def test_preview_takes_shortlisted_companies_only():
+    c = lambda i, v: {"id": i, "name": i, "teaser": "", "place": "", "founded": "", "funding_short": "", "eic": False,  # noqa: E731
+                      "verdict": v, "why": {"items": [{"text": "t", "url": "", "mark": "✓"}] * 5}}
+    rows = preview([c("a", "rejected"), c("b", "shortlisted"), c("c", "unclear"), c("d", "shortlisted")])
+    assert [r["id"] for r in rows] == ["b", "d"] and len(rows[0]["why"]) == 3
