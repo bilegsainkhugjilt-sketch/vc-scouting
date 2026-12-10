@@ -6,6 +6,13 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ## 2026-12-10: A fast public web app
 
+### D66. Back to the brand's look, with more blue and a fuller "How it works"
+- **Why (Jun, same day):** D65's clean redesign looked "very plain and AI-ish"; Jun likes the giant "scoured." wordmark on the black first screen, and asked for a bit more of the brand's blue. Also: the one place that can have more words is "How it works".
+- **Now:** the front page is the D38/D43/D44 design again: black first screen with the giant wordmark (letters rise in, wave on hover, blue full stop), Berlin clock, a floating "Open the tool" card, white sections, big funnel numbers, dark/light tiles, a black "How it works" strip. Kept from D65: few words elsewhere (one statement instead of two text columns), the live product preview from real shortlisted companies, the corrected numbers, content visible without JavaScript.
+- **Blue as the action colour:** the "Open the tool" card, the selected row in the preview, the source links, the last funnel number, the step numbers, tile hover. In the tool: the selected company, the active verdict and country filters, the memo button, the overrule choice, source links on hover. Verdict colours (green/red/amber) stay as they are.
+- **"How it works":** four steps (Find, Read, Check, Shortlist) with two or three sentences each: where the companies come from, what is read and what isn't (no LinkedIn), what the AI is asked and how code checks its quotes, what the shortlist gives you.
+- **GitHub link:** still off by default; `python -m spinout_scout.site --github` adds it once the privacy sweep is done (the repository itself is already public).
+
 ### D65. A front page with few words: the product shows itself
 - **Why (Jun):** the old front page was "full of words": small text clusters in each corner, a giant half-visible wordmark, captions under every number. No one reads that; Harmonic's site shows one sentence, one button and the product. The words belong in the reports.
 - **Now:** one promise ("Every startup scoured. Every claim sourced."), one line on who it's for, two buttons, then a **live preview built from six real shortlisted companies** that steps through them and shows why each is on the list, with source links. Then the funnel in four numbers (3,829 DACH companies in EU research → 580 research-backed AI → 381 checked → 53 worth a call), three steps of one sentence each, two proof points, one closing button. Same monochrome brand (Geist, one blue full stop), light and dark.

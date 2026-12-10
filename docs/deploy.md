@@ -59,5 +59,4 @@ and connects them to Pages in a few clicks (Pages project → Custom domains).
 - [ ] The `site` folder uploaded as a new deployment
 - [ ] Open the link in a private browser window: front page → "Open the shortlist" → tool; open a company,
       download a memo, try "Overrule the AI", switch light/dark
-- [ ] Once the repository is public: rebuild with `--github https://github.com/<you>/<repo>` so the header and
-      footer link to the code
+- [ ] After the privacy sweep: rebuild with `--github` so the footer links to the code

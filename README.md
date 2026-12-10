@@ -109,7 +109,7 @@ Independent check by an outside person or AI model (random sample; the answer ke
 .venv\Scripts\python.exe -m spinout_scout.quality.verify_pack score answers.csv  # compares the checker's answers
 ```
 
-Public website (D64, D65): the front page and the fast web app in `site/`, both reading one data file built from the
+Public website (D64–D66): the front page and the fast web app in `site/`, both reading one data file built from the
 public demo copy. One command rebuilds all of it; re-run it after new checks:
 
 ```bash
