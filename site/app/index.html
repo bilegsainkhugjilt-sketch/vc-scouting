@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scoured. · The shortlist</title>
+<meta name="description" content="Research-backed AI startups in Germany, Austria and Switzerland. Every claim sourced.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../data/companies.json" as="fetch" crossorigin>
+<link rel="preload" href="../fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+<script>document.documentElement.dataset.theme = localStorage.getItem("scoured-theme") ||
+  (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="../" aria-label="scoured. home">scoured<span class="dot">.</span></a>
+  <nav class="bar-nav">
+    <a href="../#how">How it works</a>
+    <button id="theme" class="icon-btn" aria-label="Switch light or dark"><span class="sun">☀</span><span class="moon">☾</span></button>
+  </nav>
+</header>
+
+<main class="wrap">
+  <section class="head">
+    <h1 id="headline"><span class="num">&nbsp;</span> AI startups worth a first call</h1>
+    <p class="sub" id="subline">Research-backed. Germany, Austria, Switzerland. Every claim sourced.</p>
+  </section>
+
+  <section class="controls" aria-label="Filters">
+    <div class="search"><span aria-hidden="true">⌕</span>
+      <input id="q" type="search" placeholder="Search a company or topic, e.g. drug discovery" autocomplete="off">
+      <kbd>/</kbd></div>
+    <div class="seg" id="verdicts" role="tablist" aria-label="Verdict"></div>
+    <div class="filters">
+      <select id="sector" aria-label="Sector"><option value="">All sectors</option></select>
+      <div class="chips" id="countries" aria-label="Country"></div>
+      <button id="csv" class="ghost">↓ CSV</button>
+    </div>
+  </section>
+
+  <section class="table-wrap">
+    <div class="count" id="count"></div>
+    <table id="table">
+      <thead><tr>
+        <th data-sort="name">Company</th>
+        <th data-sort="sector" class="hide-s">Sector</th>
+        <th data-sort="country" class="hide-s">Where</th>
+        <th data-sort="founded" class="num-col">Founded</th>
+        <th data-sort="round" class="hide-s">Last round</th>
+        <th data-sort="eu" class="num-col hide-m">EU funding</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="empty" id="empty" hidden>Nothing matches. Try another word, or show all companies.</p>
+  </section>
+
+  <footer class="foot" id="foot"></footer>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="panel" id="panel" aria-hidden="true" aria-label="Company"></aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

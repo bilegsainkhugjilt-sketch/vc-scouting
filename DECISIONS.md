@@ -4,6 +4,15 @@ Newest first. Each entry records what was decided, the alternatives, and why. Th
 
 ---
 
+## 2026-12-10: A fast public web app
+
+### D64. The public tool becomes a static web app; Streamlit stays as the back office
+- **Why (Jun's test):** clicking through the Streamlit app felt "blocky": every click re-runs the page on the server and redraws it, so nothing slides or fades. Free Streamlit hosting also puts the app to sleep, so the first visitor waits about a minute. The goal is that a VC analyst is impressed in the first 30 seconds, and neither problem can be polished away.
+- **How:** the Python engine is unchanged. A new export (`spinout_scout/export.py`) writes everything the app shows into one file, `site/data/companies.json`, and a hand-written web page (`site/app/`: HTML, CSS, plain JavaScript, no framework) displays it: a sortable table, filters, search, a company panel that slides in, keyboard moves (`/`, ↑↓, Esc), light/dark, CSV, the first-screen memo and "Overrule the AI" (kept in the visitor's browser only).
+- **Same words, same privacy:** the export reads the public demo copy (D56: person names redacted, no web pages), and the company logic now lives in one shared module (`spinout_scout/companies.py`) used by both Streamlit and the export, so the two can't drift apart.
+- **Trade-off:** the public page is a snapshot (re-export after each pipeline run), and the code is JavaScript rather than Python. In one sentence: the Python engine produces the data, the website shows it.
+- **Small fix found while building:** the table shows "Unconfirmed" or "None found" instead of a whole sentence about the funding search; the panel keeps the full sentence.
+
 ## 2026-12-09: Finishing the backtest
 
 ### D63. ETH Zurich as the third university register

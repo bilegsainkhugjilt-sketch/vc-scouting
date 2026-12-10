@@ -11,7 +11,6 @@ Fonts: Geist and Geist Mono, self-hosted in app/static/fonts (SIL Open Font Lice
 """
 import html
 import json
-import sqlite3
 import sys
 from pathlib import Path
 
@@ -21,20 +20,16 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))  # lets this file import the spinout_scout package
 
-from spinout_scout import reviews as rv  # noqa: E402
+from spinout_scout import companies as co, reviews as rv  # noqa: E402
 from spinout_scout.db import app_db, is_public  # noqa: E402
 from spinout_scout.check.sectors import SECTORS  # noqa: E402
-from spinout_scout.present import (COUNTRY_NAMES, brand_name, first_sentence, fmt_eur, full_name,  # noqa: E402
-                                   funding_line, memo_markdown, pretty_fact, pretty_name, why_items,
+from spinout_scout.present import (COUNTRY_NAMES, fmt_eur, pretty_fact, why_items,  # noqa: E402
                                    AI_READING, AI_READING_NOTE)
 from ui import ICON, apply_theme, esc, topbar  # noqa: E402  (app/ui.py: shared look)
 
 PAGE_SIZE = 20
 NOTES_SHOWN = 5  # sources shown per section before "Show more"
-CLAIM_ORDER = {"university_spinoff": 0, "eic_accelerator": 1, "eu_grant": 2, "university_partner": 3}
-CLAIM_HEADINGS = {"university_spinoff": "University spin-off register", "eic_accelerator": "EIC Accelerator",
-                  "eu_grant": "EU research grants",
-                  "university_partner": "University partners"}
+CLAIM_HEADINGS = co.CLAIM_HEADINGS
 
 st.set_page_config(page_title="scoured. · Every startup scoured, every claim sourced", page_icon=str(ICON), layout="wide")
 
@@ -45,65 +40,12 @@ theme = apply_theme()
 # ---------------------------------------------------------------- data
 @st.cache_data(ttl=30)  # short cache: new startup-check results show up within half a minute
 def load_companies(db_path: str) -> pd.DataFrame:
-    with sqlite3.connect(db_path) as conn:
-        df = pd.read_sql_query("""
-            SELECT o.org_id, o.name, o.city, o.country, o.website,
-                   c.university_linked, c.recent, c.ai_tagged, c.eic_accelerator,
-                   c.n_projects, c.total_ec_contribution,
-                   (SELECT COUNT(*) FROM evidence e WHERE e.org_id = o.org_id
-                      AND e.claim_type = 'university_partner') AS n_unis,
-                   sc.is_startup, sc.ai_core, sc.one_line, sc.result_json, sc.model AS check_model,
-                   sc.checked_at,
-                   (SELECT t.tagline FROM taglines t WHERE t.org_id = o.org_id AND t.based_on = sc.one_line) AS tagline,
-                   (SELECT s.sectors FROM sectors s WHERE s.org_id = o.org_id) AS sectors,
-                   f.round AS f_round, f.amount AS f_amount, f.date AS f_date, f.investors AS f_investors,
-                   f.source_url AS f_source, f.verified AS f_verified,
-                   (SELECT GROUP_CONCAT(COALESCE(p.title, '') || ' ' || substr(COALESCE(p.text, ''), 1, 600), ' ')
-                      FROM pages p WHERE p.org_id = o.org_id) AS own_text,
-                   (SELECT MIN(substr(COALESCE(pr.signature_date, pr.start_date), 1, 4))
-                      FROM participations pa JOIN projects pr USING (project_id)
-                      WHERE pa.org_id = o.org_id) AS first_year
-            FROM candidates c JOIN organisations o USING (org_id)
-            LEFT JOIN startup_checks sc ON sc.org_id = o.org_id AND sc.checked_at =
-                 (SELECT MAX(checked_at) FROM startup_checks s2 WHERE s2.org_id = o.org_id)
-            LEFT JOIN funding f ON f.org_id = o.org_id
-        """, conn)
-        # D56: the public demo copy ships display names instead of website text
-        names = pd.read_sql_query("SELECT * FROM names", conn) if conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE name = 'names'").fetchone() else None
-    df["sectors"] = df["sectors"].fillna("")
-    df["funding"] = [funding_line(r, a, d, i, v) for r, a, d, i, v in
-                     zip(df["f_round"], df["f_amount"], df["f_date"], df["f_investors"], df["f_verified"])]
-    df["checked"] = df["is_startup"].notna()
-    df["passes"] = (df["is_startup"] == "yes") & (df["ai_core"] == "yes")
-    # the company's own spelling ("QuantPi GmbH") where its website shows it, else the tidied CORDIS name
-    df["display_name"] = [full_name(n, line, own) for n, line, own in zip(df["name"], df["one_line"], df["own_text"])]
-    df["short_name"] = [brand_name(n, line, own) for n, line, own in zip(df["name"], df["one_line"], df["own_text"])]
-    if names is not None:
-        known = names.set_index("org_id")
-        df["display_name"] = [known["display_name"].get(o, d) for o, d in zip(df["org_id"], df["display_name"])]
-        df["short_name"] = [known["short_name"].get(o, s) for o, s in zip(df["org_id"], df["short_name"])]
-    df["display_city"] = df["city"].map(pretty_name)
-    # "Lausanne, Switzerland", or just "Austria" when the source gives no city
-    df["place"] = [", ".join(p for p in (city, COUNTRY_NAMES.get(cc, cc)) if p)
-                   for city, cc in zip(df["display_city"].fillna(""), df["country"])]
-    # the ~10-word one-liner (D41) if one was made from the current description, else its first sentence
-    df["teaser"] = [tl if isinstance(tl, str) and tl else first_sentence(line)
-                    for tl, line in zip(df["tagline"], df["one_line"])]
-    return df
+    return co.load_companies(db_path)  # D64: shared with the public web app export
 
 
 @st.cache_data
 def load_evidence(db_path: str, org_id: str) -> list[dict]:
-    with sqlite3.connect(db_path) as conn:
-        conn.row_factory = sqlite3.Row
-        rows = [dict(r) for r in conn.execute(
-            "SELECT claim_type, value, source_name, source_url, retrieved_at FROM evidence WHERE org_id = ?",
-            (org_id,))]
-    rows.sort(key=lambda r: (CLAIM_ORDER.get(r["claim_type"], 9), r["value"]))
-    for i, r in enumerate(rows, start=1):
-        r["n"] = i  # footnote number
-    return rows
+    return co.load_evidence(db_path, org_id)
 
 
 VERDICT_WORDS = {"yes": "Yes", "no": "No", "unclear": "Unclear"}
@@ -140,18 +82,7 @@ def render_reason(r: dict, source_map: dict) -> str:
 # ---------------------------------------------------------------- verdicts (one plain word per company)
 VERDICT_UI = {"shortlisted": ("Shortlisted", "tag-ai"), "unclear": ("Unclear", "tag-unclear"),
               "unchecked": ("Not yet checked", "tag-wait"), "rejected": ("Rejected", "tag-no")}
-VERDICT_RANK = {"shortlisted": 0, "unclear": 1, "unchecked": 2, "rejected": 3}
-
-
-def verdict_of(row) -> str:
-    """Shortlisted = the AI judged it a startup AND AI is core; rejected = at least one clear 'no'."""
-    if not row["checked"]:
-        return "unchecked"
-    if row["is_startup"] == "yes" and row["ai_core"] == "yes":
-        return "shortlisted"
-    if "no" in (row["is_startup"], row["ai_core"]):
-        return "rejected"
-    return "unclear"
+VERDICT_RANK = co.VERDICT_RANK
 
 
 def integrity_line(res: dict, model: str, checked_at: str) -> str:
@@ -179,16 +110,14 @@ if not DB.exists():
     st.stop()
 
 companies = load_companies(str(DB))
-companies["ai_verdict"] = companies.apply(verdict_of, axis=1)
 # D62: an analyst can overrule the AI. Locally the call is saved in data/reviews.db; in the hosted demo it stays
 # in the visitor's own session, so nobody changes what the next visitor sees.
 PUBLIC = is_public()
 REVIEWS = st.session_state.setdefault("reviews", {}) if PUBLIC else rv.load()
 companies["verdict"] = [rv.final_verdict(v, REVIEWS.get(o)) for o, v in zip(companies["org_id"], companies["ai_verdict"])]
-VERDICT_WORD = {"shortlisted": "Shortlisted", "unclear": "Unclear", "rejected": "Not a fit",
-                "unchecked": "Not checked yet"}
+VERDICT_WORD = co.VERDICT_WORD
 # the 342: worked with a university, active since 2021, AI research topics (the seed list, D16)
-seed = companies[(companies["university_linked"] == 1) & (companies["recent"] == 1) & (companies["ai_tagged"] == 1)]
+seed = co.seed_list(companies)
 counts = seed["verdict"].value_counts()
 
 st.markdown("""
@@ -464,28 +393,12 @@ def shortlist_area() -> None:
                 review_box(c)
                 with st.expander("How we checked this"):
                     how_we_checked(c, res, facts)
-                # D52: a one-page first-screen memo, built only from what this panel shows
-                smap = (res or {}).get("source_map", {})
-                f_src = next((smap[s]["url"] for s in (res or {}).get("founded_sources", []) if s in smap), "")
-                web = [(("homepage" if v.get("kind") == "web_home" else "about page"), v["url"])
-                       for v in smap.values() if str(v.get("kind", "")).startswith("web_")]
-                eu = [("EU record", f["source_url"]) for f in facts if f["claim_type"] in ("eic_accelerator", "eu_grant")][:8]
-                memo = memo_markdown(dict(
-                    name=c["short_name"], legal=c["display_name"],
-                    place=c["place"], website=site,
-                    sector=" / ".join(sector_names),
-                    verdict=VERDICT_WORD[c["verdict"]] + (
-                        f" (analyst's call; the AI said {VERDICT_WORD[c['ai_verdict']]}"
-                        + (f": {REVIEWS[c['org_id']]['note']}" if REVIEWS[c["org_id"]]["note"] else "") + ")"
-                        if c["org_id"] in REVIEWS else ""),
-                    one_liner=c["teaser"], what=(res or {}).get("what_they_do", {}).get("text", ""),
-                    what_sources=[smap[s]["url"] for s in (res or {}).get("what_they_do", {}).get("sources", []) if s in smap],
-                    why_heading=heading if res else "", why_items=items if res else [],
-                    founded=founded if founded != "–" else "", founded_source=f_src,
-                    funding=c["funding"], funding_source=c["f_source"] if c["f_verified"] == 1 else "",
-                    eu_funding=fmt_eur(c["total_ec_contribution"]), eu_since=c["first_year"] if isinstance(c["first_year"], str) else "",
-                    eic=bool(c["eic_accelerator"]), sources=web + eu, checked_on=str(c["checked_at"] or "")[:10],
-                    today=pd.Timestamp.today().strftime("%Y-%m-%d")))
+                # D52: a one-page first-screen memo, built only from what this panel shows (shared code, D64)
+                verdict = VERDICT_WORD[c["verdict"]] + (
+                    f" (analyst's call; the AI said {VERDICT_WORD[c['ai_verdict']]}"
+                    + (f": {REVIEWS[c['org_id']]['note']}" if REVIEWS[c["org_id"]]["note"] else "") + ")"
+                    if c["org_id"] in REVIEWS else "")
+                memo = co.memo(c, res, facts, verdict, pd.Timestamp.today().strftime("%Y-%m-%d"))
                 st.download_button("Download first-screen memo", memo.encode("utf-8"),
                                    file_name=f"{c['short_name'].replace(' ', '_')}_memo.md", mime="text/markdown",
                                    on_click="ignore", icon=":material/description:", key=f"memo-{c['org_id']}")
